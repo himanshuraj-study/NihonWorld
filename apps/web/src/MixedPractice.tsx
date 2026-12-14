@@ -1,0 +1,243 @@
+import { useEffect, useRef, useState } from 'react'
+import { KanaChoices } from './KanaChoices.tsx'
+import { Flashcards } from './Flashcards.tsx'
+import { ListeningPrompt, Matching, TypingPrompt } from './PracticePrompts.tsx'
+import { ratings } from './practice.ts'
+import { loadPracticeHistory, savePracticeSession } from './guestProgress.ts'
+import { buildPractice, missedQuestions, scheduledReviews, summarizePractice, type PracticeQuestion, type PracticeSession } from './practice.ts'
+import type { LessonId } from './vowels.ts'
+
+type Mode = NonNullable<PracticeSession['mode']>
+const labels = { mixed: 'Mixed practice', typing: 'Typing', listening: 'Listening', matching: 'Matching', cards: 'Flashcards' }
+
+export function MixedPractice({ completed, onClose }: { completed: readonly LessonId[]; onClose: () => void }) {
+  const [questions, setQuestions] = useState<PracticeQuestion[]>([])
+  const [firstAnswers, setFirstAnswers] = useState<string[]>([])
+  const [retryAnswers, setRetryAnswers] = useState<string[]>([])
+  const [index, setIndex] = useState(0)
+  const [phase, setPhase] = useState<'ready' | 'first' | 'retry' | 'results' | 'cards' | 'matching'>('ready')
+  const [mode, setMode] = useState<Mode>('mixed')
+  const [history, setHistory] = useState<PracticeSession[]>([])
+  const [historyFailed, setHistoryFailed] = useState(false)
+  const [finished, setFinished] = useState<PracticeSession>()
+  const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'failed'>('idle')
+  const { recent, review } = summarizePractice(history)
+  const [loaded, setLoaded] = useState(false)
+  const [now, setNow] = useState(Date.now)
+  const { due, next: nextDue } = scheduledReviews(history, now)
+  useEffect(() => {
+    if (!nextDue) return
+    const timer = window.setTimeout(() => setNow(Date.now()), Math.max(0, nextDue - Date.now()))
+    return () => window.clearTimeout(timer)
+  }, [nextDue, now])
+  const heading = useRef<HTMLHeadingElement>(null)
+  const next = useRef<HTMLButtonElement>(null)
+  const misses = missedQuestions(questions, firstAnswers)
+  const retry = phase === 'retry'
+  const round = retry ? misses : questions
+  const item = round[index]
+  const answer = (retry ? retryAnswers : firstAnswers)[index]
+
+  useEffect(() => { heading.current?.focus() }, [phase, index])
+  useEffect(() => {
+    if ((phase === 'first' || phase === 'retry') && answer !== undefined) next.current?.focus()
+  }, [phase, answer])
+  useEffect(() => {
+    let active = true
+    void loadPracticeHistory().then(saved => {
+      if (active) setHistory(current => [...saved.filter(session => !current.some(item => item.id === session.id)), ...current])
+    }).catch(() => {
+      if (active) setHistoryFailed(true)
+    }).finally(() => {
+      if (active) setLoaded(true)
+    })
+    return () => { active = false }
+  }, [])
+
+  function start(mode: Mode) {
+    const priority = [...scheduledReviews(history).due, ...review.map(item => item.kana)]
+    const session = buildPractice(completed, Math.random, [...new Set(priority)].slice(0, 10), mode === 'listening')
+    if (session.length === 0) return
+    setQuestions(session)
+    setFirstAnswers([])
+    setRetryAnswers([])
+    setIndex(0)
+    setFinished(undefined)
+    setSaveState('idle')
+    setMode(mode)
+    setPhase(mode === 'cards' || mode === 'matching' ? mode : 'first')
+  }
+
+  function finish(result: PracticeSession) {
+    const session = { ...result, mode }
+    setFinished(session)
+    setPhase('results')
+    void persist(session)
+  }
+
+  async function persist(session: PracticeSession) {
+    setSaveState('saving')
+    try {
+      await savePracticeSession(session)
+      setNow(Date.now())
+      setHistory(current => [...current.filter(item => item.id !== session.id), session])
+      setSaveState('saved')
+    } catch {
+      setSaveState('failed')
+    }
+  }
+
+  function select(reading: string) {
+    const save = retry ? setRetryAnswers : setFirstAnswers
+    save(answers => answers.length === index ? [...answers, reading] : answers)
+  }
+
+  function advance() {
+    if (answer === undefined) return
+    if (index + 1 < round.length) {
+      setIndex(index + 1)
+    } else if (!retry && misses.length) {
+      setIndex(0)
+      setPhase('retry')
+    } else {
+      const correctionByKana = new Map(misses.map((question, i) => [question.kana, retryAnswers[i]]))
+      const session = {
+        id: crypto.randomUUID(),
+        finishedAt: Date.now(),
+        answers: questions.map(({ lessonId, kana, reading }, i) => ({
+          lessonId, kana, expected: reading, submitted: firstAnswers[i], correction: correctionByKana.get(kana),
+        })),
+      }
+      finish(session)
+    }
+  }
+
+  const flashResults = finished?.answers[0]?.rating !== undefined
+  const title = retry ? 'Try missed kana again' : phase === 'results' ? 'Practice results' :
+    phase === 'ready' ? 'Hiragana practice' : labels[mode]
+
+  return (
+    <main className="welcome">
+      <p className="eyebrow">Practice / Hiragana</p>
+      <h1 tabIndex={-1} ref={heading}>{title}</h1>
+      {loaded && !historyFailed && (phase === 'ready' || (phase === 'results' && saveState === 'saved')) && (
+        <div role="status">
+          {due.length > 0 && <p>Due now ({due.length}) · <span lang="ja">{due.slice(0, 10).join('、')}</span></p>}
+          {!due.length && nextDue && <p>Next review · {new Date(nextDue).toLocaleString()}</p>}
+          {!due.length && !nextDue && <p>{history.length ? 'All scheduled reviews complete.' : 'Your first review is due one day after practice.'}</p>}
+        </div>
+      )}
+      {phase === 'ready' && (
+        <>
+          <p>Review up to 10 kana from lessons you’ve passed.</p>
+          <div className="actions">
+            <button className="primary" disabled={!loaded} onClick={() => start('mixed')}>Start mixed practice</button>
+            <button disabled={!loaded} onClick={() => start('cards')}>Start flashcards</button>
+            <button disabled={!loaded} onClick={() => start('typing')}>Typing</button>
+            <button disabled={!loaded} onClick={() => start('listening')}>Listening</button>
+            <button disabled={!loaded} onClick={() => start('matching')}>Matching</button>
+          </div>
+          {review.length > 0 && (
+            <p className="notice">Review focus · <span lang="ja">{review.slice(0, 10).map(item => item.kana).join('、')}</span></p>
+          )}
+          {recent.length > 0 && (
+            <section className="notice" aria-labelledby="recent-practice-heading">
+              <h2 id="recent-practice-heading">Recent practice</h2>
+              <ul>
+                {recent.map(session => (
+                  <li key={session.id}>
+                    {new Date(session.finishedAt).toLocaleDateString()} · {session.answers[0]?.rating
+                      ? `Flashcards · ${session.answers.filter(item => item.rating === 'Forgot').length} of ${session.answers.length} forgotten`
+                      : `${labels[session.mode ?? 'mixed']} · ${session.answers.filter(item => item.submitted === item.expected).length} / ${session.answers.length} on the first try`}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+          {historyFailed && <p className="notice" role="status">Saved practice history could not be loaded. You can still practise.</p>}
+          <div className="actions">
+            <button onClick={onClose}>Back to lessons</button>
+          </div>
+        </>
+      )}
+
+      {phase === 'cards' && (
+        <Flashcards questions={questions} onExit={() => setPhase('ready')} onFinish={finish} />
+      )}
+      {phase === 'matching' && (
+        <>
+          <Matching questions={questions} onFinish={finish} />
+          <button onClick={() => setPhase('ready')}>Exit without saving</button>
+        </>
+      )}
+      {(phase === 'first' || retry) && item && (
+        <>
+          <p>{retry ? 'Correction' : 'Question'} {index + 1} of {round.length}. {mode === 'typing' ? 'Type the Romaji chart label.' : mode === 'listening' ? 'Choose the sound you hear.' : 'Choose the matching kana chart label.'}</p>
+          {mode === 'typing' ? (
+            <TypingPrompt key={phase + index} item={item} answer={answer} onSelect={select} />
+          ) : mode === 'listening' ? (
+            <ListeningPrompt key={phase + index} item={item} answer={answer} onSelect={select} />
+          ) : (
+            <>
+              <div className="prompt kana" lang="ja">{item.kana}</div>
+              <KanaChoices options={item.options} answer={answer} onSelect={select} />
+            </>
+          )}
+          {answer !== undefined && (
+            <p className="notice" role="status">
+              {answer === item.reading ? 'Correct.' : `Your answer was ${answer}.`}{' '}
+              <span lang="ja">{item.kana}</span> is labeled <strong>{item.reading}</strong>.
+              {item.kana === 'を' && ' As a particle, it usually sounds like o.'}
+            </p>
+          )}
+          <div className="actions">
+            <button ref={next} className="primary" disabled={answer === undefined} onClick={advance}>
+              {index + 1 < round.length ? 'Next question' : (!retry && misses.length ? 'Review missed kana' : 'See practice results')}
+            </button>
+            <button onClick={onClose}>Back to lessons</button>
+          </div>
+        </>
+      )}
+
+      {phase === 'results' && (
+        <>
+          {flashResults ? (
+            <section>
+              <h2>First ratings</h2>
+              {ratings.map(rating => (
+                <p key={rating}>{rating} · {finished?.answers.filter(answer => answer.rating === rating).length}</p>
+              ))}
+              {finished?.answers.filter(answer => answer.retryRating).map(answer => (
+                <p key={answer.kana}><span lang="ja">{answer.kana}</span> · {answer.expected} · Retry {answer.retryRating}</p>
+              ))}
+            </section>
+          ) : <p className="score">{finished?.answers.filter(entry => entry.expected === entry.submitted).length} / {questions.length} correct on the first try</p>}
+          {mode === 'matching' && finished?.answers.filter(entry => entry.attempts && entry.attempts.length > 1).map(entry => (
+            <p key={entry.kana}>{entry.kana} · {entry.expected} · {entry.attempts?.length} attempts</p>
+          ))}
+          {misses.length > 0 && (
+            <>
+              <p>{misses.length - missedQuestions(misses, retryAnswers).length} / {misses.length} correct in the correction round</p>
+              <ul className="corrections" aria-label="Kana missed on the first try">
+                {misses.map(({ kana, reading }, i) => (
+                  <li key={kana}><span lang="ja">{kana}</span> · <strong>{reading}</strong> · {retryAnswers[i] === reading ? 'Correct on retry' : 'Keep practising'}</li>
+                ))}
+              </ul>
+            </>
+          )}
+          <p className="notice" role="status">
+            {saveState === 'saving' && 'Saving practice results…'}
+            {saveState === 'saved' && 'Practice results saved in this browser.'}
+            {saveState === 'failed' && 'Practice results could not be saved in this browser.'}
+          </p>
+          <div className="actions">
+            {saveState === 'failed' && finished && <button onClick={() => void persist(finished)}>Retry save</button>}
+            <button className="primary" onClick={() => start(mode)} disabled={saveState === 'saving'}>New practice session</button>
+            <button onClick={() => setPhase('ready')} disabled={saveState === 'saving'}>Choose practice mode</button>
+            <button onClick={onClose} disabled={saveState === 'saving'}>Back to lessons</button>
+          </div>
+        </>
+      )}
+    </main>
+  )
+}

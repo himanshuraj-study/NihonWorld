@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NihonWorld · Plum &amp; Sakura mockups</title>
+<link rel="stylesheet" href="TOKENS.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:var(--canvas);color:var(--text);font:16px/1.55 var(--font-body)}
+button{font:inherit;cursor:pointer;min-height:var(--target-size);color:inherit;background:transparent;border:1px solid var(--control-border);border-radius:var(--radius-control);padding:var(--space-2) 15px}
+button:hover{background:var(--muted)}
+button:focus-visible,main:focus-visible{outline:3px solid var(--pink);outline-offset:3px}
+.bar,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.review{max-width:1280px;margin:auto;padding:24px 16px 42px}
+.bar{margin-bottom:13px;color:var(--dim);font-size:14px}
+.bar button[aria-pressed=true]{background:var(--muted);color:white}
+.app{max-width:1240px;margin:auto;border:1px solid var(--line);border-radius:var(--radius-shell);background:var(--plum);overflow:hidden}
+.header{padding:18px var(--space-6);border-bottom:1px solid var(--line)}
+.brand{font:700 22px var(--font-heading)}
+.seal{display:inline-grid;place-items:center;background:var(--pink);color:var(--plum);width:34px;height:34px;border-radius:10px;margin-right:9px}
+.shell{display:grid;grid-template-columns:180px minmax(0,1fr);min-height:650px}
+nav{padding:20px 12px;border-right:1px solid var(--line)}
+nav button{display:block;width:100%;text-align:left;border-color:transparent;margin-bottom:6px}
+nav button[aria-current=page]{background:var(--muted);border-color:var(--line);color:#fff}
+main{min-width:0;padding:clamp(18px,4vw,44px)}
+h1,h2,h3{font-family:var(--font-heading);line-height:1.15}
+h1{font-size:clamp(32px,5vw,55px);letter-spacing:-.04em;margin:0 0 9px}
+h2{font-size:25px;margin:0 0 12px}
+p{margin:0 0 16px}.context{color:var(--dim);font-size:14px}
+.grid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:18px;margin-top:23px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius-card);padding:var(--space-5);min-width:0}
+.paper{background-color:var(--paper);color:var(--plum);background-image:linear-gradient(#59334e15 1px,transparent 1px),linear-gradient(90deg,#59334e15 1px,transparent 1px);background-size:24px 24px;position:relative}
+.paper button{color:var(--plum);border-color:var(--muted);background:#fff7fa}
+.paper button:hover{background:#f8dce7}
+.paper button:focus-visible{outline-color:var(--muted)}
+.tape{position:absolute;top:-8px;left:calc(50% - 38px);width:76px;height:19px;background:#ec9cba;transform:rotate(-5deg);opacity:.85}
+.kana{font:700 clamp(88px,13vw,144px)/1.18 var(--font-japanese);display:block;text-align:center;padding:var(--space-5) 0 6px}
+.center{text-align:center}
+.primary{background:var(--pink);color:var(--plum);border-color:var(--pink);font-weight:700}
+.primary:hover{background:#ffd0df}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.stack>*+*{margin-top:14px}
+.metric{font-size:33px;font-weight:700;display:block}
+progress{display:block;width:100%;height:12px;accent-color:var(--pink);margin:10px 0 16px}
+.feedback{border-left:4px solid var(--pink);margin-top:16px;padding:10px 12px;background:#59334e;border-radius:5px}
+.flower{width:52px;height:52px;position:relative;margin:0 2px 14px auto}
+.flower i{background:var(--pink);width:18px;height:24px;border-radius:55% 55% 52% 52%;position:absolute;left:17px;top:3px;transform-origin:9px 23px;transform:rotate(calc(var(--petal) * 72deg))}
+.flower i:first-child{--petal:0}.flower i:nth-child(2){--petal:1}.flower i:nth-child(3){--petal:2}.flower i:nth-child(4){--petal:3}.flower i:nth-child(5){--petal:4}
+.flower::after{content:"";position:absolute;top:22px;left:23px;width:7px;height:7px;background:var(--paper);border-radius:50%}
+canvas{display:block;width:100%;height:auto;image-rendering:pixelated;border-radius:12px;background:#334042}
+.village{margin-top:22px}
+.app[data-layout=mobile]{max-width:390px}
+.app[data-layout=mobile] .shell{grid-template-columns:1fr;min-height:0}
+.app[data-layout=mobile] .grid{grid-template-columns:1fr}
+.app[data-layout=mobile] nav{grid-row:2;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border:0;border-top:1px solid var(--line);padding:5px}
+.app[data-layout=mobile] nav button{padding:4px 0;text-align:center;font-size:12px;margin:0}
+.app[data-layout=mobile] .header{padding:12px 14px}
+@media(max-width:750px){.grid{grid-template-columns:1fr}.shell{grid-template-columns:140px minmax(0,1fr)}}
+@media(max-width:540px){.shell{grid-template-columns:1fr;min-height:0}nav{grid-row:2;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border:0;border-top:1px solid var(--line);padding:5px}nav button{padding:4px 0;text-align:center;font-size:12px;margin:0}.header{padding:12px 14px}}
+</style>
+</head>
+<body>
+<div class="review">
+  <div class="bar"><strong>Plum &amp; Sakura · Screen mockups</strong><span><button type="button" id="desktop" aria-pressed="true">Desktop</button> <button type="button" id="mobile" aria-pressed="false">Mobile</button></span></div>
+  <div class="app" id="app">
+    <header class="row header"><div class="brand"><span class="seal" lang="ja">日</span>NihonWorld</div><span class="context">5 / 10 min today</span></header>
+    <div class="shell">
+      <nav aria-label="Main navigation">
+        <button type="button" data-page="learn">Learn</button><button type="button" data-page="practice">Practice</button><button type="button" data-page="village">Village</button><button type="button" data-page="sensei">Sensei</button><button type="button" data-page="progress">Progress</button>
+      </nav>
+      <main id="screen" tabindex="-1"></main>
+    </div>
+  </div>
+</div>
+<script>
+const screen = document.getElementById("screen");
+const nav = [...document.querySelectorAll("nav button")];
+const app = document.getElementById("app");
+const layoutButtons = [document.getElementById("desktop"), document.getElementById("mobile")];
+const flower = '<div class="flower" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>';
+const kana = [["あ","a","あさ","morning"],["い","i","いぬ","dog"],["う","u","うみ","sea"],["え","e","えき","station"],["お","o","おと","sound"]];
+const lesson = { index: 0, romaji: false };
+
+const pages = {
+  learn() {
+    const [character, reading, word, meaning] = kana[lesson.index];
+    return `<p class="context">Learn / Hiragana / Vowels</p><h1>Hiragana vowels</h1><p>Read each kana and try it in a word.</p>
+      <div class="grid"><section class="panel paper center"><span class="tape" aria-hidden="true"></span><span class="kana" lang="ja">${character}</span>
+      <p aria-live="polite">${lesson.romaji ? reading : "Kana " + (lesson.index + 1) + " of 5"}</p>
+      <button type="button" data-action="romaji" aria-pressed="${lesson.romaji}">Romaji</button></section>
+      <div class="stack"><section class="panel">${flower}<h2>Example word</h2><p><strong lang="ja">${word}</strong> · ${meaning}</p><button type="button" data-action="next-kana">Next kana</button></section>
+      <section class="panel"><h2>Ready to recall?</h2><p>Read the kana without Romaji.</p><button type="button" class="primary" data-page="practice">Try recognition</button></section></div></div>`;
+  },
+  practice() {
+    return `<p class="context">Practice / Recognition</p><h1>Read the kana</h1><p>Sample question 1 of 10</p>
+      <div class="grid"><section class="panel paper center"><span class="tape" aria-hidden="true"></span><span class="kana" lang="ja">し</span><p>Which reading matches?</p></section>
+      <section class="panel"><h2>Choose a reading</h2><div class="actions">${["shi","chi","tsu"].map(reading => '<button type="button" data-answer="'+reading+'">'+reading+'</button>').join("")}</div>
+      <div id="answer-status" role="status"></div><div class="actions"><button type="button" data-page="learn">Back to lesson</button></div></section></div>`;
+  },
+  village() {
+    return `<h1>Village</h1><p>Visit the school or meet friends in the square.</p>
+      <div class="panel village"><canvas id="map" width="300" height="140" role="img" aria-label="Pixel-art village at dusk with two buildings, flowering trees and a path"></canvas>
+      <div class="actions"><button type="button" class="primary" data-place="school">Visit school</button><button type="button" data-place="square">Visit square</button></div><p id="place-status" role="status" style="margin-top:12px;margin-bottom:0"></p></div>`;
+  },
+  sensei() {
+    return `<h1>Sensei</h1><p>Ask about a mistake or practise saying a phrase.</p><div class="grid">
+      <section class="panel paper"><h2>Explain a mistake</h2><p>Why is <strong lang="ja">し</strong> read as <strong>shi</strong>?</p><button type="button" data-action="sensei">Preview bilingual explanation</button><div id="sensei-status" role="status"></div></section>
+      <section class="panel">${flower}<h2>Voice practice</h2><p>Tap to start and stop. Compare the transcript with the target phrase.</p><button type="button" data-action="voice">Preview transcript</button><div id="voice-status" role="status"></div></section></div>`;
+  },
+  progress() {
+    return `<h1>Progress</h1><p>Check your daily goal and see what to practise next.</p>
+      <div class="grid"><div class="stack"><section class="panel paper"><h2>Daily goal</h2><span class="metric">5 / 10 min</span><progress value="5" max="10" aria-label="Daily learning goal"></progress><p>3-day streak · 1 earned freeze</p></section>
+      <section class="panel"><h2>Daily quest</h2><p>Complete a listening exercise.</p></section></div>
+      <div class="stack"><section class="panel"><h2>Due for review</h2><p><span lang="ja">し · ち</span> · Two kana to revisit</p><button type="button" class="primary" data-page="practice">Practise now</button></section>
+      <section class="panel"><h2>Level 2</h2><p>120 XP · First lesson badge earned</p></section></div></div>`;
+  }
+};
+
+function drawVillage() {
+  const ctx = document.getElementById("map").getContext("2d");
+  function rect(x,y,w,h,color) { ctx.fillStyle=color; ctx.fillRect(x,y,w,h); }
+  rect(0,0,300,140,"#394747");
+  rect(0,4,300,18,"#313740");
+  rect(0,105,300,21,"#a18287"); rect(144,52,21,88,"#a18287");
+  rect(0,104,144,2,"#ceb0aa"); rect(165,104,135,2,"#ceb0aa");
+  for (let i=0;i<50;i++) rect((i*43)%300,(i*27)%140,2,1,"#7d777c");
+  function house(x,y,w) {
+    rect(x-5,y+41,w+11,6,"#283032"); rect(x,y+16,w,26,"#bc9a9c");
+    rect(x-5,y+12,w+10,5,"#492a45");
+    for(let step=0;step<5;step++) rect(x-2+step*4,y+9-step*3,w+4-step*8,3,step%2===0?"#6f4565":"#79516e");
+    rect(x+7,y+22,11,10,"#f5c883"); rect(x+w-18,y+22,11,10,"#f5c883");
+    rect(x+11,y+22,2,10,"#8d604f"); rect(x+w-14,y+22,2,10,"#8d604f");
+    rect(x+Math.floor(w/2)-5,y+26,10,16,"#53384f");
+  }
+  house(35,38,67); house(197,42,62);
+  function tree(x,y) {
+    rect(x+7,y+14,4,13,"#694553"); rect(x+2,y+4,15,15,"#a76083");
+    rect(x-1,y+7,21,8,"#c57f9d"); rect(x+5,y+1,9,8,"#edaaBF");
+    rect(x+3,y+10,3,2,"#ffd3dd"); rect(x+14,y+8,3,2,"#ffd3dd");
+  }
+  [[10,19],[110,28],[274,24],[172,67],[12,74],[268,70],[70,113],[219,114]].forEach(([x,y])=>tree(x,y));
+  rect(148,91,10,3,"#473542"); rect(150,80,6,6,"#f7c6ab");
+  rect(149,78,8,3,"#352436"); rect(149,86,8,6,"#d28eaa");
+}
+
+let current = "learn";
+function render(page, focus) {
+  current = page;
+  screen.innerHTML = pages[page]();
+  for (const button of nav) {
+    if (button.dataset.page === page) button.setAttribute("aria-current","page");
+    else button.removeAttribute("aria-current");
+  }
+  if (page === "village") drawVillage();
+  if (focus) screen.focus();
+}
+
+for (const button of layoutButtons) {
+  button.addEventListener("click", () => {
+    app.dataset.layout = button.id;
+    layoutButtons.forEach(item => item.setAttribute("aria-pressed", String(item === button)));
+  });
+}
+app.addEventListener("click", event => {
+  const button = event.target.closest("button");
+  if (!button) return;
+  const { page, answer, place, action } = button.dataset;
+  if (page) render(page, true);
+  if (answer) {
+    const feedback = document.getElementById("answer-status");
+    feedback.className = "feedback";
+    feedback.textContent = answer === "shi" ? "Correct. し is shi." : "し is shi. You’ll see this kana again later in the session.";
+  }
+  if (place) {
+    document.getElementById("place-status").textContent = place === "school" ? "Teacher · Help restore a missing kana on the shop sign." : "Square · Online players and friends-only duel invitations.";
+  }
+  if (action === "romaji" || action === "next-kana") {
+    if (action === "romaji") lesson.romaji = !lesson.romaji;
+    else lesson.index = (lesson.index + 1) % kana.length;
+    render(current, false);
+    screen.querySelector('[data-action="'+action+'"]').focus();
+  }
+  if (action === "sensei") {
+    document.getElementById("sensei-status").innerHTML = '<p style="margin-top:12px">し sounds like <strong>shi</strong> in “ship.”<br><span lang="ja">「し」は「shi」と読みます。</span></p>';
+  }
+  if (action === "voice") {
+    document.getElementById("voice-status").innerHTML = '<p style="margin-top:12px">Target <span lang="ja">こんにちは</span><br>Recognized <span lang="ja">こんにちは</span></p>';
+  }
+});
+render(current, false);
+</script>
+</body>
+</html>

@@ -1,0 +1,358 @@
+.level-progress {
+  display: block;
+  width: 100%;
+  accent-color: var(--pink);
+  margin-block: var(--space-2);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+.pairs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+  margin-block: var(--space-4);
+}
+
+.pairs > div {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.pairs button {
+  padding-inline: 4px;
+}
+
+.actions input {
+  min-width: 0;
+  max-width: 100%;
+  font: inherit;
+  padding: var(--space-2);
+  border-radius: var(--radius-control);
+}
+
+body {
+  display: grid;
+  place-items: center;
+  min-width: 280px;
+  min-height: 100vh;
+  margin: 0;
+  padding: var(--space-6);
+  background: var(--canvas);
+  color: var(--text);
+  font: 16px/1.55 var(--font-body);
+}
+
+.welcome {
+  width: min(100%, 47rem);
+  padding: clamp(24px, 6vw, 56px);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-shell);
+  background: var(--plum);
+}
+
+.welcome-mark {
+  display: inline-grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-control);
+  background: var(--pink);
+  color: var(--plum);
+  font: 700 24px var(--font-japanese);
+}
+
+h1 {
+  margin: var(--space-4) 0 var(--space-2);
+  font: 700 clamp(2rem, 7vw, 3.5rem)/1.1 var(--font-heading);
+}
+
+p {
+  margin: 0;
+  color: var(--dim);
+}
+
+#root {
+  width: min(100%, 47rem);
+}
+
+.eyebrow {
+  font-weight: 600;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+button {
+  min-height: var(--target-size);
+  min-width: var(--target-size);
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-control);
+  color: var(--text);
+  background: var(--panel);
+  font: inherit;
+  cursor: pointer;
+}
+
+button:enabled:hover, button[aria-pressed='true'] {
+  background: var(--muted);
+}
+
+button:disabled {
+  cursor: default;
+}
+
+button:disabled:not([aria-pressed='true']) {
+  opacity: .65;
+}
+
+.primary, .primary:enabled:hover {
+  background: var(--pink);
+  color: var(--plum);
+  font-weight: 700;
+}
+
+:focus-visible {
+  outline: 3px solid var(--pink);
+  outline-offset: 3px;
+}
+
+.romaji {
+  margin-top: var(--space-4);
+}
+
+.kana-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(86px, 1fr));
+  gap: var(--space-2);
+  margin: var(--space-4) 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lesson-list {
+  display: grid;
+  gap: var(--space-3);
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lesson-list li {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-1);
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+}
+
+.lesson-list button {
+  margin-top: var(--space-1);
+  max-width: 100%;
+  text-align: start;
+}
+
+.kana-card, .prompt {
+  display: grid;
+  justify-items: center;
+  padding: var(--space-3);
+  border-radius: var(--radius-card);
+  color: var(--plum);
+  background: var(--paper);
+}
+
+.kana {
+  font: 700 2.5rem/1.35 var(--font-japanese);
+}
+
+.audio-actions {
+  display: grid;
+  width: 100%;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
+}
+
+.audio-actions button {
+  padding: var(--space-1);
+  border-color: var(--muted);
+  background: var(--paper);
+  color: var(--plum);
+  font-size: .875rem;
+}
+
+.audio-actions button:enabled:hover {
+  background: var(--pink);
+}
+
+.audio-actions button:focus-visible {
+  outline-color: var(--muted);
+}
+
+.audio-actions button[aria-pressed='true'] {
+  background: var(--pink);
+}
+
+.stroke-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(140px, 190px);
+  gap: var(--space-4);
+  align-items: center;
+  margin-top: var(--space-4);
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--panel);
+}
+
+.stroke-panel h2 {
+  margin: 0 0 var(--space-2);
+  font-family: var(--font-heading);
+}
+
+.stroke-credit {
+  margin-top: var(--space-3);
+  font-size: .8rem;
+}
+
+.stroke-credit a {
+  color: var(--pink);
+}
+
+.stroke-diagram {
+  display: block;
+  width: 100%;
+  max-width: 190px;
+  border-radius: var(--radius-control);
+  background: var(--paper);
+}
+
+.stroke-guide {
+  stroke: var(--muted);
+  opacity: .28;
+  stroke-dasharray: 2 3;
+}
+
+.stroke-ink, .stroke-outline {
+  fill: none;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.stroke-outline {
+  stroke: #d9b7c8;
+}
+
+.stroke-ink {
+  stroke: var(--plum);
+}
+
+.stroke-animated {
+  stroke-dasharray: 1;
+  animation: draw-stroke linear both;
+}
+
+.stroke-number {
+  fill: var(--muted);
+  font: 700 8px var(--font-body);
+}
+
+@keyframes draw-stroke {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+
+@media (max-width: 560px) {
+  .stroke-panel { grid-template-columns: 1fr; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stroke-animated { animation: none; }
+}
+
+.prompt {
+  margin: var(--space-4) 0;
+  font-size: clamp(3rem, 12vw, 6rem);
+}
+
+.notice {
+  margin-top: var(--space-4);
+  padding: var(--space-3);
+  border-left: 3px solid var(--pink);
+  border-radius: var(--space-1);
+  color: var(--text);
+  background: var(--muted);
+}
+
+.quest-notice {
+  margin-top: var(--space-4);
+  padding: var(--space-4);
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-card);
+  background: var(--panel);
+}
+
+.quest-word {
+  text-align: center;
+  background: var(--paper);
+  color: var(--plum);
+  letter-spacing: .15em;
+}
+
+.quest-gap {
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.village-map {
+  margin-top: var(--space-4);
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-control);
+  overflow: hidden;
+  aspect-ratio: 16 / 10;
+  background: var(--panel);
+}
+
+.village-map canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  image-rendering: pixelated;
+}
+
+.village-controls {
+  display: grid;
+  grid-template-columns: repeat(3, var(--target-size));
+  grid-template-areas: '. up .' 'left down right';
+  gap: var(--space-1);
+  width: max-content;
+  margin: var(--space-4) auto;
+}
+
+.village-controls button {
+  padding: 0;
+  touch-action: manipulation;
+}
+
+.move-up { grid-area: up; }
+.move-left { grid-area: left; }
+.move-down { grid-area: down; }
+.move-right { grid-area: right; }
+
+.village-position {
+  font-size: .875rem;
+}
+
+.score {
+  color: var(--text);
+  font-size: 1.25rem;
+  font-weight: 700;
+}
