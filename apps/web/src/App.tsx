@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { loadProgress, saveProgress, type GuestProgress } from './guestProgress.ts'
+import { loadPracticeHistory, loadProgress, saveProgress, type GuestProgress } from './guestProgress.ts'
+import { mastery } from './mastery.ts'
 import { usePronunciation } from './usePronunciation.ts'
 import { StrokeOrder, type StrokeKana } from './StrokeOrder.tsx'
 import { MixedPractice } from './MixedPractice.tsx'
@@ -24,6 +25,18 @@ function App() {
   const [storageWarning, setStorageWarning] = useState(false)
   const [settings, setSettings] = useState(loadSettings)
   const [showRomaji, setShowRomaji] = useState(settings.romaji)
+  const [automatic, setAutomatic] = useState(true)
+  const [evidence, setEvidence] = useState<ReturnType<typeof mastery>>(new Map())
+  useEffect(() => {
+    if (page !== 'lesson') return
+    let active = true
+    void loadPracticeHistory().then(history => {
+      if (active) setEvidence(mastery(history))
+    }).catch(() => {
+      if (active) setEvidence(new Map())
+    })
+    return () => { active = false }
+  }, [page])
   const [strokeKana, setStrokeKana] = useState<StrokeKana | null>(null)
   const [answers, setAnswers] = useState<string[]>([])
   const [questionIndex, setQuestionIndex] = useState(0)
@@ -54,6 +67,7 @@ function App() {
     if (!isLessonUnlocked(id, progress)) return
     pronunciation.stop()
     setShowRomaji(settings.romaji)
+    setAutomatic(true)
     if (settings.audio) {
       const first = lessons[id].cards[0]
       pronunciation.play(first.kana, `${import.meta.env.BASE_URL}audio/ja/${first.reading}.ogg`)
@@ -189,16 +203,20 @@ function App() {
           {lessonId === 'hiragana-final-kana' && showRomaji && (
             <p className="notice"><span lang="ja">を</span> is labeled <strong>wo</strong> in the kana chart. As a particle, it marks the object of a verb and usually sounds like <strong>o</strong>. The recording uses this common pronunciation. <span lang="ja">ん</span> is a nasal sound, as in <span lang="ja">ほん</span> (<strong>hon</strong>).</p>
           )}
-          <button className="romaji" onClick={() => setShowRomaji(value => !value)} aria-controls="kana-cards">
+          <button className="romaji" onClick={() => {
+            setAutomatic(false)
+            setShowRomaji(value => !value)
+          }} aria-controls="kana-cards">
             {showRomaji ? 'Hide Romaji' : 'Show Romaji'}
           </button>
           <ul id="kana-cards" className="kana-grid" aria-label={lessonTitle}>
             {cards.map(vowel => (
-              <li className="kana-card" key={vowel.kana}>
+              <li className="kana-card" key={vowel.kana}
+                data-recalls={automatic ? Math.min(4, evidence.get(vowel.kana)?.recalls ?? 0) : 0}>
                 <strong className="kana" lang="ja">{vowel.kana}</strong>
-                {showRomaji && <strong>{vowel.reading}</strong>}
+                {showRomaji && <strong className="reading-hint">{vowel.reading}</strong>}
                 <span lang="ja">{vowel.word}</span>
-                {showRomaji && <span>{vowel.wordReading}</span>}
+                {showRomaji && <span className="reading-hint">{vowel.wordReading}</span>}
                 <span>{vowel.meaning}</span>
                 <div className="audio-actions">
                   <button onClick={() => pronunciation.play(vowel.kana, `${import.meta.env.BASE_URL}audio/ja/${'recording' in vowel ? vowel.recording : vowel.reading}.ogg`)} aria-label={`Hear kana ${vowel.kana}`}>

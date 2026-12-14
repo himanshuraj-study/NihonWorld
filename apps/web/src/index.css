@@ -148,6 +148,14 @@ button:disabled:not([aria-pressed='true']) {
   outline-offset: 3px;
 }
 
+.kana-card[data-recalls="3"] .reading-hint {
+  opacity: .78;
+}
+
+.kana-card[data-recalls="4"] .reading-hint {
+  opacity: .65;
+}
+
 .romaji {
   margin-top: var(--space-4);
 }

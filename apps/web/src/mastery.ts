@@ -20,6 +20,7 @@ export function recommend(completed: readonly LessonId[], evidence: ReturnType<t
   return { mode, reason, focus }
 }
 type Evidence = {
+  recalls: number
   skills: Set<Skill>
   days: Set<number>
   mistakes: number
@@ -33,14 +34,16 @@ export function mastery(history: readonly PracticeSession[]) {
     for (const answer of session.answers) {
       if (session.mode === 'cards' || answer.rating) continue
       const item: Evidence = items.get(answer.kana) ?? {
-        skills: new Set(), days: new Set(), mistakes: 0, mastered: false,
+        skills: new Set(), days: new Set(), mistakes: 0, mastered: false, recalls: 0,
       }
       if (answer.expected === answer.submitted) {
+        item.recalls++
         item.mistakes = 0
         item.skills.add(skill)
         item.days.add(session.activityDay ?? localDay(session.finishedAt))
         item.mastered = item.skills.size === 3 && item.days.size >= 2
       } else if (++item.mistakes >= 2) {
+        item.recalls = 0
         item.mastered = false
         item.skills.clear()
         item.days.clear()
