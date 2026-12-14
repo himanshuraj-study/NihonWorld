@@ -9,6 +9,7 @@ import { GuestRewards } from './GuestRewards.tsx'
 import { Avatar } from './AvatarPreview.tsx'
 import { GuestSettings } from './GuestSettings.tsx'
 import { DemoAccount } from './DemoAccount.tsx'
+import { AccountDashboard } from './AccountDashboard.tsx'
 import { EmailAccount } from './EmailAccount.tsx'
 import { auth } from './auth.ts'
 import { readDemoSession } from './demoAccounts.ts'
@@ -223,7 +224,10 @@ function LearningApp({ owner, onStudy }: { owner: string | null; onStudy: (owner
             {!owner && <button disabled={!count} title={count ? 'Mixed Hiragana practice' : 'Pass the vowels lesson to unlock practice'} onClick={() => setPage('practice')}>Practice</button>}
             {!owner && <button onClick={() => setPage('village')}>Village</button>}
           </nav>
-          <button className="profile" onClick={() => document.querySelector('dialog')?.showModal()}>
+          <button className="profile" onClick={() => {
+            if (owner) setPage('account')
+            else document.querySelector('dialog')?.showModal()
+          }}>
             <Avatar look={settings.look} />{owner ? 'Account' : settings.name || 'Guest'} ⌄
           </button>
         </header>
@@ -242,7 +246,7 @@ function LearningApp({ owner, onStudy }: { owner: string | null; onStudy: (owner
           <h1>{current === 'hiragana-final-kana' ? 'Final Hiragana' : lesson.title}</h1>
           <p className="sample" lang="ja">{lesson.cards.map(card => card.kana).join('　')}</p>
           <button className="primary" disabled={Boolean(owner && (loading || storageWarning))} onClick={() => openLesson(current)}>
-            {basicKanaComplete ? 'Review vowels' : count || progress[current] ? 'Continue learning' : 'Start learning'} <span aria-hidden="true">→</span>
+            {basicKanaComplete ? 'Review vowels' : owner && progress[current] ? 'Retry lesson' : count || progress[current] ? 'Continue learning' : 'Start learning'} <span aria-hidden="true">→</span>
           </button>
         </section>
         {owner && loading && <p role="status">Loading account lessons…</p>}
@@ -273,9 +277,8 @@ function LearningApp({ owner, onStudy }: { owner: string | null; onStudy: (owner
               })}
             </ul>
           </section>
-          {owner ? <aside><h2>Account lessons</h2><p>Lesson scores follow this account across devices.</p>
-            <div className="actions"><button onClick={() => onStudy(null)}>Back to guest learning</button></div>
-          </aside> : <aside>
+          {owner ? <AccountDashboard progress={progress} available={!loading && !storageWarning}
+            onLesson={openLesson} onGuest={() => onStudy(null)} /> : <aside>
             <h2>Your progress</h2>
             <div className="stats">
               <StudyTime active={false} minutes={settings.minutes} />

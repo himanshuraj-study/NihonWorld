@@ -195,6 +195,10 @@ dialog .notice { background: transparent; border: 0; padding: 0; }
 .stats { background: var(--plum); border: 1px solid var(--line); padding: 22px; border-radius: 16px; margin: 16px 0; }
 .stats .notice { background: none; padding: 0; border: none; }
 .stats p { margin: 6px 0; }
+.account-review h3 { margin: 0; }
+.account-review ul { display: grid; gap: 8px; margin: 12px 0 0; padding: 0; list-style: none; }
+.account-review button { display: grid; width: 100%; gap: 4px; text-align: left; }
+.account-review button span:last-child { color: var(--pink); font-size: .85rem; }
 .stats summary { border-top: 1px solid var(--line); margin-top: 16px; padding-top: 14px; color: var(--pink); font-size: 14px; }
 .visit, .visit:enabled:hover { width: 100%; background: linear-gradient(0deg,#180f24f5,transparent), url('/square.png') center 26% / cover; text-align: left; padding: 86px 20px 16px; font-weight: 700; margin-bottom: 12px; }
 @media(max-width: 780px) {
