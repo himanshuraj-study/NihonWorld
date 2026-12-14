@@ -7,6 +7,8 @@ import { MixedPractice } from './MixedPractice.tsx'
 import { GuestRewards } from './GuestRewards.tsx'
 import { Avatar } from './AvatarPreview.tsx'
 import { GuestSettings } from './GuestSettings.tsx'
+import { DemoAccount } from './DemoAccount.tsx'
+import { readDemoSession } from './demoAccounts.ts'
 import { StudyTime } from './StudyTime.tsx'
 import { loadSettings } from './settings.ts'
 import { VillageQuest } from './VillageQuest.tsx'
@@ -15,11 +17,12 @@ import { GuestVillage } from './GuestVillage.tsx'
 import { villageStart } from './villageMap.ts'
 import { isLessonUnlocked, lessonIds, lessons, nextLesson, passMark, scoreAssessment, type AssessmentResult, type LessonId } from './vowels.ts'
 
-type Page = 'welcome' | 'lesson' | 'assessment' | 'result' | 'practice' | 'village' | 'sensei' | 'quest'
+type Page = 'welcome' | 'lesson' | 'assessment' | 'result' | 'practice' | 'village' | 'sensei' | 'quest' | 'account'
 type SaveStatus = 'idle' | 'saving' | 'saved' | 'error'
 
 function App() {
   const [page, setPage] = useState<Page>('welcome')
+  const [demoHandle, setDemoHandle] = useState(readDemoSession)
   const [villagePosition, setVillagePosition] = useState(villageStart)
   const pronunciation = usePronunciation(page === 'lesson')
   const [progress, setProgress] = useState<Partial<Record<LessonId, GuestProgress>>>({})
@@ -133,8 +136,12 @@ function App() {
     village: 'Village',
     sensei: 'Sensei dialogue',
     quest: 'Village quest',
+    account: 'Demo account',
   }[page]
 
+  if (page === 'account') {
+    return <DemoAccount handle={demoHandle} onSessionChange={setDemoHandle} onGuest={() => setPage('welcome')} />
+  }
   if (page === 'practice') {
     return <MixedPractice completed={completedLessons} onClose={() => setPage('welcome')} />
   }
@@ -179,6 +186,9 @@ function App() {
           <button className="close" aria-label="Close settings" onClick={() => document.querySelector('dialog')?.close()}>×</button>
           <GuestSettings settings={settings} onSave={setSettings} />
           <p>Guest progress is saved in this browser.</p>
+          <div className="actions">
+            <button onClick={() => setPage('account')}>{demoHandle ? 'Open demo profile' : 'Try demo accounts'}</button>
+          </div>
         </dialog>
         <section className="panorama">
           <div className="petals" aria-hidden="true">{Array.from({ length: 12 }, (_, i) =>

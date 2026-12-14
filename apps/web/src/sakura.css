@@ -257,3 +257,26 @@ dialog .notice { background: transparent; border: 0; padding: 0; }
 }
 @keyframes xp-pop { 50% { transform: scale(1.12); color: #ffdf9f; } }
 @keyframes sensei-in { from { opacity: 0; transform: translateY(5px); } }
+.welcome.demo-account { max-width: 560px; }
+.demo-account form { max-width: 360px; }
+.demo-account [role="status"]:not(:empty) { margin-top: 16px; color: var(--pink); }
+.demo-profile {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px;
+  margin: 16px 0;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--panel);
+}
+.demo-profile > span {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--muted);
+  color: var(--pink);
+  font-size: 28px;
+}
