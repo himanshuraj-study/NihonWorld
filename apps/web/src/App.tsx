@@ -11,7 +11,7 @@ import { loadSettings } from './settings.ts'
 import { VillageQuest } from './VillageQuest.tsx'
 import { GuestVillage } from './GuestVillage.tsx'
 import { villageStart } from './villageMap.ts'
-import { isLessonUnlocked, lessonIds, lessons, nextLesson, passMark, previousLesson, scoreAssessment, type AssessmentResult, type LessonId } from './vowels.ts'
+import { isLessonUnlocked, lessonIds, lessons, nextLesson, passMark, scoreAssessment, type AssessmentResult, type LessonId } from './vowels.ts'
 
 type Page = 'welcome' | 'lesson' | 'assessment' | 'result' | 'practice' | 'village' | 'quest'
 type SaveStatus = 'idle' | 'saving' | 'saved' | 'error'
@@ -148,48 +148,80 @@ function App() {
     return <VillageQuest onClose={() => setPage('village')} />
   }
 
+  if (page === 'welcome') {
+    const current = lessonIds.find(id => !progress[id]?.completed) ?? lessonIds[0]
+    const lesson = lessons[current]
+    const count = completedLessons.length
+    return (
+      <main className="dashboard">
+        <header className="mast">
+          <strong className="brand"><span aria-hidden="true">✿</span> NihonWorld</strong>
+          <nav aria-label="Main">
+            <button aria-current="page" onClick={() => document.getElementById('path')?.scrollIntoView()}>Learn</button>
+            <button disabled={!count} title={count ? 'Mixed Hiragana practice' : 'Pass the vowels lesson to unlock practice'} onClick={() => setPage('practice')}>Practice</button>
+            <button onClick={() => setPage('village')}>Village</button>
+          </nav>
+          <button className="profile" onClick={() => document.querySelector('dialog')?.showModal()}>
+            <span>{(settings.name || 'Guest').slice(0, 1).toUpperCase()}</span>{settings.name || 'Guest'} ⌄
+          </button>
+        </header>
+        <dialog aria-label="Guest settings">
+          <button className="close" aria-label="Close settings" onClick={() => document.querySelector('dialog')?.close()}>×</button>
+          <GuestSettings settings={settings} onSave={setSettings} />
+          <p>Guest progress is saved in this browser.</p>
+        </dialog>
+        <section className="panorama">
+          <div className="petals" aria-hidden="true">{Array.from({ length: 12 }, (_, i) =>
+            <i key={i} style={{ left: (i * 37 % 100) + '%', animationDelay: -i * 1.7 + 's' }} />)}</div>
+          <p className="chapter">{basicKanaComplete ? 'Course review' : `Lesson ${String(count + 1).padStart(2, '0')} of 10`}</p>
+          <h1>{current === 'hiragana-final-kana' ? 'Final Hiragana' : lesson.title}</h1>
+          <p className="sample" lang="ja">{lesson.cards.map(card => card.kana).join('　')}</p>
+          <button className="primary" onClick={() => openLesson(current)}>
+            {basicKanaComplete ? 'Review vowels' : count || progress[current] ? 'Continue learning' : 'Start learning'} <span aria-hidden="true">→</span>
+          </button>
+        </section>
+        {storageWarning && <p role="status">Saved progress could not be loaded. You can still take the lesson.</p>}
+        <div className="columns">
+          <section id="path">
+            <div className="section-title"><h2>Hiragana path</h2><span>{count} / 10 lessons</span></div>
+            <ul className="lesson-list" aria-label="Hiragana lessons">
+              {lessonIds.map(id => {
+                const saved = progress[id]
+                const locked = !isLessonUnlocked(id, progress)
+                const row = lessons[id]
+                return (
+                  <li key={id}>
+                    <button disabled={locked} className={id === current ? 'current' : ''} onClick={() => openLesson(id)}>
+                      <span className="stamp" lang="ja">{row.cards[0].kana}</span>
+                      <span><strong>{row.label === 'vowels' ? 'Vowels' : row.label}</strong>
+                        <small lang="ja">{row.cards.map(card => card.kana).join('  ')}</small></span>
+                      <span className="status">{saved ? Math.round(saved.bestScore) + '%' : locked ? 'Locked' : 'Up next'}</span>
+                      <span aria-hidden="true">{saved?.completed ? '✓' : locked ? '' : '→'}</span>
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
+          </section>
+          <aside>
+            <h2>Your progress</h2>
+            <div className="stats">
+              <StudyTime active={false} minutes={settings.minutes} />
+              {!storageWarning && <GuestRewards progress={progress} />}
+            </div>
+            <button className="visit" onClick={() => setPage('village')}>Explore the village →</button>
+            {!count && <p>Pass Vowels to unlock practice and the teacher’s quest.</p>}
+          </aside>
+        </div>
+      </main>
+    )
+  }
+
   return (
     <main className="welcome">
-      {page !== 'result' && <StudyTime active={page !== 'welcome'} minutes={settings.minutes} />}
-      {page === 'welcome' ? (
-        <span className="welcome-mark" aria-hidden="true" lang="ja">日</span>
-      ) : (
-        <p className="eyebrow">{page === 'assessment' ? `Question ${questionIndex + 1} of ${assessmentItems.length}` : 'Learn / Hiragana'}</p>
-      )}
+      {page !== 'result' && <StudyTime active minutes={settings.minutes} />}
+      <p className="eyebrow">{page === 'assessment' ? `Question ${questionIndex + 1} of ${assessmentItems.length}` : 'Learn / Hiragana'}</p>
       <h1 ref={heading} tabIndex={-1}>{title}</h1>
-
-      {page === 'welcome' && (
-        <>
-          <p>{settings.name && `Welcome, ${settings.name}. `}Guest progress is stored in this browser.</p>
-          <GuestSettings settings={settings} onSave={setSettings} />
-          {!storageWarning && <GuestRewards progress={progress} />}
-          {basicKanaComplete && <p className="notice">Basic Hiragana complete · 46 kana</p>}
-          <div className="actions">
-            <button disabled={!completedLessons.length} onClick={() => setPage('practice')}>Mixed Hiragana practice</button>
-            <button onClick={() => setPage('village')}>Enter village</button>
-          </div>
-          {!completedLessons.length && <p>Pass the vowels lesson to unlock practice and the schoolteacher’s quest.</p>}
-          {storageWarning && <p className="notice" role="status">Saved progress could not be loaded. You can still take the lesson.</p>}
-          <ul className="lesson-list" aria-label="Hiragana lessons">
-            {lessonIds.map(id => {
-              const saved = progress[id]
-              const prerequisite = previousLesson(id)
-              const locked = !isLessonUnlocked(id, progress)
-              const action = !prerequisite && !saved ? 'Continue as guest' : `${saved ? 'Review' : 'Start'} ${lessons[id].label}`
-              return (
-                <li key={id}>
-                  <strong>{lessons[id].title}</strong>
-                  {saved && <p>{saved.completed ? 'Completed' : 'In progress'} · Best score {Math.round(saved.bestScore)}%</p>}
-                  {locked && prerequisite && <p>Pass the {lessons[prerequisite].label} assessment to unlock this lesson.</p>}
-                  <button className={id === 'hiragana-vowels' ? 'primary' : undefined} disabled={locked} onClick={() => openLesson(id)}>
-                    {action}
-                  </button>
-                </li>
-              )
-            })}
-          </ul>
-        </>
-      )}
 
       {page === 'lesson' && (
         <>

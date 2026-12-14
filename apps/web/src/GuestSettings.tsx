@@ -10,7 +10,7 @@ export function GuestSettings({ settings, onSave }: { settings: Settings; onSave
     setDraft({ ...draft, ...values })
   }
   return (
-    <details className="notice">
+    <details open className="notice">
       <summary>Guest settings · {settings.name || 'Guest'} · {settings.minutes} min/day</summary>
       <form className="guest-settings" onSubmit={event => {
         event.preventDefault()

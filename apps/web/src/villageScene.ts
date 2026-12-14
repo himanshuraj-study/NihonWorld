@@ -1,103 +1,120 @@
 import Phaser from 'phaser'
-import { fountain, school, square, teacher, trees, villageSize, type VillagePosition } from './villageMap.ts'
+import { teacher, villageSize, type VillagePosition, type Direction } from './villageMap.ts'
 
-const { tile, columns, rows } = villageSize
-const width = columns * tile
-const height = rows * tile
+const tile = villageSize.tile * 2
+const width = villageSize.columns * tile
+const height = villageSize.rows * tile
 
-function paintVillage(graphics: Phaser.GameObjects.Graphics) {
-  function rect(x: number, y: number, w: number, h: number, color: number) {
-    graphics.fillStyle(color).fillRect(x, y, w, h)
+const front = [
+  '    kkkkkk    ',
+  '  kkbbbbbbkk  ',
+  ' kbbbhhhbbbbk ',
+  ' kbhbbbbbbppk ',
+  'kbbbbbbbbppppk',
+  'kbbbkbbsbbppbk',
+  'kbbssssssbbbk ',
+  'kbsskksskkssbk',
+  'kbsskwsskwssbk',
+  ' ksrssssssrsk ',
+  '  ksssmmsssk  ',
+  '   kksssskk   ',
+]
+const side = [
+  '    kkkkkk    ',
+  '  kkbbbbbbkk  ',
+  ' kbbbhhhhbbbk ',
+  ' kbbhbbbbbbbk ',
+  'kbbbppbbbbbbbk',
+  'kbbppppbbbkbk ',
+  'kbbbppbbbsssk ',
+  'kbbbbbsbsskkk ',
+  ' kbbbssbsskwk ',
+  ' kbbbbsssrssk ',
+  '  kbbbsssssk  ',
+  '    kkksskk   ',
+]
+const back = front.map((row, y) => y < 6 ? row : row.replace(/[^ ]/g, 'b').replace(/^([ ]*)b/, '$1k').replace(/b( *)$/, 'k$1'))
+
+function drawPerson(g: Phaser.GameObjects.Graphics, direction: Direction, stride: number, sensei = false) {
+  g.clear()
+  const colors: Record<string, number> = {
+    k: 0x241831, b: sensei ? 0x827588 : 0x392645, h: sensei ? 0xffead5 : 0x705074,
+    s: 0xffc69c, w: 0xfff6d2, m: 0xae5658, r: 0xf38c83, p: sensei ? 0xffcf55 : 0xff82a6,
   }
-
-  rect(0, 0, width, height, 0x384c48)
-  for (let row = 0; row < rows; row++) {
-    for (let col = 0; col < columns; col++) {
-      const tone = (col * 7 + row * 13) % 5
-      rect(col * tile, row * tile, tile, tile, tone === 0 ? 0x405954 : 0x384c48)
-      rect(col * tile + 4 + tone * 2, row * tile + 4 + tone, 5, 2, 0x60736a)
-    }
+  const sideways = direction === 'left' || direction === 'right'
+  const lift = stride ? -1 : 0
+  function box(x: number, y: number, w: number, h: number, color: number) {
+    g.fillStyle(color).fillRect(x, y, w, h)
   }
-
-  rect(0, 5 * tile, width, tile, 0x9f7d82)
-  rect(2 * tile, 6 * tile, tile, 4 * tile, 0x9f7d82)
-  rect(4 * tile, 4 * tile, tile, tile, 0x9f7d82)
-  for (let x = 6; x < width; x += 16) rect(x, 5 * tile + 18, 6, 2, 0xc2a192)
-
-  const plazaX = square.x * tile
-  const plazaY = square.y * tile
-  rect(plazaX, plazaY, square.width * tile, square.height * tile, 0x795e74)
-  for (let y = 0; y < square.height * tile; y += 12) {
-    for (let x = 0; x < square.width * tile; x += 12) {
-      rect(plazaX + x + 1, plazaY + y + 1, 10, 10, 0xab89a0)
-    }
+  g.fillStyle(0x281530, .45).fillEllipse(7, 20, 15, 4)
+  for (const sign of [-1, 1]) {
+    const step = stride * sign
+    const x = sideways ? 5 + 3 * step : 5 + 2 * sign
+    const y = step < 0 ? 16 : 18
+    box(x, y - 2, 4, 5, colors.k)
+    box(x + 1, y, 3, 1, colors.w)
   }
-  rect(fountain.x * tile + 2, fountain.y * tile + 3, 20, 18, 0x4e727d)
-  rect(fountain.x * tile + 6, fountain.y * tile + 7, 12, 10, 0x9edbd1)
-  rect(fountain.x * tile + 11, fountain.y * tile + 5, 2, 10, 0xe4f5e8)
-
-  const sx = school.x * tile
-  const sy = school.y * tile
-  rect(sx + 4, sy + 25, 136, 45, 0xd4a697)
-  rect(sx + 4, sy + 64, 136, 6, 0x674959)
-  for (let layer = 0; layer < 6; layer++) {
-    rect(sx + layer * 5, sy + 26 - layer * 5, 144 - layer * 10, 5, layer % 2 === 0 ? 0x67405f : 0x795476)
+  box(2, 11 + lift, 10, 7, colors.k)
+  box(3, 11 + lift, 8, 6, colors.p)
+  box(3, 14 + lift, 8, 2, 0x723456)
+  box(6, 12 + lift, 2, 2, colors.w)
+  for (const sign of sideways ? [1] : [-1, 1]) {
+    const x = sideways ? 5 - stride * 2 : 5 + sign * 5
+    box(x, 12 + lift, 4, 5, colors.k)
+    box(x + 1, 13 + lift, 2, 3, colors.p)
+    box(x + 1, 16 + lift + sign * stride, 2, 1, colors.s)
   }
-  rect(sx, sy + 31, 144, 4, 0x3c263d)
-  rect(sx + 62, sy + 46, 20, 24, 0x53364a)
-  for (const offset of [21, 103]) {
-    rect(sx + offset, sy + 43, 20, 15, 0x8b5b60)
-    rect(sx + offset + 2, sy + 45, 16, 11, 0xf3c78c)
-    rect(sx + offset + 9, sy + 45, 2, 11, 0x8b5b60)
-  }
-
-  for (const { x, y } of trees) {
-    const left = x * tile
-    const top = y * tile
-    rect(left + 10, top + 13, 5, 10, 0x65504b)
-    rect(left + 3, top + 6, 19, 12, 0x9e5979)
-    rect(left + 6, top + 2, 13, 13, 0xe0a0b8)
-    rect(left + 2, top + 9, 19, 6, 0xbc7697)
-    rect(left + 9, top + 5, 4, 3, 0xffd1df)
-  }
-}
-
-function drawPerson(graphics: Phaser.GameObjects.Graphics, cloak: number) {
-  graphics.fillStyle(0x2d2530).fillRect(6, 18, 12, 4)
-  graphics.fillStyle(cloak).fillRect(7, 12, 10, 8)
-  graphics.fillStyle(0xe8b7a4).fillRect(8, 6, 8, 8)
-  graphics.fillStyle(0x3d293f).fillRect(7, 4, 10, 4)
-  graphics.fillStyle(0x3d293f).fillRect(9, 10, 2, 2).fillRect(14, 10, 2, 2)
+  const head = sideways ? side : direction === 'up' ? back : front
+  head.forEach((line, y) => [...line].forEach((pixel, x) => {
+    if (pixel !== ' ') box(x, y + lift, 1, 1, colors[pixel])
+  }))
+  g.setScale(direction === 'left' ? -2 : 2, 2)
 }
 
 export function mountVillage(parent: HTMLElement, initial: VillagePosition, onReady: () => void) {
   let position = initial
   let avatar: Phaser.GameObjects.Graphics | undefined
+  let facing: Direction = 'down'
+  const xAt = (column: number) => column * tile + (facing === 'left' ? 38 : 10)
   const game = new Phaser.Game({
-    type: Phaser.CANVAS,
-    width,
-    height,
-    parent,
-    pixelArt: true,
-    banner: false,
+    type: Phaser.CANVAS, width, height, parent, pixelArt: true, banner: false,
     input: { keyboard: false, mouse: false, touch: false, gamepad: false },
     scene: {
+      preload(this: Phaser.Scene) {
+        this.load.image('school', import.meta.env.BASE_URL + 'square.png')
+      },
       create(this: Phaser.Scene) {
-        paintVillage(this.add.graphics())
-        const npc = this.add.graphics().setPosition(teacher.x * tile, teacher.y * tile)
-        drawPerson(npc, 0xf0ce86)
-        avatar = this.add.graphics().setPosition(position.x * tile, position.y * tile)
-        drawPerson(avatar, 0xf2abc9)
+        this.add.image(0, 0, 'school').setOrigin(0).setDisplaySize(width, height)
+        const npc = this.add.graphics().setPosition(teacher.x * tile + 10, teacher.y * tile)
+        drawPerson(npc, 'down', 0, true)
+        this.add.text(teacher.x * tile + 24, teacher.y * tile - 3, '!', {
+          font: 'bold 24px Arial', color: '#ffdf70', stroke: '#321a39', strokeThickness: 5,
+        }).setOrigin(.5, 1)
+        avatar = this.add.graphics().setPosition(xAt(position.x), position.y * tile)
+        drawPerson(avatar, facing, 0)
         game.canvas.setAttribute('aria-hidden', 'true')
         onReady()
       },
     },
   })
-
   return {
     move(next: VillagePosition) {
+      const dx = next.x - position.x
+      const dy = next.y - position.y
       position = next
-      avatar?.setPosition(next.x * tile, next.y * tile)
+      if (!avatar || (!dx && !dy)) return
+      const sprite = avatar
+      const scene = sprite.scene
+      scene.tweens.killTweensOf(sprite)
+      facing = dx ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'up' : 'down')
+      sprite.setPosition(xAt(next.x - dx), (next.y - dy) * tile)
+      scene.tweens.add({
+        targets: sprite, x: xAt(next.x), y: next.y * tile, duration: 200,
+        onUpdate: (tween: Phaser.Tweens.Tween) => {
+          drawPerson(sprite, facing, [1, 0, -1, 0][Math.floor(tween.progress * 4) % 4])
+        },
+        onComplete: () => drawPerson(sprite, facing, 0),
+      })
     },
     destroy() { game.destroy(true) },
   }

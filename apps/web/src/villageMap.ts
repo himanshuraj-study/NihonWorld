@@ -29,7 +29,11 @@ export function moveInVillage(position: VillagePosition, direction: Direction): 
   const outside = next.x < 0 || next.y < 0 || next.x >= villageSize.columns || next.y >= villageSize.rows
   const insideSchool = next.x >= school.x && next.x < school.x + school.width
     && next.y >= school.y && next.y < school.y + school.height
-  if (outside || insideSchool || sameTile(next, teacher) || sameTile(next, fountain) || trees.some(tree => sameTile(next, tree))) {
+  const garden = (next.y < 2 && next.x !== 10) || (next.y < 4 && next.x < 8)
+    || (next.y < 5 && next.x >= 12) || next.x === 0 || next.x === 15
+    || (next.y === 9 && next.x !== 7 && next.x !== 8)
+    || (next.y === 8 && (next.x < 2 || next.x > 13))
+  if (outside || insideSchool || garden || sameTile(next, teacher) || sameTile(next, fountain)) {
     return position
   }
   return next

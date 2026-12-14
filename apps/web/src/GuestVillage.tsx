@@ -27,7 +27,7 @@ export function GuestVillage({ position, onMove, questUnlocked, onTalk, onClose 
   const nearby = canTalkToTeacher(position)
 
   useEffect(() => {
-    heading.current?.focus()
+    parent.current?.focus({ preventScroll: true })
     let active = true
     void import('./villageScene.ts').then(({ mountVillage: mount }) => {
       if (!active || !parent.current) return
@@ -49,7 +49,10 @@ export function GuestVillage({ position, onMove, questUnlocked, onTalk, onClose 
     renderer.current?.move(position)
   }, [position])
 
+  const lastStep = useRef(-Infinity)
   function move(direction: Direction) {
+    if (performance.now() - lastStep.current < 200) return
+    lastStep.current = performance.now()
     onMove(previous => moveInVillage(previous, direction))
   }
 
@@ -69,8 +72,8 @@ export function GuestVillage({ position, onMove, questUnlocked, onTalk, onClose 
   return (
     <main className="welcome">
       <p className="eyebrow">Village</p>
-      <h1 ref={heading} tabIndex={-1}>School and square</h1>
-      <p id="village-help">Focus the map and use the arrow keys or WASD. You can also use the move buttons below. The teacher wears gold outside the school.</p>
+      <h1 ref={heading} tabIndex={-1}>School square</h1>
+      <p id="village-help">Use the arrow keys, WASD or the pad to reach the teacher in gold.</p>
       <div
         className="village-map"
         ref={parent}
