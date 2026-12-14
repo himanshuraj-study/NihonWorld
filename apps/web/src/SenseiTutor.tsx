@@ -1,0 +1,115 @@
+import { useEffect, useRef, useState } from 'react'
+
+const topics = {
+  vowels: {
+    question: 'How do I say the five vowels?',
+    japanese: 'ひらがなの母音は、あ・い・う・え・おです。ゆっくり一つずつ言ってみましょう。',
+    english: 'The five Hiragana vowels are あ (a), い (i), う (u), え (e) and お (o). Say each one slowly. Keep the sound steady, especially お, which is a single vowel.',
+  },
+  kana: {
+    question: 'How can I tell さ and き apart?',
+    japanese: '「さ」は上に横線が一本、「き」は二本あります。',
+    english: 'Look at the top of each character. さ (sa) has one horizontal line and き (ki) has two. Try looking away and drawing both from memory.',
+  },
+  particle: {
+    question: 'Why does を sound like お?',
+    japanese: '「を」は助詞で、ふつう「お」と同じ音で読みます。たとえば、「みずをのむ」です。',
+    english: 'を is listed as wo on the kana chart, but as a particle it is usually pronounced like お (o). In みずをのむ, “I drink water,” を marks water as the thing being drunk.',
+  },
+  review: {
+    question: 'What should I do when I forget a kana?',
+    japanese: '答えを見たら、もう一度かくして、思い出してみましょう。',
+    english: 'Look at the answer, cover it, then try recalling it again. Mix the tricky kana with ones you know so you practise telling them apart.',
+  },
+} satisfies Record<string, { question: string; japanese: string; english: string }>
+
+type Topic = keyof typeof topics
+const topicKeys = Object.keys(topics) as Topic[]
+const historyLimit = 12
+
+function readHistory(key: string): Topic[] {
+  try {
+    const saved: unknown = JSON.parse(localStorage.getItem(key) ?? '[]')
+    if (Array.isArray(saved)) {
+      return saved.filter((entry): entry is Topic => typeof entry === 'string' && Object.hasOwn(topics, entry))
+        .slice(-historyLimit)
+    }
+  } catch {
+    // The tutor can still run with an empty history.
+  }
+  return []
+}
+
+export function SenseiTutor({ owner, onClose }: { owner: string | null; onClose: () => void }) {
+  const key = `nihonworld.sensei.history.${owner ?? 'guest'}`
+  const [history, setHistory] = useState(() => readHistory(key))
+  const [status, setStatus] = useState('')
+  const heading = useRef<HTMLHeadingElement>(null)
+  const reply = useRef<HTMLElement>(null)
+  useEffect(() => { heading.current?.focus() }, [])
+  useEffect(() => {
+    if (status.startsWith('Reply ready.')) reply.current?.focus()
+  }, [history, status])
+
+  function ask(topic: Topic) {
+    const updated = [...history, topic].slice(-historyLimit)
+    setHistory(updated)
+    try {
+      localStorage.setItem(key, JSON.stringify(updated))
+      setStatus('Reply ready.')
+    } catch {
+      setStatus('Reply ready. This browser couldn’t save the conversation.')
+    }
+  }
+
+  function clear() {
+    try {
+      localStorage.removeItem(key)
+      setHistory([])
+      setStatus('Conversation cleared.')
+      heading.current?.focus()
+    } catch {
+      setStatus('Couldn’t clear the saved conversation. Try again.')
+    }
+  }
+
+  const latest = history.at(-1)
+  return (
+    <main className="welcome sensei-screen">
+      <p className="eyebrow">Scripted demo</p>
+      <h1 ref={heading} tabIndex={-1}>Ask Sensei</h1>
+      <p>Choose a question to see an explanation in Japanese and English.</p>
+      <div className="actions" role="group" aria-label="Questions for Sensei">
+        {topicKeys.map(topic => <button key={topic} onClick={() => ask(topic)}>{topics[topic].question}</button>)}
+      </div>
+      {latest && (
+        <>
+          <article ref={reply} tabIndex={-1} className="tutor-reply notice" aria-label="Sensei’s reply">
+            <h2>{topics[latest].question}</h2>
+            <div className="tutor-languages">
+              <div><strong>Japanese</strong><p lang="ja">{topics[latest].japanese}</p></div>
+              <div><strong>English</strong><p lang="en">{topics[latest].english}</p></div>
+            </div>
+          </article>
+          {history.length > 1 && (
+            <details className="notice">
+              <summary>Previous questions on this device</summary>
+              {history.slice(0, -1).reverse().map((topic, index) => (
+                <details key={`${index}-${topic}`}>
+                  <summary>{topics[topic].question}</summary>
+                  <p lang="ja">{topics[topic].japanese}</p>
+                  <p>{topics[topic].english}</p>
+                </details>
+              ))}
+            </details>
+          )}
+        </>
+      )}
+      <p role="status">{status === 'Reply ready.' ? '' : status}</p>
+      <div className="actions">
+        <button onClick={onClose}>Back to lessons</button>
+        {history.length > 0 && <button onClick={clear}>Clear conversation</button>}
+      </div>
+    </main>
+  )
+}

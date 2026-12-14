@@ -17,11 +17,12 @@ import { StudyTime } from './StudyTime.tsx'
 import { loadSettings } from './settings.ts'
 import { VillageQuest } from './VillageQuest.tsx'
 import { SenseiDialogue } from './SenseiDialogue.tsx'
+import { SenseiTutor } from './SenseiTutor.tsx'
 import { GuestVillage } from './GuestVillage.tsx'
 import { villageStart } from './villageMap.ts'
 import { isLessonUnlocked, lessonIds, lessons, nextLesson, passMark, scoreAssessment, type AssessmentResult, type LessonId } from './vowels.ts'
 
-type Page = 'welcome' | 'lesson' | 'assessment' | 'result' | 'practice' | 'village' | 'sensei' | 'quest' | 'account'
+type Page = 'welcome' | 'lesson' | 'assessment' | 'result' | 'practice' | 'village' | 'sensei' | 'quest' | 'account' | 'tutor'
 type SaveStatus = 'idle' | 'saving' | 'saved' | 'error'
 
 function App() {
@@ -173,8 +174,10 @@ function LearningApp({ owner, onStudy }: { owner: string | null; onStudy: (owner
     sensei: 'Sensei dialogue',
     quest: 'Village quest',
     account: 'Demo account',
+    tutor: 'Ask Sensei',
   }[page]
 
+  if (page === 'tutor') return <SenseiTutor owner={owner} onClose={() => setPage('welcome')} />
   if (page === 'account') {
     if (auth) return <EmailAccount auth={auth} onStudy={id => {
       if (id === owner) {
@@ -223,6 +226,7 @@ function LearningApp({ owner, onStudy }: { owner: string | null; onStudy: (owner
             <button aria-current="page" onClick={() => document.getElementById('path')?.scrollIntoView()}>Learn</button>
             {!owner && <button disabled={!count} title={count ? 'Mixed Hiragana practice' : 'Pass the vowels lesson to unlock practice'} onClick={() => setPage('practice')}>Practice</button>}
             {!owner && <button onClick={() => setPage('village')}>Village</button>}
+            <button onClick={() => setPage('tutor')}>Ask Sensei</button>
           </nav>
           <button className="profile" onClick={() => {
             if (owner) setPage('account')
