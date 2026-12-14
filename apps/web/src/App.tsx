@@ -4,6 +4,8 @@ import { usePronunciation } from './usePronunciation.ts'
 import { StrokeOrder, type StrokeKana } from './StrokeOrder.tsx'
 import { MixedPractice } from './MixedPractice.tsx'
 import { GuestRewards } from './GuestRewards.tsx'
+import { GuestSettings } from './GuestSettings.tsx'
+import { loadSettings } from './settings.ts'
 import { VillageQuest } from './VillageQuest.tsx'
 import { GuestVillage } from './GuestVillage.tsx'
 import { villageStart } from './villageMap.ts'
@@ -19,7 +21,8 @@ function App() {
   const [progress, setProgress] = useState<Partial<Record<LessonId, GuestProgress>>>({})
   const [lessonId, setLessonId] = useState<LessonId>('hiragana-vowels')
   const [storageWarning, setStorageWarning] = useState(false)
-  const [showRomaji, setShowRomaji] = useState(true)
+  const [settings, setSettings] = useState(loadSettings)
+  const [showRomaji, setShowRomaji] = useState(settings.romaji)
   const [strokeKana, setStrokeKana] = useState<StrokeKana | null>(null)
   const [answers, setAnswers] = useState<string[]>([])
   const [questionIndex, setQuestionIndex] = useState(0)
@@ -49,6 +52,11 @@ function App() {
   function openLesson(id: LessonId) {
     if (!isLessonUnlocked(id, progress)) return
     pronunciation.stop()
+    setShowRomaji(settings.romaji)
+    if (settings.audio) {
+      const first = lessons[id].cards[0]
+      pronunciation.play(first.kana, `${import.meta.env.BASE_URL}audio/ja/${first.reading}.ogg`)
+    }
     setStrokeKana(null)
     setQuestionIndex(0)
     setAnswers([])
@@ -136,7 +144,8 @@ function App() {
 
       {page === 'welcome' && (
         <>
-          <p>Start with the five Hiragana vowels. Guest progress is stored in this browser.</p>
+          <p>{settings.name && `Welcome, ${settings.name}. `}Guest progress is stored in this browser.</p>
+          <GuestSettings settings={settings} onSave={setSettings} />
           {!storageWarning && <GuestRewards progress={progress} />}
           {basicKanaComplete && <p className="notice">Basic Hiragana complete · 46 kana</p>}
           <div className="actions">
