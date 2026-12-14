@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { SenseiSummary } from './SenseiSummary.tsx'
 
 const topics = {
   vowels: {
@@ -105,6 +106,7 @@ export function SenseiTutor({ owner, onClose }: { owner: string | null; onClose:
           )}
         </>
       )}
+      <SenseiSummary owner={owner} />
       <p role="status">{status === 'Reply ready.' ? '' : status}</p>
       <div className="actions">
         <button onClick={onClose}>Back to lessons</button>
