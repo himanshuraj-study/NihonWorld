@@ -84,13 +84,12 @@ export function shuffled<T>(items: readonly T[], random = Math.random): T[] {
 export function buildPractice(completed: readonly LessonId[], random = Math.random, reviewKana: readonly string[] = [], listening = false): PracticeQuestion[] {
   const cards = lessonIds.filter(id => completed.includes(id))
     .flatMap(lessonId => lessons[lessonId].cards.map(card => ({ ...card, lessonId })))
-    .filter(card => !listening || card.kana !== 'を')
   const recentMisses = new Set(reviewKana)
   const reviewCards = shuffled(cards.filter(card => recentMisses.has(card.kana)), random)
   const otherCards = shuffled(cards.filter(card => !recentMisses.has(card.kana)), random)
   const selected = [...reviewCards, ...otherCards].slice(0, practiceLength)
   return shuffled(selected, random).map(({ lessonId, kana, reading }) => {
-    const distractors = shuffled(cards.filter(card => card.reading !== reading), random)
+    const distractors = shuffled(cards.filter(card => card.reading !== reading && (!listening || card.kana !== 'を')), random)
       .slice(0, 3).map(card => card.reading)
     return { lessonId, kana, reading, options: shuffled([reading, ...distractors], random) }
   })

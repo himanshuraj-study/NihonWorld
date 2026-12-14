@@ -13,11 +13,11 @@ export function recommend(completed: readonly LessonId[], evidence: ReturnType<t
   let mode: 'mixed' | 'typing' | 'listening' = 'mixed'
   if (skills?.has('recognition')) {
     if (!skills.has('typing')) mode = 'typing'
-    else if (first !== 'を' && !skills.has('listening')) mode = 'listening'
+    else if (!skills.has('listening')) mode = 'listening'
   }
   const reason = due.includes(first) ? 'Due for review' : weak.includes(first) ? 'Recent miss' :
     developing.includes(first) ? 'Building mastery' : 'Lesson refresher'
-  return { mode, reason, focus: focus.filter(kana => mode !== 'listening' || kana !== 'を') }
+  return { mode, reason, focus }
 }
 type Evidence = {
   skills: Set<Skill>

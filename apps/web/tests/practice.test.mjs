@@ -23,8 +23,9 @@ import { lessonIds, lessons } from '../src/vowels.ts'
 
 test('listening avoids ambiguous prompts and options even when を is due', () => {
   const round = buildPractice(['hiragana-vowels', 'hiragana-final-kana'], () => 0.5, ['を'], true)
-  assert.equal(round.length, 7)
-  assert.ok(round.every(item => item.kana !== 'を' && !item.options.includes('wo') && item.options.includes(item.reading)))
+  assert.equal(round.length, 8)
+  assert.ok(round.find(item => item.kana === 'を').options.includes('wo'))
+  assert.ok(round.every(item => (item.kana === 'を' || !item.options.includes('wo')) && item.options.includes(item.reading)))
 })
 
 test('flashcards retain four ratings and only Forgot restarts review even after a retry', () => {

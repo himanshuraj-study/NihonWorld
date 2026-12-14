@@ -12,10 +12,13 @@ type PromptProps = {
 export function ListeningPrompt({ item, answer, onSelect }: PromptProps) {
   const audio = usePronunciation(true)
   const [heard, setHeard] = useState(false)
+  const particle = item.kana === 'を'
+  const recording = particle ? 'o' : item.reading
   return (
     <>
+      {particle && <p><span lang="ja">みず ＿ のむ</span> · I drink water. Listen to the missing particle and choose its Romaji chart label.</p>}
       <button className="primary" disabled={!!audio.playing} onClick={() =>
-        audio.play(item.kana, `${import.meta.env.BASE_URL}audio/ja/${item.reading}.ogg`, () => setHeard(true))
+        audio.play(item.kana, `${import.meta.env.BASE_URL}audio/ja/${recording}.ogg`, () => setHeard(true))
       }>{audio.playing ? 'Playing…' : heard ? 'Replay' : 'Hear kana'}</button>
       {audio.message && <p role="alert">{audio.message}</p>}
       {heard && <KanaChoices options={item.options} answer={answer} onSelect={onSelect} />}

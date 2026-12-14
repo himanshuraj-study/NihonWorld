@@ -148,7 +148,7 @@ export function MixedPractice({ completed, onClose }: { completed: readonly Less
               <summary>Mastered kana · {mastered.length}</summary>
               <p>Recognize, type and identify each sound on the first try across at least two days. Two consecutive misses reset that kana.</p>
               {mastered.length > 0 && <p lang="ja">{mastered.join('、')}</p>}
-              <p>を shares the sound of お and is excluded from isolated listening.</p>
+              <p>For を, use the sentence to identify the particle that sounds like お.</p>
             </details>
           )}
           <div className="actions">
@@ -193,7 +193,7 @@ export function MixedPractice({ completed, onClose }: { completed: readonly Less
       )}
       {(phase === 'first' || retry) && item && (
         <>
-          <p>{retry ? 'Correction' : 'Question'} {index + 1} of {round.length}. {mode === 'typing' ? 'Type the Romaji chart label.' : mode === 'listening' ? 'Choose the sound you hear.' : 'Choose the matching kana chart label.'}</p>
+          <p>{retry ? 'Correction' : 'Question'} {index + 1} of {round.length}. {mode === 'typing' ? 'Type the Romaji chart label.' : mode === 'listening' ? 'Listen before answering.' : 'Choose the matching kana chart label.'}</p>
           {mode === 'typing' ? (
             <TypingPrompt key={phase + index} item={item} answer={answer} onSelect={select} />
           ) : mode === 'listening' ? (
