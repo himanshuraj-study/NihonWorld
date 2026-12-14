@@ -10,11 +10,12 @@ import { GuestSettings } from './GuestSettings.tsx'
 import { StudyTime } from './StudyTime.tsx'
 import { loadSettings } from './settings.ts'
 import { VillageQuest } from './VillageQuest.tsx'
+import { SenseiDialogue } from './SenseiDialogue.tsx'
 import { GuestVillage } from './GuestVillage.tsx'
 import { villageStart } from './villageMap.ts'
 import { isLessonUnlocked, lessonIds, lessons, nextLesson, passMark, scoreAssessment, type AssessmentResult, type LessonId } from './vowels.ts'
 
-type Page = 'welcome' | 'lesson' | 'assessment' | 'result' | 'practice' | 'village' | 'quest'
+type Page = 'welcome' | 'lesson' | 'assessment' | 'result' | 'practice' | 'village' | 'sensei' | 'quest'
 type SaveStatus = 'idle' | 'saving' | 'saved' | 'error'
 
 function App() {
@@ -130,6 +131,7 @@ function App() {
     result: result?.passed ? 'Lesson passed' : 'Review your answers',
     practice: 'Mixed Hiragana practice',
     village: 'Village',
+    sensei: 'Sensei dialogue',
     quest: 'Village quest',
   }[page]
 
@@ -143,10 +145,14 @@ function App() {
         position={villagePosition}
         onMove={setVillagePosition}
         questUnlocked={progress['hiragana-vowels']?.completed === true}
-        onTalk={() => setPage('quest')}
+        ambienceEnabled={settings.ambience}
+        onTalk={() => setPage('sensei')}
         onClose={() => setPage('welcome')}
       />
     )
+  }
+  if (page === 'sensei') {
+    return <SenseiDialogue name={settings.name} onQuest={() => setPage('quest')} onClose={() => setPage('village')} />
   }
   if (page === 'quest') {
     return <VillageQuest onClose={() => setPage('village')} />

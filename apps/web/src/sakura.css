@@ -218,3 +218,39 @@ dialog .notice { background: transparent; border: 0; padding: 0; }
   .petals { display: none; }
   button { transition: none; }
 }
+.ambience-toggle { margin-bottom: 10px; font-size: 14px; }
+.dialogue-card {
+  display: grid;
+  grid-template-columns: 58px 1fr;
+  gap: 14px;
+  align-items: start;
+  padding: 20px;
+  border: 1px solid #715070;
+  border-radius: 18px;
+  background: linear-gradient(130deg, #3e2945, #291d37);
+}
+.sensei-avatar {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 16px;
+  background: linear-gradient(145deg, #ffd879, #f49eb6);
+  color: #412339;
+  font: 700 30px var(--font-japanese);
+}
+.sensei-line { margin-top: 8px; color: var(--text); }
+.sensei-player { margin-top: 22px; color: var(--dim); font-size: 14px; }
+.sensei-player span { color: var(--pink); }
+.xp-count { display: inline-block; }
+.badge-list { display: flex; flex-wrap: wrap; gap: 8px; padding: 0; list-style: none; }
+.badge-list li { border: 1px solid #b98782; border-radius: 18px; padding: 5px 11px; background: #43314b; }
+.badge-list li span { color: #ffd879; }
+.level-celebration { padding: 9px 12px; color: #412339; background: #ffdf9f; border-radius: 10px; font-weight: 700; }
+@media (prefers-reduced-motion: no-preference) {
+ .xp-count { animation: xp-pop .45s ease-out; }
+ .level-celebration { animation: reward-in .55s ease-out both; }
+ .sensei-line { animation: sensei-in .25s ease-out both; }
+}
+@keyframes xp-pop { 50% { transform: scale(1.12); color: #ffdf9f; } }
+@keyframes sensei-in { from { opacity: 0; transform: translateY(5px); } }

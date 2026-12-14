@@ -50,6 +50,7 @@ export function GuestSettings({ settings, onSave }: { settings: Settings; onSave
         </select></label>
         <label><input type="checkbox" checked={draft.romaji} onChange={event => change({ romaji: event.target.checked })} /> Show Romaji when opening a lesson</label>
         <label><input type="checkbox" checked={draft.audio} onChange={event => change({ audio: event.target.checked })} /> Play the first kana when opening a lesson</label>
+        <label><input type="checkbox" checked={draft.ambience} onChange={event => change({ ambience: event.target.checked })} /> Enable optional village ambience</label>
         <button className="primary">Save settings</button>
         <p role="status">{message}</p>
       </form>

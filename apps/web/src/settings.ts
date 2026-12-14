@@ -5,7 +5,7 @@ export function saveSettings(value: Settings) {
   localStorage.setItem(key, JSON.stringify(value))
 }
 export const goals = [5, 10, 15, 30]
-const defaults = { name: '', minutes: 10, romaji: true, audio: false, look: defaultLook }
+const defaults = { name: '', minutes: 10, romaji: true, audio: false, ambience: false, look: defaultLook }
 export type Settings = typeof defaults
 
 export function loadSettings(): Settings {
@@ -17,6 +17,7 @@ export function loadSettings(): Settings {
       romaji: saved?.romaji !== false,
       look: readLook(saved?.look),
       audio: saved?.audio === true,
+      ambience: saved?.ambience === true,
     }
   } catch {
     return defaults

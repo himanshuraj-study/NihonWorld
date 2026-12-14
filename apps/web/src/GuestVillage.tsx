@@ -16,17 +16,64 @@ type GuestVillageProps = {
   position: VillagePosition
   onMove: (update: (previous: VillagePosition) => VillagePosition) => void
   questUnlocked: boolean
+  ambienceEnabled: boolean
   onTalk: () => void
   onClose: () => void
 }
 
-export function GuestVillage({ look, position, onMove, questUnlocked, onTalk, onClose }: GuestVillageProps) {
+export function GuestVillage({ look, position, onMove, questUnlocked, ambienceEnabled, onTalk, onClose }: GuestVillageProps) {
   const parent = useRef<HTMLDivElement>(null)
   const renderer = useRef<ReturnType<typeof mountVillage> | null>(null)
   const currentPosition = useRef(position)
   const heading = useRef<HTMLHeadingElement>(null)
   const [mapState, setMapState] = useState<'loading' | 'ready' | 'error'>('loading')
+  const [playingAmbience, setPlayingAmbience] = useState(false)
+  const audioContext = useRef<AudioContext | undefined>(undefined)
+  const ambienceNodes = useRef<AudioNode[]>([])
   const nearby = canTalkToTeacher(position)
+  useEffect(() => () => {
+    ambienceNodes.current.forEach(node => { try { (node as AudioScheduledSourceNode).stop() } catch {} })
+    void audioContext.current?.close()
+  }, [])
+
+  async function toggleAmbience() {
+    if (playingAmbience) {
+      ambienceNodes.current.forEach(node => { try { (node as AudioScheduledSourceNode).stop() } catch {} })
+      ambienceNodes.current = []
+      setPlayingAmbience(false)
+      void audioContext.current?.close()
+      audioContext.current = undefined
+      return
+    }
+    if (!ambienceEnabled) return
+    const context = new AudioContext()
+    audioContext.current = context
+    await context.resume()
+    const master = context.createGain()
+    master.gain.value = .028
+    master.connect(context.destination)
+    const filter = context.createBiquadFilter()
+    filter.type = 'lowpass'
+    filter.frequency.value = 520
+    filter.connect(master)
+    const buffer = context.createBuffer(1, context.sampleRate * 2, context.sampleRate)
+    const data = buffer.getChannelData(0)
+    for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * .35
+    const wind = context.createBufferSource()
+    wind.buffer = buffer
+    wind.loop = true
+    wind.connect(filter)
+    wind.start()
+    const tone = context.createOscillator()
+    tone.type = 'sine'
+    tone.frequency.value = 174
+    const toneGain = context.createGain()
+    toneGain.gain.value = .16
+    tone.connect(toneGain).connect(master)
+    tone.start()
+    ambienceNodes.current = [wind, tone]
+    setPlayingAmbience(true)
+  }
 
   useEffect(() => {
     parent.current?.focus({ preventScroll: true })
@@ -77,6 +124,9 @@ export function GuestVillage({ look, position, onMove, questUnlocked, onTalk, on
       <p className="eyebrow">Village</p>
       <h1 ref={heading} tabIndex={-1}>School square</h1>
       <p id="village-help">Use the arrow keys, WASD or the pad to reach the teacher in gold.</p>
+      <button className="ambience-toggle" disabled={!ambienceEnabled} aria-pressed={playingAmbience} onClick={() => void toggleAmbience()}>
+        {playingAmbience ? '♫ Village ambience on · turn off' : ambienceEnabled ? '♫ Play village ambience' : 'Village ambience is off in settings'}
+      </button>
       <div
         className="village-map"
         ref={parent}
