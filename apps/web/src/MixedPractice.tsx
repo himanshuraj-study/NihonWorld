@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { KanaChoices } from './KanaChoices.tsx'
 import { Flashcards } from './Flashcards.tsx'
-import { mastery } from './mastery.ts'
+import { mastery, recommend } from './mastery.ts'
 import { ListeningPrompt, Matching, TypingPrompt } from './PracticePrompts.tsx'
 import { ratings } from './practice.ts'
 import { loadPracticeHistory, savePracticeSession } from './guestProgress.ts'
@@ -28,6 +28,7 @@ export function MixedPractice({ completed, onClose }: { completed: readonly Less
   const [loaded, setLoaded] = useState(false)
   const [now, setNow] = useState(Date.now)
   const { due, next: nextDue } = scheduledReviews(history, now)
+  const suggestion = recommend(completed, evidence, due, review.map(item => item.kana))
   useEffect(() => {
     if (!nextDue) return
     const timer = window.setTimeout(() => setNow(Date.now()), Math.max(0, nextDue - Date.now()))
@@ -57,8 +58,7 @@ export function MixedPractice({ completed, onClose }: { completed: readonly Less
     return () => { active = false }
   }, [])
 
-  function start(mode: Mode) {
-    const priority = [...scheduledReviews(history).due, ...review.map(item => item.kana)]
+  function start(mode: Mode, priority = [...scheduledReviews(history).due, ...review.map(item => item.kana)]) {
     const session = buildPractice(completed, Math.random, [...new Set(priority)].slice(0, 10), mode === 'listening')
     if (session.length === 0) return
     setQuestions(session)
@@ -133,6 +133,14 @@ export function MixedPractice({ completed, onClose }: { completed: readonly Less
       {phase === 'ready' && (
         <>
           <p>Review up to 10 kana from lessons you’ve passed.</p>
+          {loaded && !historyFailed && suggestion.focus.length > 0 && (
+            <section className="notice">
+              <p>{suggestion.reason} · <span lang="ja">{suggestion.focus.slice(0, 5).join('、')}</span></p>
+              <button className="primary" onClick={() => start(suggestion.mode, suggestion.focus)}>
+                Recommended · {labels[suggestion.mode]}
+              </button>
+            </section>
+          )}
           {loaded && !historyFailed && (
             <details className="notice">
               <summary>Mastered kana · {mastered.length}</summary>

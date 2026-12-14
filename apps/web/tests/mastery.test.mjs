@@ -1,6 +1,16 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mastery } from '../src/mastery.ts'
+import { mastery, recommend } from '../src/mastery.ts'
+
+test('recommend a missing skill for due kana before weak and newly unlocked items', () => {
+  const skills = new Set(['recognition'])
+  const evidence = new Map([['い', { skills }]])
+  const suggest = () => recommend(['hiragana-vowels'], evidence, ['い'], ['あ'])
+  assert.equal(suggest().mode, 'typing')
+  skills.add('typing')
+  assert.equal(suggest().mode, 'listening')
+  assert.deepEqual(suggest().focus.slice(0, 2), ['い', 'あ'])
+})
 
 test('mastery requires three skills over two days and resets after consecutive misses', () => {
   const history = []
