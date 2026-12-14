@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { KanaChoices } from './KanaChoices.tsx'
 import { Flashcards } from './Flashcards.tsx'
+import { StudyTime } from './StudyTime.tsx'
 import { mastery, recommend } from './mastery.ts'
 import { ListeningPrompt, Matching, TypingPrompt } from './PracticePrompts.tsx'
 import { ratings } from './practice.ts'
@@ -121,6 +122,7 @@ export function MixedPractice({ completed, onClose }: { completed: readonly Less
 
   return (
     <main className="welcome">
+      {phase !== 'ready' && phase !== 'results' && <StudyTime active />}
       <p className="eyebrow">Practice / Hiragana</p>
       <h1 tabIndex={-1} ref={heading}>{title}</h1>
       {loaded && !historyFailed && (phase === 'ready' || (phase === 'results' && saveState === 'saved')) && (

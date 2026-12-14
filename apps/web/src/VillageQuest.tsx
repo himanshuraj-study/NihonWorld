@@ -55,6 +55,7 @@ export function VillageQuest({ onClose }: { onClose: () => void }) {
 
   return (
     <main className="welcome">
+      {phase === 'puzzle' && <StudyTime active />}
       <p className="eyebrow">Village / Language quest</p>
       <h1 ref={title} tabIndex={-1}>{phase === 'result' ? 'Noticeboard restored' : noticeboardQuest.title}</h1>
 
@@ -115,3 +116,4 @@ export function VillageQuest({ onClose }: { onClose: () => void }) {
     </main>
   )
 }
+import { StudyTime } from './StudyTime.tsx'

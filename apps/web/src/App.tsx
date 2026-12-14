@@ -5,6 +5,7 @@ import { StrokeOrder, type StrokeKana } from './StrokeOrder.tsx'
 import { MixedPractice } from './MixedPractice.tsx'
 import { GuestRewards } from './GuestRewards.tsx'
 import { GuestSettings } from './GuestSettings.tsx'
+import { StudyTime } from './StudyTime.tsx'
 import { loadSettings } from './settings.ts'
 import { VillageQuest } from './VillageQuest.tsx'
 import { GuestVillage } from './GuestVillage.tsx'
@@ -135,6 +136,7 @@ function App() {
 
   return (
     <main className="welcome">
+      {page !== 'result' && <StudyTime active={page !== 'welcome'} minutes={settings.minutes} />}
       {page === 'welcome' ? (
         <span className="welcome-mark" aria-hidden="true" lang="ja">日</span>
       ) : (
