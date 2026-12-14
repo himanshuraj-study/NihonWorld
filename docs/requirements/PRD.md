@@ -1,6 +1,6 @@
 # NihonWorld product requirements
 
-Draft v0.1 for owner review · 14 December 2026 · Based on the NihonWorld master handover v0.1
+Draft v0.2 for owner review · 14 December 2026 · Based on the NihonWorld master handover v0.1
 
 ## Learning outcome
 
@@ -8,9 +8,81 @@ An English-speaking beginner should be able to recognize, hear and type kana, re
 
 Measure progress with unaided recall, listening accuracy, delayed review performance and recurring mistakes. Report lesson completion separately from mastery. XP alone cannot establish mastery. Numerical targets remain open.
 
+## Step 6.1 — Confirmed learning and progression decisions
+
+1. Lessons unlock sequentially from the learner's starting point.
+2. Romaji fades gradually as learners progress. Learners can toggle it on or off.
+3. A lesson score of 70% or higher unlocks the next lesson. This threshold does not determine long-term mastery.
+4. Below 70%, provide explanations and allow unlimited retries.
+5. Learners choose their own daily learning goal.
+6. The MVP includes 100 basic vocabulary words.
+7. An MVP placement test lets learners skip beginner lessons based on their results.
+
+Proposed checks include testing scores just below and exactly at 70%, retrying repeatedly, changing the daily goal and toggling Romaji after it fades.
+
+## Step 6.2 — Confirmed practice and revision decisions
+
+1. Schedule spaced reviews at fixed intervals of 1, 3, 7 and 14 days.
+2. Offer four flashcard ratings after reveal — Forgot, Hard, Good and Easy.
+3. A standard practice session has 10 questions.
+4. Explain mistakes immediately and repeat missed items later in the same session.
+5. Mix due reviews, weak items and recent lessons in recommended practice.
+6. Mastery requires successful recognition, typing and listening across multiple days.
+7. Keep mastery after one incorrect review answer. Remove it after two consecutive incorrect review answers for that item.
+
+Proposed checks include a miss on the final question, persistence across reloads and a correct answer between two misses. Confirm timing, repeat counting and mastery details before implementation.
+
+## Step 6.3 — Confirmed gamification decisions
+
+1. Award 20 XP per lesson, 10 XP per practice session and 30 XP per quest.
+2. Only first completions and scheduled reviews qualify for XP. Replaying completed content outside review earns no additional XP.
+3. Increase the XP required for each successive level.
+4. Completing any learning activity counts toward the streak, including a village language quest.
+5. Use device-local time to determine streak days.
+6. Allow an earned streak freeze to protect a missed day.
+7. Offer one daily quest.
+8. Award badges for learning, streak, village and duel milestones.
+
+## Step 6.4 — Confirmed AI Sensei decisions
+
+1. Compare providers on cost and quality before choosing one.
+2. During testing, limit each registered learner to five AI requests per day across AI features, subject to provider and global limits.
+3. Give guests a scripted demo only, with no provider calls.
+4. Display English and Japanese explanations side by side.
+5. Save text chat history only on the current device. Exclude it from account sync.
+6. Ask for consent each time before sending a mistake summary. If declined, omit the summary.
+7. Use tap-to-start and tap-to-stop voice controls.
+8. Show recognized text for comparison with the target phrase.
+
+## Step 6.5 — Confirmed village and multiplayer decisions
+
+1. Start with the school and village square. Unlock additional areas through lessons.
+2. Let players choose a preset avatar and outfit colors.
+3. Unlock cosmetics through achievements.
+4. NPCs remember quest progress and learning milestones across visits.
+5. Only Sensei offers AI conversation. Other NPCs use scripted interactions.
+6. Online players share the village and can see one another.
+7. Restrict duels to friends. Sharing a village does not enable stranger matchmaking.
+8. Each duel contains 10 questions.
+9. Allow 10 seconds per question.
+10. Allow 30 seconds to reconnect after a disconnect. If the player does not return in time, cancel the duel without XP for either player.
+11. When scores tie, the player with the lowest total time spent on correctly answered questions wins.
+
+## Step 6.6 — Confirmed interface and preference decisions
+
+1. Return learners to their last lesson.
+2. Use an illustrated Japanese stationery style for learning screens and pixel art for the village.
+3. Default to the dark theme.
+4. Provide a directional pad for mobile village movement.
+5. Begin fading Romaji after three correct recalls per item. Keep the learner toggle available.
+6. Offer daily goals of 5, 10, 15 or 30 minutes.
+7. Ask before importing guest progress into a new account.
+8. Let learners choose during onboarding whether pronunciation audio plays automatically.
+9. Offer an optional daily browser reminder.
+
 ## MVP scope and acceptance
 
-The 26 features below are confirmed. The checks are proposed for review before implementation. All are pending. Criteria describe the full MVP unless a development stage is named.
+The original 26 features and the placement test added in Step 6.1 are confirmed. The checks are proposed for review before implementation. Criteria describe the full MVP unless a development stage is named.
 
 | ID | Feature | Proposed acceptance check |
 | --- | --- | --- |
@@ -22,22 +94,23 @@ The 26 features below are confirmed. The checks are proposed for review before i
 | L02 | Complete Katakana | Audit the equivalent coverage for Katakana, including long vowels and loanword examples. |
 | L03 | Character pronunciation | Play and replay verified audio for each taught sound without an AI request. A failed clip offers a retry. |
 | L04 | Animated stroke order | Each basic character has a replayable animation matching verified stroke sequence and direction. |
-| L05 | Basic vocabulary | Learners encounter words alongside kana and can review their readings, English meanings and usage. |
+| L05 | Basic vocabulary | Verify 100 distinct words taught alongside kana, with readings, English meanings and usage. |
+| L06 | Placement test | Verify that a qualifying result skips the appropriate beginner lessons and that sequential unlocking resumes at the assigned lesson. |
 | P01 | Multiple-choice quizzes | Choosing an answer records one attempt and gives accurate feedback before advancing. |
-| P02 | Flashcards | Hide the answer until reveal, then record a recall rating for review. |
+| P02 | Flashcards | Hide the answer until reveal, then verify that each of the four ratings can be recorded. |
 | P03 | Matching games | Correct pairs remain matched. Incorrect pairs can be tried again and count toward mistake history. |
 | P04 | Listening exercises | Learners hear a prompt before seeing the answer. Replay does not create another attempt. |
 | P05 | Typing exercises | Accept an approved spelling without multiple-choice hints. Show the expected answer after a mistake. |
-| P06 | Spaced repetition | With a controlled clock, review outcomes update the interval and due date. Due items reappear after reload. |
-| I01 | AI Sensei chatbot | Request an English explanation of a selected mistake. An unavailable provider leaves the lesson usable. |
+| P06 | Spaced repetition | Use a controlled clock to verify all four fixed review intervals and persistence of due items after reload. |
+| I01 | AI Sensei chatbot | Verify bilingual explanations, device-only history and consent on each summary request. Test both consent outcomes. An unavailable provider leaves the lesson usable. |
 | I02 | AI-generated questions | Generate level-appropriate practice on request. Reject invalid responses and offer verified practice instead. |
-| I03 | AI voice conversations | On a supported device, complete a spoken exchange. If microphone access is denied, offer text chat. |
-| W01 | Explorable 2D village | Traverse one original top-down village using desktop and mobile controls. Buildings and boundaries block movement appropriately. |
+| I03 | AI voice conversations | On a supported device, start and stop a spoken exchange by tapping and compare recognized text with the target. If microphone access is denied, offer text chat. |
+| W01 | Explorable 2D village | Check that only the school and square start unlocked. Test movement with keyboard and mobile directional pad. Buildings and boundaries block movement appropriately. |
 | W02 | Interactive NPCs | Approach a character, start dialogue, close it and regain movement. Scripted dialogue works without AI. |
 | W03 | Language quests | An NPC launches a relevant exercise. Success updates the same progress record as practice and grants the quest reward once. |
-| W04 | Multiplayer | Two players on separate devices invite by friend ID or username, decline or accept, then complete an accepted 1v1 duel with synchronized questions, timer, scores and results. |
-| G01 | XP and levels | A qualifying event awards the configured XP once and updates the level when a boundary is crossed. |
-| G02 | Daily streak | Two qualifying activities on the same day count once. Test consecutive and missed days under the approved timezone policy. |
+| W04 | Multiplayer | Verify shared presence on two devices. Block non-friend duels. Test friend ID or username invitations, acceptance and decline, 10 synchronized 10-second questions, scores, time-based tiebreaks and reconnect expiry. |
+| G01 | XP and levels | Verify 20/10/30 XP for first lesson/practice/quest completions, zero for ordinary replays and eligibility for scheduled reviews. Check increasing level thresholds. |
+| G02 | Daily streak | Two qualifying activities on the same day count once. Test local midnight and missed days with and without an earned freeze. |
 | G03 | Achievements and badges | Meeting a criterion unlocks its badge once. It remains visible after reload. |
 | G04 | Daily quests | Qualifying actions update today's quest. Repeated claims cannot duplicate rewards, and a new day refreshes the quest. |
 
@@ -49,7 +122,7 @@ The 26 features below are confirmed. The checks are proposed for review before i
 
 **Accounts and multiplayer.** Use dummy identities during development. Before public launch, require real authentication, persistent profiles, cross-device sync and server-side access checks. Keep guests out of multiplayer pending secure identity design. Validate answers and rewards on the server. Test expired invitations, reconnects, ties and duplicate submissions. Ordinary duels remain free and use no AI tokens.
 
-**AI and costs.** Start with mocks. Keep provider credentials on the server. Share a budget across Sensei and AI NPCs. Enforce per-user and global limits and count requests and input/output tokens separately. Send only relevant context on request. Test exhausted quota with lessons, scripted NPCs, quests and ordinary duels still available. Verify service terms and costs before integration.
+**AI and costs.** Start with mocks. Keep provider credentials on the server. Share the daily allowance across chat, generation and voice. Test that a sixth request is blocked and that guest demos consume no quota. Enforce per-user and global limits and count requests and input/output tokens separately. Send only relevant context on request. Test exhausted quota with lessons, scripted NPCs, quests and ordinary duels still available. Verify service terms and costs before integration.
 
 **Usability.** Check keyboard navigation, focus return, readable Japanese text, accessible feedback, audio controls and narrow-screen layouts. Test the learning flow on desktop and mobile before release.
 
@@ -57,16 +130,20 @@ The 26 features below are confirmed. The checks are proposed for review before i
 
 Show Kanji and JLPT N5, N4, N3, N2 and N1 as disabled Coming Soon entries. Verify that direct navigation cannot start those courses. Defer subscriptions, billing, premium enforcement, additional villages, ranked tournaments and PWA work. Use original village art and no copied game assets.
 
-## Decisions for review
+## Proposed interface checks
+
+Test resuming a lesson with dark mode, each daily goal and both audio preferences. Verify that two correct recalls leave Romaji unchanged and the third begins fading only that item. Test manual override. Declining import must leave account progress unchanged. Declining browser notifications must allow learning to continue.
+
+## Remaining design details
 
 | Decide before | Open questions and candidate choices |
 | --- | --- |
-| Wireframes | Structured unlocks with free exploration? How should Romaji fade, guest progress transfer, daily goals and mobile controls work? |
-| Curriculum | Consider 5–10 minute lessons, 16 units per script and 150–200 words. Choose verification sources, pronunciation recordings and stroke data. |
-| Practice | Choose review algorithm and settings, retry rules and mastery evidence. SM-2, unlimited attempts and a 70% threshold are proposals. |
-| Gamification | Define XP values, farming limits, levels, badges, streak timezone, eligible activities and missed-day behavior. |
-| AI | Select provider, quotas, voice support, pronunciation assessment scope, privacy and conversation retention. |
-| Village and multiplayer | Decide customization, area unlocks, cosmetics, NPC memory, co-exploration, stranger matchmaking, duel length and disconnect rules. |
+| Wireframes | Define the first visit without a last lesson, small-screen bilingual layout and reminder scheduling. |
+| Curriculum | Define placement scoring and starting lessons. Consider 5–10 minute lessons and 16 units per script. Choose verification sources, pronunciation recordings and stroke data. |
+| Practice | Confirm the schedule anchor, handling after the last review, rating effects, repeat counting, minimum days and mastery recovery rules. |
+| Gamification | Specify the level curve, review and duel reward amounts, badge criteria, freeze earning and timezone-change handling. |
+| AI | Compare providers, define voice request counting, quota reset time, global budget, local history deletion and provider data handling. |
+| Village and multiplayer | Map lesson unlocks, define shared presence limits and resolve identical tiebreak times. |
 | Release | Verify hosting, data retention, free-tier limits, operating budget and performance targets. Defer pricing to future commercial planning. |
 
 See the [roadmap](../ROADMAP.md) for review stages and release checks.
