@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { KanaChoices } from './KanaChoices.tsx'
 import { Flashcards } from './Flashcards.tsx'
+import { mastery } from './mastery.ts'
 import { ListeningPrompt, Matching, TypingPrompt } from './PracticePrompts.tsx'
 import { ratings } from './practice.ts'
 import { loadPracticeHistory, savePracticeSession } from './guestProgress.ts'
@@ -22,6 +23,8 @@ export function MixedPractice({ completed, onClose }: { completed: readonly Less
   const [finished, setFinished] = useState<PracticeSession>()
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'failed'>('idle')
   const { recent, review } = summarizePractice(history)
+  const evidence = mastery(history)
+  const mastered = [...evidence].filter(([, item]) => item.mastered).map(([kana]) => kana)
   const [loaded, setLoaded] = useState(false)
   const [now, setNow] = useState(Date.now)
   const { due, next: nextDue } = scheduledReviews(history, now)
@@ -130,6 +133,14 @@ export function MixedPractice({ completed, onClose }: { completed: readonly Less
       {phase === 'ready' && (
         <>
           <p>Review up to 10 kana from lessons you’ve passed.</p>
+          {loaded && !historyFailed && (
+            <details className="notice">
+              <summary>Mastered kana · {mastered.length}</summary>
+              <p>Recognize, type and identify each sound on the first try across at least two days. Two consecutive misses reset that kana.</p>
+              {mastered.length > 0 && <p lang="ja">{mastered.join('、')}</p>}
+              <p>を shares the sound of お and is excluded from isolated listening.</p>
+            </details>
+          )}
           <div className="actions">
             <button className="primary" disabled={!loaded} onClick={() => start('mixed')}>Start mixed practice</button>
             <button disabled={!loaded} onClick={() => start('cards')}>Start flashcards</button>
