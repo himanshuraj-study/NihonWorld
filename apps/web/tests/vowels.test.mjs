@@ -1,0 +1,120 @@
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { test } from 'node:test'
+import { assessmentItems, isLessonUnlocked, lessons, scoreAssessment } from '../src/vowels.ts'
+
+const correct = assessmentItems.map(item => item.reading)
+
+test('waits for all five answers', () => {
+  assert.equal(scoreAssessment(correct.slice(0, 4)), null)
+})
+
+test('four correct answers pass the 70% threshold', () => {
+  assert.deepEqual(scoreAssessment([...correct.slice(0, 4), 'wrong']), {
+    correct: 4, total: 5, percentage: 80, passed: true,
+  })
+})
+
+test('three correct answers fall below the threshold', () => {
+  assert.deepEqual(scoreAssessment([...correct.slice(0, 3), 'wrong', 'wrong']), {
+    correct: 3, total: 5, percentage: 60, passed: false,
+  })
+})
+
+test('the K-row unlocks after the vowels assessment passes', () => {
+  assert.equal(isLessonUnlocked('hiragana-vowels', {}), true)
+  assert.equal(isLessonUnlocked('hiragana-k-row', {}), false)
+  assert.equal(isLessonUnlocked('hiragana-k-row', { 'hiragana-vowels': { completed: true } }), true)
+})
+
+test('the S-row requires K-row completion and has independent assessment answers', () => {
+  const progress = { 'hiragana-vowels': { completed: true } }
+  assert.equal(isLessonUnlocked('hiragana-s-row', progress), false)
+  assert.equal(isLessonUnlocked('hiragana-s-row', { ...progress, 'hiragana-k-row': { completed: false } }), false)
+  assert.equal(isLessonUnlocked('hiragana-s-row', { ...progress, 'hiragana-k-row': { completed: true } }), true)
+  const answers = lessons['hiragana-s-row'].assessment.map(item => item.reading)
+  assert.equal(scoreAssessment(answers, 'hiragana-s-row')?.percentage, 100)
+  assert.equal(scoreAssessment(answers, 'hiragana-k-row')?.percentage, 0)
+})
+
+test('the K-row is graded against its own kana', () => {
+  const answers = lessons['hiragana-k-row'].assessment.map(item => item.reading)
+  assert.equal(scoreAssessment(answers, 'hiragana-k-row')?.percentage, 100)
+  assert.equal(scoreAssessment(correct, 'hiragana-k-row')?.percentage, 0)
+})
+
+test('the T-row unlocks after S-row completion and grades chi and tsu separately', () => {
+  assert.equal(isLessonUnlocked('hiragana-t-row', { 'hiragana-k-row': { completed: true } }), false)
+  assert.equal(isLessonUnlocked('hiragana-t-row', { 'hiragana-s-row': { completed: true } }), true)
+  const answers = lessons['hiragana-t-row'].assessment.map(item => item.reading)
+  assert.equal(scoreAssessment(answers, 'hiragana-t-row')?.percentage, 100)
+  const swapped = answers.map(reading => reading === 'chi' ? 'tsu' : reading === 'tsu' ? 'chi' : reading)
+  assert.equal(scoreAssessment(swapped, 'hiragana-t-row')?.passed, false)
+})
+
+test('the N-row follows the T-row and grades nu and ne independently', () => {
+  const earlierProgress = { 'hiragana-s-row': { completed: true }, 'hiragana-t-row': { completed: false } }
+  assert.equal(isLessonUnlocked('hiragana-n-row', earlierProgress), false)
+  assert.equal(isLessonUnlocked('hiragana-n-row', { ...earlierProgress, 'hiragana-t-row': { completed: true } }), true)
+  const answers = lessons['hiragana-n-row'].assessment.map(item => item.reading)
+  const swapped = answers.map(reading => reading === 'nu' ? 'ne' : reading === 'ne' ? 'nu' : reading)
+  assert.equal(scoreAssessment(answers, 'hiragana-n-row')?.passed, true)
+  assert.equal(scoreAssessment(swapped, 'hiragana-n-row')?.percentage, 60)
+})
+
+test('the H-row follows the N-row and uses basic kana readings', () => {
+  assert.equal(isLessonUnlocked('hiragana-h-row', { 'hiragana-t-row': { completed: true } }), false)
+  assert.equal(isLessonUnlocked('hiragana-h-row', { 'hiragana-n-row': { completed: true } }), true)
+  const answers = lessons['hiragana-h-row'].assessment.map(item => item.reading)
+  const particleReadings = answers.map(reading => reading === 'ha' ? 'wa' : reading === 'he' ? 'e' : reading)
+  assert.equal(scoreAssessment(answers, 'hiragana-h-row')?.percentage, 100)
+  assert.equal(scoreAssessment(particleReadings, 'hiragana-h-row')?.percentage, 60)
+})
+
+test('the M-row requires H-row completion and has its own assessment', () => {
+  assert.equal(isLessonUnlocked('hiragana-m-row', { 'hiragana-n-row': { completed: true } }), false)
+  assert.equal(isLessonUnlocked('hiragana-m-row', { 'hiragana-h-row': { completed: true } }), true)
+  const answers = lessons['hiragana-m-row'].assessment.map(item => item.reading)
+  assert.equal(scoreAssessment(answers, 'hiragana-m-row')?.percentage, 100)
+  assert.equal(scoreAssessment(answers, 'hiragana-h-row')?.percentage, 0)
+})
+
+test('the three-question Y-row unlocks after the M-row and keeps the 70% pass mark', () => {
+  assert.equal(isLessonUnlocked('hiragana-y-row', { 'hiragana-h-row': { completed: true } }), false)
+  assert.equal(isLessonUnlocked('hiragana-y-row', { 'hiragana-m-row': { completed: true } }), true)
+  const answers = lessons['hiragana-y-row'].assessment.map(item => item.reading)
+  assert.equal(scoreAssessment(answers, 'hiragana-y-row')?.percentage, 100)
+  assert.equal(scoreAssessment([answers[0], answers[1], answers[0]], 'hiragana-y-row')?.passed, false)
+})
+
+test('the R-row follows the Y-row and distinguishes ru from ro', () => {
+  assert.equal(isLessonUnlocked('hiragana-r-row', { 'hiragana-m-row': { completed: true } }), false)
+  assert.equal(isLessonUnlocked('hiragana-r-row', { 'hiragana-y-row': { completed: true } }), true)
+  const answers = lessons['hiragana-r-row'].assessment.map(item => item.reading)
+  const swapped = answers.map(reading => reading === 'ru' ? 'ro' : reading === 'ro' ? 'ru' : reading)
+  assert.equal(scoreAssessment(answers, 'hiragana-r-row')?.percentage, 100)
+  assert.equal(scoreAssessment(swapped, 'hiragana-r-row')?.percentage, 60)
+})
+
+test('the last lesson follows the R-row and completes the 46 basic Hiragana', () => {
+  assert.equal(isLessonUnlocked('hiragana-final-kana', { 'hiragana-y-row': { completed: true } }), false)
+  assert.equal(isLessonUnlocked('hiragana-final-kana', { 'hiragana-r-row': { completed: true } }), true)
+  const allKana = Object.values(lessons).flatMap(({ cards }) => cards.map(item => item.kana))
+  assert.equal(allKana.length, 46)
+  assert.equal(new Set(allKana).size, 46)
+  assert.equal(scoreAssessment(['n', 'wa', 'wo'], 'hiragana-final-kana')?.passed, true)
+  assert.equal(scoreAssessment(['n', 'wa', 'o'], 'hiragana-final-kana')?.passed, false)
+})
+
+test('every taught kana has an assessment item, a recording and stroke paths', () => {
+  const strokes = JSON.parse(readFileSync(new URL('../src/kanaStrokes.json', import.meta.url), 'utf8'))
+  for (const { cards, assessment } of Object.values(lessons)) {
+    assert.deepEqual(assessment.map(item => item.kana).sort(), cards.map(item => item.kana).sort())
+    for (const card of cards) {
+      const { kana, reading, recording: audio = reading } = card
+      assert.ok(strokes[kana]?.length, `${kana} must have stroke data`)
+      const recording = readFileSync(new URL(`../public/audio/ja/${audio}.ogg`, import.meta.url))
+      assert.equal(recording.toString('ascii', 0, 4), 'OggS', `${kana} must have an Ogg recording`)
+    }
+  }
+})

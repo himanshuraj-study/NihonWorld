@@ -1,0 +1,29 @@
+/* Plum & Sakura tokens shared by the design preview and future components. */
+:root {
+  color-scheme: dark;
+  --plum: #2a162b;
+  --muted: #59334e;
+  --paper: #fff0f3;
+  --pink: #ffaac7;
+  --text: #f9eaf1;
+  --dim: #e3bccf;
+  --line: #764f6d;
+  --control-border: #b587a4;
+  --panel: #3b2239;
+  --canvas: #1c111e;
+
+  --font-body: "Segoe UI", system-ui, sans-serif;
+  --font-heading: "Trebuchet MS", var(--font-body);
+  --font-japanese: "Yu Gothic", Meiryo, "Noto Sans JP", sans-serif;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --radius-control: 14px;
+  --radius-card: 20px;
+  --radius-shell: 24px;
+  --target-size: 44px;
+}

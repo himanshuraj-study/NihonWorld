@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NihonWorld · Low-fidelity wireframes</title>
+<style>
+* { box-sizing: border-box }
+body { margin: 0; background: #17171b; color: #f3f0f1; font: 16px/1.5 system-ui, sans-serif }
+button, select, summary { font: inherit }
+button, select, a { min-height: 44px }
+button, select { cursor: pointer; color: inherit; background: #2b2b33; border: 1px solid #686872; border-radius: 8px; padding: 8px 14px }
+button[aria-pressed="true"], a.primary { background: #efeaed; color: #1b1920 }
+a { color: inherit }
+:focus-visible { outline: 3px solid #d9c2f4; outline-offset: 3px }
+.review { max-width: 1120px; margin: auto; padding: 20px 12px 40px }
+.toolbar, .actions, .app-header { display: flex; align-items: center; flex-wrap: wrap; gap: 8px }
+.toolbar { justify-content: space-between; margin-bottom: 12px }
+.toolbar span { display: inline-flex; gap: 6px; flex-wrap: wrap }
+.app { width: 100%; max-width: 1100px; margin: auto; border: 1px solid #686872; border-radius: 14px; background: #222228 }
+.app-header { justify-content: space-between; padding: 8px 16px; border-bottom: 1px solid #686872 }
+.shell { display: grid; grid-template-columns: 150px minmax(0,1fr); min-height: 470px }
+nav { padding: 12px; border-right: 1px solid #686872 }
+nav a, .actions a, .app-header a { display: inline-flex; align-items: center; padding: 8px 12px; border-radius: 8px; text-decoration: none }
+nav a { display: flex }
+nav a[aria-current="page"] { background: #45434d }
+.actions a { border: 1px solid #85838c }
+main { padding: clamp(14px, 4vw, 36px); min-width: 0 }
+h1 { font-size: clamp(24px, 4vw, 34px); margin: 0 0 6px }
+p { margin: 0 0 16px }
+.panel { border: 1px solid #73717c; border-radius: 10px; padding: 14px; margin-bottom: 12px; background: #292930 }
+.panel strong { display: block; margin-bottom: 4px }
+.kana { display: block; text-align: center; font-size: 72px }
+.map { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; text-align: center; padding: 18px; border: 1px dashed #918e99; margin-bottom: 12px }
+.map span { background: #393841; padding: 12px; border-radius: 6px }
+.app[data-layout="mobile"] { max-width: 390px }
+.app[data-layout="mobile"] .shell { grid-template-columns: 1fr }
+.app[data-layout="mobile"] nav { grid-row: 2; display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); border: 0; border-top: 1px solid #686872; padding: 4px }
+.app[data-layout="mobile"] nav a { padding: 5px 2px; justify-content: center; font-size: .8rem }
+@media (max-width: 620px) {
+  .shell { grid-template-columns: 1fr }
+  nav { grid-row: 2; display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); border: 0; border-top: 1px solid #686872; padding: 4px }
+  nav a { padding: 5px 2px; justify-content: center; font-size: .8rem }
+}
+</style>
+</head>
+<body>
+<div class="review">
+  <div class="toolbar">
+    <strong>Low-fidelity wireframes</strong>
+    <span><button type="button" id="desktop" aria-pressed="true">Desktop</button><button type="button" id="mobile" aria-pressed="false">Mobile</button></span>
+    <label>Jump to <select id="screen"></select></label>
+  </div>
+  <div class="app" id="app" data-layout="desktop">
+    <header class="app-header"><strong>NihonWorld</strong><a href="#profile">Profile</a></header>
+    <div class="shell">
+      <nav aria-label="Main navigation">
+        <a href="#learn">Learn</a><a href="#practice">Practice</a><a href="#village">Village</a><a href="#sensei">Sensei</a><a href="#progress">Progress</a>
+      </nav>
+      <main id="content" tabindex="-1"></main>
+    </div>
+  </div>
+</div>
+<script>
+const screens = {
+  welcome: ["Welcome", "", "Learn Hiragana, Katakana and everyday Japanese.", [], [["Continue as guest","onboarding"],["Sign in","login"]]],
+  login: ["Sign in", "", "Development account preview", [["Account","Username and password fields"]], [["Continue as returning learner","lesson"],["Continue as guest","onboarding"]]],
+  onboarding: ["Set up your learning", "", "Choose a daily goal and how pronunciation plays.", [["Daily goal","5 / 10 / 15 / 30 minutes"],["Pronunciation","Play automatically or tap to play"]], [["Start with Hiragana","lesson"],["Check my level","placement"]]],
+  placement: ["Placement test", "learn", "Sample item. Choose the reading for あ.", [["あ","a / i / u"]], [["Preview placement result","placed"],["Exit test","onboarding"]]],
+  placed: ["Your starting lesson", "learn", "Sample result. Start with the Hiragana K-row.", [], [["Start assigned lesson","assigned"],["Course map","learn"]]],
+  assigned: ["Hiragana · K-row", "learn", "Your placement result sets this starting point. Later lessons unlock in order.", [["か","Sound · Stroke order · Example word"]], [["Course map","learn"]]],
+  learn: ["Course map", "learn", "Continue from your last lesson or review an unlocked unit.", [["Hiragana","Vowels available · K-row unlocks after a pass or qualifying placement"],["Katakana & vocabulary","Browse course and word cards"],["Coming Soon","Kanji · JLPT N5, N4, N3, N2, N1"]], [["Resume vowels","lesson"],["Placement test","placement"]]],
+  lesson: ["Hiragana · Vowels", "learn", "Listen, trace the strokes and read an example word.", [["あ","Pronunciation · Replay stroke order · Romaji toggle"],["Example word","あさ · morning"]], [["Start assessment","assessment"],["Course map","learn"]]],
+  assessment: ["Vowels assessment", "learn", "Sample item. Which character is read as a?", [["Answer options","あ / い / う"],["Pass mark","70%"]], [["Preview passing result","passed"],["Preview retry result","retry"]]],
+  passed: ["Lesson passed", "learn", "Sample score 80%. The next lesson is unlocked. First completion earns 20 XP.", [], [["Next lesson","assigned"],["Progress","progress"]]],
+  retry: ["Review your answers", "learn", "Sample score 60%. あ is read as a. You can try again as often as needed.", [], [["Try again","assessment"],["Review lesson","lesson"]]],
+  practice: ["Practice", "practice", "Start a recommended session or pick a mode.", [["Recommended","10 questions from due reviews, weak items and recent lessons"],["Choose mode","Quiz · Flashcards · Matching · Listening · Typing"],["Due reviews","Review items scheduled at 1, 3, 7 and 14 days"]], [["Start sample session","question"],["View weak items","progress"]]],
+  question: ["Typing practice", "practice", "Question 1 of 10. Type the reading for し.", [["し","Answer field"]], [["Preview incorrect answer","feedback"]]],
+  feedback: ["Answer feedback", "practice", "し is shi. ち is chi. This item will reappear later in the session.", [], [["Continue to repeat","repeat"],["Ask Sensei","consent"]]],
+  repeat: ["Try し again", "practice", "Sample later question. Recall the reading without hints.", [["し","Answer field"]], [["Preview session results","practice-result"]]],
+  "practice-result": ["Practice results", "practice", "Review the score, corrected answers and next review dates.", [["Weak item","し and ち · added to revision"]], [["View progress","progress"],["Practice home","practice"]]],
+  sensei: ["Sensei", "sensei", "Ask a question, try voice or open chat history stored on this device.", [["Conversation","English and Japanese side by side"],["Voice","Tap to start and stop · recognized text preview"]], [["Guest demo","demo"],["Voice preview","voice"]]],
+  demo: ["Guest demo", "sensei", "Sample explanation without a live AI request.", [["こんにちは","Hello"]], [["Back to Sensei","sensei"]]],
+  voice: ["Voice preview", "sensei", "Compare recognized text with the target phrase.", [["Target","こんにちは"],["Recognized text","こんにちは"]], [["Preview daily limit","limit"],["Return to text","sensei"]]],
+  limit: ["Daily test limit reached", "sensei", "You’ve used five requests today. Continue with verified practice.", [], [["Practice","practice"],["Back to Sensei","sensei"]]],
+  consent: ["Share this mistake with Sensei?", "sensei", "For this request, Sensei would receive the kana and your answer.", [], [["Share for this request","explanation"],["Keep ordinary feedback","feedback"]]],
+  explanation: ["Sensei explanation", "sensei", "Compare the two kana, then return to the same practice item.", [["English","し is shi. ち is chi."],["Japanese","「し」と「ち」は音が違います。"]], [["Return to feedback","feedback"]]],
+  village: ["Village", "village", "School and square are open. Finish lessons to unlock more areas.", [["Movement","Use arrow keys on desktop or the directional pad on mobile."]], [["Talk to the teacher","teacher"],["Visit the square","square"]], true],
+  teacher: ["School · Teacher", "village", "Help restore a missing kana on the shop sign.", [], [["Start language quest","quest"],["Close dialogue","village"]]],
+  quest: ["Restore the sign", "village", "Choose the missing kana to complete the word.", [["Sign","あ＿ · morning"]], [["Choose さ","quest-result"],["Exit quest","teacher"]]],
+  "quest-result": ["Quest completed", "village", "30 XP on first completion. Your progress is saved.", [], [["Return to teacher","teacher"]]],
+  square: ["Village square", "village", "Members can see other online players. Duels are friends only.", [], [["Open friends","friends"],["Return to village","village"]]],
+  friends: ["Friends", "village", "Find a friend by ID or username.", [["Aiko","Friend · online"]], [["Invite Aiko","invite"],["Village square","square"]]],
+  invite: ["Duel invitation", "village", "Waiting for Aiko to respond to your invitation.", [], [["Preview accepted invite","duel"],["Preview declined invite","friends"]]],
+  duel: ["Duel", "village", "10 questions · 10 seconds each", [["Scores","You 3 · Aiko 3"],["Question","Choose the reading for う"]], [["Preview results","duel-result"],["Preview disconnect","reconnect"]]],
+  reconnect: ["Reconnecting", "village", "Both players see a 30-second reconnect window.", [], [["Connection restored","duel"],["Preview timeout","cancelled"]]],
+  cancelled: ["Duel cancelled", "village", "The reconnect window expired. Neither player earned XP.", [], [["Return to square","square"]]],
+  "duel-result": ["Duel results", "village", "Sample tie on score. Lowest total time on correct answers wins.", [["Your result","8 correct · 27 seconds"],["Aiko’s result","8 correct · 30 seconds"]], [["Return to square","square"]]],
+  progress: ["Progress", "progress", "Your learning today", [["Daily goal","5 of 10 minutes · 3-day streak · 1 earned freeze"],["Daily quest","Complete a listening exercise"],["Mastery & weak items","し and ち need review"],["Rewards","Level, XP, badges and earned cosmetics"]], [["Practise weak items","question"],["Avatar and preferences","profile"]]],
+  profile: ["Profile", "", "Manage your avatar, account and learning preferences.", [["Avatar","Preset · Outfit colors · Earned cosmetics"],["Preferences","Romaji · Audio · Daily goal · Browser reminder"]], [["Register from guest","register"],["Friends","friends"]]],
+  register: ["Create account", "", "Development registration preview", [["Account","Username and password fields"]], [["Preview account created","import"]]],
+  import: ["Import guest progress?", "", "This device has one completed lesson and saved practice attempts.", [], [["Import progress","progress"],["Skip import","learn"],["Preview import error","import-error"]]],
+  "import-error": ["Import interrupted", "", "Your guest progress is still on this device.", [], [["Retry import","import"],["Skip for now","learn"]]]
+};
+
+const app = document.getElementById("app");
+const content = document.getElementById("content");
+const picker = document.getElementById("screen");
+const layoutButtons = [document.getElementById("desktop"), document.getElementById("mobile")];
+const navLinks = [...document.querySelectorAll("nav a")];
+
+for (const [id, [title]] of Object.entries(screens)) {
+  picker.add(new Option(title, id));
+}
+picker.addEventListener("change", () => { location.hash = picker.value; });
+for (const button of layoutButtons) {
+  button.addEventListener("click", () => {
+    app.dataset.layout = button.id;
+    layoutButtons.forEach(item => item.setAttribute("aria-pressed", String(item === button)));
+  });
+}
+
+function render(moveFocus = false) {
+  const requested = location.hash.slice(1);
+  const id = Object.hasOwn(screens, requested) ? requested : "welcome";
+  const [title, section, description, panels, actions, showMap] = screens[id];
+  const map = showMap ? '<div class="map" aria-label="Village map sketch"><span>School</span><span>Square</span><span>Path</span><span>Locked area</span></div>' : "";
+  content.innerHTML = '<h1>' + title + '</h1><p>' + description + '</p>' + map
+    + panels.map(([label, detail]) => '<div class="panel"><strong>' + label + '</strong>' + detail + '</div>').join("")
+    + '<div class="actions">' + actions.map(([label, target], index) => '<a class="' + (index === 0 ? 'primary' : '') + '" href="#' + target + '">' + label + '</a>').join("") + '</div>';
+  for (const link of navLinks) {
+    if (link.hash === "#" + section) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+  }
+  picker.value = id;
+  if (moveFocus) content.focus();
+}
+
+window.addEventListener("hashchange", () => render(true));
+render();
+</script>
+</body>
+</html>

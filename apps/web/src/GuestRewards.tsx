@@ -1,0 +1,49 @@
+import { useEffect, useState } from 'react'
+import { loadNoticeboardReward, loadPracticeHistory, type GuestProgress } from './guestProgress.ts'
+import { guestRewards } from './rewards.ts'
+import type { LessonId } from './vowels.ts'
+
+export function GuestRewards({ progress }: { progress: Partial<Record<LessonId, GuestProgress>> }) {
+  const [stats, setStats] = useState<ReturnType<typeof guestRewards>>()
+  const [failed, setFailed] = useState(false)
+  useEffect(() => {
+    let active = true
+    let timer: number
+    async function refresh() {
+      try {
+        const [history, quest] = await Promise.all([loadPracticeHistory(), loadNoticeboardReward()])
+        if (!active) return
+        const lessons = Object.values(progress)
+        const days = lessons.flatMap(item => item.days ?? []).concat(quest?.days ?? [])
+        setStats(guestRewards(lessons.filter(item => item.completed).length, days, history, quest?.xp ?? 0))
+        setFailed(false)
+      } catch {
+        if (active) setFailed(true)
+      }
+      if (active) timer = window.setTimeout(refresh, new Date().setHours(24, 0, 0, 0) - Date.now())
+    }
+    void refresh()
+    return () => {
+      active = false
+      window.clearTimeout(timer)
+    }
+  }, [progress])
+
+  if (failed) return <p role="status">Couldn’t load your rewards. Reload to try again.</p>
+  if (!stats) return null
+  return (
+    <section className="notice" aria-label="Guest progress">
+      <strong>Level {stats.level} · {stats.xp} XP</strong>
+      <progress className="level-progress" aria-label="Level progress" value={stats.remaining} max={stats.target} />
+      <p>{stats.target - stats.remaining} XP to level {stats.level + 1}</p>
+      <p>{stats.streak}-day streak · Best {stats.best} · {stats.freeze ? '1 freeze available' : 'No freeze available'}</p>
+      <p>{stats.activeToday ? 'Daily goal complete' : 'Daily goal · Finish a lesson assessment, practice session or village quest.'}</p>
+      <details>
+        <summary>Badges ({stats.badges.length}) and rewards</summary>
+        {stats.badges.length > 0 && <ul>{stats.badges.map(badge => <li key={badge}>{badge}</li>)}</ul>}
+        <p>Earn 20 XP for each new lesson passed, 10 XP for each new practice mode or session with due reviews, and 30 XP for a new quest.</p>
+        <p>Every seven active days in a streak earns a freeze. You can hold one. It automatically protects one missed day.</p>
+      </details>
+    </section>
+  )
+}

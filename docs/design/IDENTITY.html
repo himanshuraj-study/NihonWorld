@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NihonWorld · Visual identity study</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;padding:32px 4vw 70px;max-width:1550px;background:#111214;color:#f6f2ea;font:16px/1.5 "Segoe UI",sans-serif}
+header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{border-bottom:1px solid #414143;padding-bottom:20px}small,.tag{font:600 11px/1.5 Consolas,monospace;letter-spacing:1.4px;text-transform:uppercase}
+header strong{font: bold 23px Georgia}i{display:inline-grid;place-items:center;color:#161616;background:#ffad8c;width:36px;height:36px;border-radius:10px 6px;transform:rotate(-6deg);margin-right:10px;font:700 22px "Yu Gothic",sans-serif}
+h1{font:normal clamp(32px,4vw,58px)/1.1 Georgia;margin:32px 0 10px}p{margin:0;color:#c3c2c2}main{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin:26px 0}
+article{background:var(--ink);border:1px solid #ffffff30;border-radius:18px;padding:20px;min-width:0;color:var(--paper);font-family:var(--body)}
+article.selected{outline:3px solid var(--accent);outline-offset:3px}
+h2{font:600 26px var(--title);margin:7px 0 16px}article small,.tag{color:var(--accent)}
+.art{position:relative;overflow:hidden;border-radius:var(--radius);background:var(--panel);isolation:isolate}
+svg{display:block;width:100%;color:var(--accent)}
+.art:after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(30deg,transparent 0 2px,#fff1 3px);pointer-events:none}
+.note{margin:-16px 12px 0;position:relative;background-color:var(--paper);color:var(--ink);border-radius:var(--radius);background-image:linear-gradient(#14234814 1px,transparent 1px),linear-gradient(90deg,#14234814 1px,transparent 1px);background-size:22px 22px;text-align:center;padding:23px 8px 14px}
+.note:before{content:"";position:absolute;width:90px;height:24px;background:var(--accent);opacity:.85;top:-10px;left:calc(50% - 45px);transform:rotate(-4deg);clip-path:polygon(0 0,100% 0,97% 25%,100% 45%,97% 66%,100% 100%,0 100%,3% 80%,0 56%,3% 30%)}
+.kana{font:600 88px/1.3 var(--jp);display:block}
+h3{font:600 23px var(--title);margin:20px 0 6px}article p{color:inherit;font-size:14px}
+button{font:600 15px "Segoe UI",sans-serif;cursor:pointer;border:1px solid transparent;background:var(--accent,#f6f2ea);color:var(--ink,#141414);border-radius:var(--radius,10px);padding:12px 15px}
+button:hover{filter:brightness(1.1)}button:focus-visible{outline:3px solid white;outline-offset:3px}
+.actions{display:flex;gap:8px;margin:16px 0}.actions button:last-child{flex:1}
+.outline{background:transparent;color:var(--paper);border-color:var(--paper)}
+.palette{display:flex;gap:6px;margin:12px 0}.palette button{flex:1;font:11px Consolas,monospace;padding:9px 0;border:1px solid #ffffff40;border-radius:5px}
+.choose{width:100%;margin-top:15px}footer{border-top:1px solid #414143;padding-top:20px}#result{max-width:850px;user-select:all}
+@media(max-width:1050px){main{grid-template-columns:repeat(3,minmax(294px,1fr));overflow-x:auto;padding:8px;scroll-snap-type:x mandatory}article{scroll-snap-align:center;padding:14px}}
+@media(max-width:750px){main{display:grid;grid-template-columns:1fr;overflow:visible;padding:0}article{max-width:470px;width:100%;margin:auto}}
+</style>
+<header><strong><i lang="ja">日</i>NihonWorld</strong><small>Design review &nbsp; / &nbsp; 08.3</small></header>
+<h1>One lesson, three night skies</h1>
+<p>Compare the lettering, paper and controls. Try the lesson buttons, then choose a direction below.</p>
+<main></main>
+<footer><div id="result" role="status">Select a design to prepare your reply. No changes are sent automatically.</div><button id="copy" disabled>Copy choice</button></footer>
+<script>
+const designs=[
+['A','Indigo & persimmon','#111D36','#293F64','#FFF1D9','#FFAB78','Georgia','Yu Mincho','12px','Moonlit peaks','Serif headings · Mincho kana'],
+['B','Plum & sakura','#2A162B','#59334E','#FFF0F3','#FFAAC7','Trebuchet MS','Yu Gothic','24px','Cherry blossoms','Rounded controls · Gothic kana'],
+['C','Pine & jade','#0B2626','#204746','#F4F2D9','#87E1BE','Cambria','Meiryo','4px','Waves at dusk','Square corners · Meiryo kana']
+]
+const items=[['あ','a','あさ','morning'],['い','i','いぬ','dog'],['う','u','うみ','sea'],['え','e','えき','station'],['お','o','おと','sound']]
+const repeat=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('')
+function art(k){
+const moon='<circle cx="262" cy="61" r="36" fill="currentColor"/>'
+const stars=repeat(28,i=>'<circle cx="'+(i*79%350)+'" cy="'+(i*37%95)+'" r="'+(i%3*.48+.45)+'" fill="var(--paper)"/>')
+const peaks='<path fill="var(--ink)" d="M0 132 49 93 91 109 166 35 257 114 313 80 360 110V160H0Z"/><path fill="var(--paper)" d="M121 79 166 35 213 76 186 66 188 77 164 58 148 74 150 64Z"/><path d="M16 65H100M49 59H130M206 94H328M253 100H345" stroke="currentColor" stroke-width="2"/>'
+const petals='<path d="M-5 140Q56 47 227 36M62 81Q98 68 106 0M143 51L175 11M127 55Q173 67 193 99" stroke="var(--ink)" stroke-width="7" fill="none"/>'+[[34,99],[61,78],[96,34],[105,11],[142,50],[170,18],[215,35],[192,95],[121,65],[76,92],[160,70],[239,109],[310,95]].map(([x,y],i)=>'<g transform="translate('+x+' '+y+') scale('+(i%3*.24+.55)+')">'+repeat(5,j=>'<ellipse cy="-11" rx="7" ry="11" fill="'+(i%2?'var(--paper)':'currentColor')+'" transform="rotate('+j*72+')"/>')+'<circle r="4" fill="var(--ink)"/></g>').join('')
+const waves=repeat(4,r=>repeat(7,j=>'<g transform="translate('+(j*66-(r%2)*33)+' '+(99+r*20)+')">'+repeat(5,m=>'<circle r="'+(33-m*6)+'" fill="var(--ink)" stroke="currentColor" stroke-width="1.6"/>')+'</g>'))
+const village='<g shape-rendering="crispEdges" fill="var(--ink)"><rect y="130" width="360" height="20"/>'+repeat(8,i=>'<g transform="translate('+(i*48-6)+' '+(103+i%3*6)+')"><rect width="38" height="34"/><path fill="var(--panel)" stroke="var(--ink)" stroke-width="3" d="M-4 3V0H1V-4H6V-8H10V-12H28V-8H32V-4H37V0H42V3Z"/><path fill="currentColor" d="M5 9h5v7H5zm8 0h5v7h-5zm14 0h5v7h-5z"/></g>')+'</g>'
+return '<svg viewBox="0 0 360 150" aria-hidden="true">'+stars+moon+[peaks,petals,waves][k]+village+'</svg>'
+}
+const result=document.querySelector('#result'),copy=document.querySelector('#copy')
+let choice=''
+designs.forEach(([id,name,ink,panel,paper,accent,title,jp,radius,motif,type],k)=>{
+const a=document.createElement('article')
+a.style.cssText='--ink:'+ink+';--panel:'+panel+';--accent:'+accent+';--paper:'+paper+';--radius:'+radius+';--title:"'+title+'",serif;--body:"Segoe UI",sans-serif;--jp:"'+jp+'","Noto Sans JP",sans-serif'
+a.innerHTML='<small>'+id+' / '+motif+'</small><h2>'+name+'</h2><div class="art">'+art(k)+'</div><div class="note" aria-live="polite"></div><h3>Hiragana vowels</h3><p>Unit 01 · Read the character aloud.</p><div class="actions"><button class="outline">Reveal</button><button>Next kana →</button></div><div class="palette"></div><p>'+type+'</p><button class="choose outline" aria-pressed="false">Choose '+id+'</button>'
+document.querySelector('main').append(a)
+let index=0,show=false
+const [reveal,next]=a.querySelectorAll('.actions button')
+function render(){const [kana,latin,word,en]=items[index];a.querySelector('.note').innerHTML='<span class="kana" lang="ja">'+kana+'</span><strong>'+(show?latin+' · <span lang="ja">'+word+'</span> · '+en:'Card '+(index+1)+' of 5')+'</strong>';reveal.textContent=show?'Hide':'Reveal'}
+render();reveal.onclick=()=>{show=!show;render()};next.onclick=()=>{index=(index+1)%5;show=false;render()}
+for(const c of [ink,panel,paper,accent]){
+const b=document.createElement('button');b.textContent=c;b.style.background=c;b.style.color=[ink,panel].includes(c)?paper:ink;b.title='Select color code';b.onclick=()=>{result.textContent=c+' · '+name;copy.disabled=true;choice='';reset()};a.querySelector('.palette').append(b)}
+a.querySelector('.choose').onclick=()=>{reset();a.classList.add('selected');const b=a.querySelector('.choose');b.setAttribute('aria-pressed','true');b.textContent='✓ Selected '+id;choice='NihonWorld 8.3 — '+id+' · '+name;result.textContent=choice;copy.disabled=false;copy.textContent='Copy choice';result.scrollIntoView({block:'nearest'})}
+})
+function reset(){document.querySelectorAll('article').forEach((a,i)=>{a.classList.remove('selected');const b=a.querySelector('.choose');b.setAttribute('aria-pressed','false');b.textContent='Choose '+designs[i][0]})}
+copy.onclick=async()=>{try{await navigator.clipboard.writeText(choice);copy.textContent='Copied · paste in chat'}catch{const r=document.createRange();r.selectNodeContents(result);getSelection().removeAllRanges();getSelection().addRange(r);copy.textContent='Press Ctrl+C'}}
+</script></html>

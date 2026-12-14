@@ -1,0 +1,40 @@
+export type VillagePosition = { x: number; y: number }
+export type Direction = 'up' | 'down' | 'left' | 'right'
+
+export const villageSize = { columns: 16, rows: 10, tile: 24 }
+export const villageStart = { x: 2, y: 7 }
+export const teacher = { x: 4, y: 4 }
+export const school = { x: 2, y: 1, width: 6, height: 3 }
+export const trees = [
+  { x: 0, y: 1 }, { x: 1, y: 3 }, { x: 0, y: 8 }, { x: 5, y: 8 },
+  { x: 8, y: 1 }, { x: 9, y: 3 }, { x: 13, y: 1 }, { x: 15, y: 3 }, { x: 12, y: 8 }, { x: 15, y: 8 },
+]
+export const square = { x: 10, y: 3, width: 5, height: 4 }
+export const fountain = { x: 12, y: 4 }
+
+const steps: Record<Direction, VillagePosition> = {
+  up: { x: 0, y: -1 },
+  down: { x: 0, y: 1 },
+  left: { x: -1, y: 0 },
+  right: { x: 1, y: 0 },
+}
+
+function sameTile(a: VillagePosition, b: VillagePosition) {
+  return a.x === b.x && a.y === b.y
+}
+
+export function moveInVillage(position: VillagePosition, direction: Direction): VillagePosition {
+  const step = steps[direction]
+  const next = { x: position.x + step.x, y: position.y + step.y }
+  const outside = next.x < 0 || next.y < 0 || next.x >= villageSize.columns || next.y >= villageSize.rows
+  const insideSchool = next.x >= school.x && next.x < school.x + school.width
+    && next.y >= school.y && next.y < school.y + school.height
+  if (outside || insideSchool || sameTile(next, teacher) || sameTile(next, fountain) || trees.some(tree => sameTile(next, tree))) {
+    return position
+  }
+  return next
+}
+
+export function canTalkToTeacher(position: VillagePosition) {
+  return Math.abs(position.x - teacher.x) + Math.abs(position.y - teacher.y) === 1
+}
