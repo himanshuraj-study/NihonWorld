@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import type { Look } from './avatar.ts'
 import type { mountVillage } from './villageScene.ts'
 import { canTalkToTeacher, moveInVillage, teacher, type Direction, type VillagePosition } from './villageMap.ts'
 
@@ -11,6 +12,7 @@ const controls = [
 ] as const
 
 type GuestVillageProps = {
+  look: Look
   position: VillagePosition
   onMove: (update: (previous: VillagePosition) => VillagePosition) => void
   questUnlocked: boolean
@@ -18,7 +20,7 @@ type GuestVillageProps = {
   onClose: () => void
 }
 
-export function GuestVillage({ position, onMove, questUnlocked, onTalk, onClose }: GuestVillageProps) {
+export function GuestVillage({ look, position, onMove, questUnlocked, onTalk, onClose }: GuestVillageProps) {
   const parent = useRef<HTMLDivElement>(null)
   const renderer = useRef<ReturnType<typeof mountVillage> | null>(null)
   const currentPosition = useRef(position)
@@ -31,7 +33,7 @@ export function GuestVillage({ position, onMove, questUnlocked, onTalk, onClose 
     let active = true
     void import('./villageScene.ts').then(({ mountVillage: mount }) => {
       if (!active || !parent.current) return
-      renderer.current = mount(parent.current, currentPosition.current, () => {
+      renderer.current = mount(parent.current, currentPosition.current, look, () => {
         if (active) setMapState('ready')
       })
     }).catch(() => {
@@ -42,7 +44,7 @@ export function GuestVillage({ position, onMove, questUnlocked, onTalk, onClose 
       renderer.current?.destroy()
       renderer.current = null
     }
-  }, [])
+  }, [look])
 
   useEffect(() => {
     currentPosition.current = position

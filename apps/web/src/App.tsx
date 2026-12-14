@@ -5,6 +5,7 @@ import { usePronunciation } from './usePronunciation.ts'
 import { StrokeOrder, type StrokeKana } from './StrokeOrder.tsx'
 import { MixedPractice } from './MixedPractice.tsx'
 import { GuestRewards } from './GuestRewards.tsx'
+import { Avatar } from './AvatarPreview.tsx'
 import { GuestSettings } from './GuestSettings.tsx'
 import { StudyTime } from './StudyTime.tsx'
 import { loadSettings } from './settings.ts'
@@ -138,6 +139,7 @@ function App() {
   if (page === 'village') {
     return (
       <GuestVillage
+        look={settings.look}
         position={villagePosition}
         onMove={setVillagePosition}
         questUnlocked={progress['hiragana-vowels']?.completed === true}
@@ -164,7 +166,7 @@ function App() {
             <button onClick={() => setPage('village')}>Village</button>
           </nav>
           <button className="profile" onClick={() => document.querySelector('dialog')?.showModal()}>
-            <span>{(settings.name || 'Guest').slice(0, 1).toUpperCase()}</span>{settings.name || 'Guest'} ⌄
+            <Avatar look={settings.look} />{settings.name || 'Guest'} ⌄
           </button>
         </header>
         <dialog aria-label="Guest settings">

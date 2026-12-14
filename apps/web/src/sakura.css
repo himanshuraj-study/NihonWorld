@@ -1,3 +1,11 @@
+.avatar { width: 38px; image-rendering: pixelated; background: #59334e; border-radius: 50%; }
+.wardrobe { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; }
+.wardrobe .avatar { width: 104px; border-radius: 18px; }
+.wardrobe [role=group] { display: flex; flex-wrap: wrap; gap: 4px; margin-block: 6px; }
+.wardrobe button { padding: 6px 9px; font-size: 14px; }
+.wardrobe [aria-pressed=true] { border-color: var(--pink); box-shadow: inset 0 0 0 1px var(--pink); }
+.wardrobe button span { display: block; width: 22px; height: 22px; border-radius: 50%; }
+
 .welcome.study {
   width: min(100%, 960px);
   padding: clamp(20px, 4vw, 44px);

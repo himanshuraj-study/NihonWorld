@@ -1,0 +1,83 @@
+import type { Direction } from './villageMap.ts'
+
+export const hair = { Crop: 0x392645, Bob: 0x763348, Bun: 0x243354 }
+export const outfits = { Sakura: 0xff82a6, Jade: 0x58d5b9, Iris: 0xb69aff, Sky: 0x65baf5 }
+export type Look = { style: keyof typeof hair; color: keyof typeof outfits }
+export const defaultLook: Look = { style: 'Crop', color: 'Sakura' }
+
+export function readLook(value?: Partial<Look>): Look {
+  return {
+    style: value?.style && Object.hasOwn(hair, value.style) ? value.style : defaultLook.style,
+    color: value?.color && Object.hasOwn(outfits, value.color) ? value.color : defaultLook.color,
+  }
+}
+
+const front = [
+  '    kkkkkk    ',
+  '  kkbbbbbbkk  ',
+  ' kbbbhhhbbbbk ',
+  ' kbhbbbbbbppk ',
+  'kbbbbbbbbppppk',
+  'kbbbkbbsbbppbk',
+  'kbbssssssbbbk ',
+  'kbsskksskkssbk',
+  'kbsskwsskwssbk',
+  ' ksrssssssrsk ',
+  '  ksssmmsssk  ',
+  '   kksssskk   ',
+]
+const side = [
+  '    kkkkkk    ',
+  '  kkbbbbbbkk  ',
+  ' kbbbhhhhbbbk ',
+  ' kbbhbbbbbbbk ',
+  'kbbbppbbbbbbbk',
+  'kbbppppbbbkbk ',
+  'kbbbppbbbsssk ',
+  'kbbbbbsbsskkk ',
+  ' kbbbssbsskwk ',
+  ' kbbbbsssrssk ',
+  '  kbbbsssssk  ',
+  '    kkksskk   ',
+]
+const back = front.map((row, y) => y < 6 ? row : row.replace(/[^ ]/g, 'b').replace(/^([ ]*)b/, '$1k').replace(/b( *)$/, 'k$1'))
+
+export function paintPerson(box: (x: number, y: number, w: number, h: number, color: number) => void,
+  direction: Direction, stride: number, look: Look, sensei = false, blink = false) {
+  const colors: Record<string, number> = {
+    k: 0x241831, b: sensei ? 0x827588 : hair[look.style], h: sensei ? 0xffead5 : 0x705074,
+    s: 0xffc69c, w: 0xfff6d2, m: 0xae5658, r: 0xf38c83, p: sensei ? 0xffcf55 : outfits[look.color],
+  }
+  const sideways = direction === 'left' || direction === 'right'
+  const lift = stride ? -1 : 0
+  if (!sensei && look.style === 'Bun') {
+    box(4, lift - 3, 6, 4, colors.k)
+    box(5, lift - 2, 4, 3, colors.b)
+    box(4, lift, 6, 1, colors.p)
+  }
+  if (!sensei && look.style === 'Bob') {
+    box(0, 6 + lift, sideways ? 5 : 14, 7, colors.k)
+    box(1, 6 + lift, sideways ? 3 : 12, 6, colors.b)
+  }
+  for (const sign of [-1, 1]) {
+    const step = stride * sign
+    const x = sideways ? 5 + 3 * step : 5 + 2 * sign
+    const y = step < 0 ? 16 : 18
+    box(x, y - 2, 4, 5, colors.k)
+    box(x + 1, y, 3, 1, colors.w)
+  }
+  box(2, 11 + lift, 10, 7, colors.k)
+  box(3, 11 + lift, 8, 6, colors.p)
+  box(3, 14 + lift, 8, 2, 0x723456)
+  box(6, 12 + lift, 2, 2, colors.w)
+  for (const sign of sideways ? [1] : [-1, 1]) {
+    const x = sideways ? 5 - stride * 2 : 5 + sign * 5
+    box(x, 12 + lift, 4, 5, colors.k)
+    box(x + 1, 13 + lift, 2, 3, colors.p)
+    box(x + 1, 16 + lift + sign * stride, 2, 1, colors.s)
+  }
+  const head = sideways ? side : direction === 'up' ? back : front
+  head.forEach((line, y) => [...line].forEach((pixel, x) => {
+    if (pixel !== ' ') box(x, y + lift, 1, 1, blink && y === 8 && direction !== 'up' && (pixel === 'w' || pixel === 'k' && x > 2 && x < 12) ? colors.s : colors[pixel])
+  }))
+}
