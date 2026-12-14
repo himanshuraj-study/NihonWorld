@@ -5,6 +5,14 @@
 3. Add `http://127.0.0.1:5173/` to **Authentication → URL Configuration → Redirect URLs**, or use the exact address shown by Vite. Configure the Site URL to match the environment.
 4. Restart `npm run dev`, open the guest menu and choose **Account**. Create an account and open the email link in the same browser profile. Sign out and back in to check the account.
 
-Without both environment values, the guest menu offers demo accounts. Account sign-in and guest learning progress are separate. This setup does not sync or import learning records.
+Without both environment values, the guest menu offers demo accounts.
+
+## Enable account lesson progress
+
+Apply [the Hiragana progress migration](../../supabase/migrations/20261214000100_hiragana_progress.sql) to the configured development project. The account can read its own scores. Writes go through a function that checks the session and prerequisites, grades online attempts on the server, and keeps the higher score.
+
+Open **Account** from the guest menu. If this browser has guest lessons, choose **Import guest lessons** to copy their scores, or **Not now** to continue without copying. Then select **Open account lessons**. Complete an assessment and sign in from a second browser to check that the next lesson and best score match. Guest practice history, streaks and village rewards stay on the original device.
+
+Imported scores come from browser storage and are suitable for personal lesson progress only. Do not use them to award competitive rewards.
 
 [Supabase password authentication](https://supabase.com/docs/guides/auth/passwords) · [Redirect URLs](https://supabase.com/docs/guides/auth/redirect-urls)

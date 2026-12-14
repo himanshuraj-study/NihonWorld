@@ -7,10 +7,11 @@ function configuredAuth() {
   if (!url || !key?.startsWith('sb_publishable_')) return null
   try {
     if (new URL(url).protocol !== 'https:') return null
-    return createClient(url, key, { auth: { flowType: 'pkce' } }).auth
+    return createClient(url, key, { auth: { flowType: 'pkce' } })
   } catch {
     return null
   }
 }
 
-export const auth = configuredAuth()
+export const supabase = configuredAuth()
+export const auth = supabase?.auth

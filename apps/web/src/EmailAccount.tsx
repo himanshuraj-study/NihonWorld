@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import type { Session, SupabaseClient } from '@supabase/supabase-js'
+import { GuestLessonImport } from './GuestLessonImport.tsx'
 
-export function EmailAccount({ auth, onGuest }: {
+export function EmailAccount({ auth, onGuest, onStudy }: {
   auth: SupabaseClient['auth']
   onGuest: () => void
+  onStudy: (owner: string) => void
 }) {
   const [session, setSession] = useState<Session | null>()
   const [create, setCreate] = useState(false)
@@ -73,8 +75,11 @@ export function EmailAccount({ auth, onGuest }: {
             <span aria-hidden="true">✿</span>
             <div><strong>{session.user.email}</strong><p>Signed in</p></div>
           </section>
-          <p>Lessons currently save progress in guest mode.</p>
-          <div className="actions"><button type="button" disabled={busy} onClick={() => void signOut()}>Sign out</button></div>
+          <GuestLessonImport key={session.user.id} owner={session.user.id} />
+          <div className="actions">
+            <button className="primary" disabled={busy} onClick={() => onStudy(session.user.id)}>Open account lessons</button>
+            <button type="button" disabled={busy} onClick={() => void signOut()}>Sign out</button>
+          </div>
         </>
       ) : (
         <>
