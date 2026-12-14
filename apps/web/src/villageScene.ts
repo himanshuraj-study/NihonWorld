@@ -6,6 +6,39 @@ const tile = villageSize.tile * 2
 const width = villageSize.columns * tile
 const height = villageSize.rows * tile
 
+function animateCourtyard(scene: Phaser.Scene) {
+  const lights = [[148, 151], [181, 122], [268, 122], [356, 151], [491, 57], [548, 57], [594, 186], [333, 436], [434, 436]]
+  const glow = scene.add.graphics()
+  const petals = scene.add.graphics().setDepth(2)
+  scene.time.addEvent({
+    delay: 50, loop: true,
+    callback: () => {
+      const seconds = scene.time.now / 1000
+      glow.clear()
+      lights.forEach(([x, y], index) => {
+        const pulse = 1 + .3 * Math.sin(seconds * 3 + index) + .13 * Math.sin(seconds * 9 + index * 5)
+        for (let radius = 5; radius <= 26; radius += 3) {
+          glow.fillStyle(0xffbd55, .055 * pulse).fillCircle(x, y, radius)
+        }
+      })
+      // The bamboo spout lands just above the centre of the stone basin.
+      const ripple = seconds % 1
+      glow.lineStyle(1, 0xe2fcff, 1 - ripple).strokeEllipse(633, 191, 4 + ripple * 22, 2 + ripple * 5)
+      glow.fillStyle(0xd5fbff).fillRect(634, 173 + Math.floor(seconds * 42) % 16, 1, 3)
+      petals.clear()
+      for (let i = 0; i < 34; i++) {
+        const y = (seconds * (22 + i % 11) + i * 97) % height
+        const x = (i * 179 + y * .32 + 25 * Math.sin(seconds + i) + width) % width
+        const edge = Math.min(1, y / 32, (height - y) / 32)
+        const tilt = Math.round(Math.cos(seconds * 3 + i))
+        petals.fillStyle(i % 2 ? 0xffc8e2 : 0xff94c3, .9 * edge)
+        petals.fillRect(Math.floor(x), Math.floor(y), 3, 2)
+        petals.fillRect(Math.floor(x) + 2, Math.floor(y) + tilt, 2, 2)
+      }
+    },
+  })
+}
+
 function drawPerson(g: Phaser.GameObjects.Graphics, direction: Direction, stride: number, look: Look, sensei = false, blink = false) {
   g.clear()
   g.fillStyle(0x281530, .45).fillEllipse(7, 20, 15, 4)
@@ -28,6 +61,7 @@ export function mountVillage(parent: HTMLElement, initial: VillagePosition, look
       },
       create(this: Phaser.Scene) {
         this.add.image(0, 0, 'school').setOrigin(0).setDisplaySize(width, height)
+        if (!reduced) animateCourtyard(this)
         const npc = this.add.graphics().setPosition(teacher.x * tile + 10, teacher.y * tile)
         drawPerson(npc, 'down', 0, look, true)
         this.add.text(teacher.x * tile + 24, teacher.y * tile - 3, '!', {
