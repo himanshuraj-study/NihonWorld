@@ -1,13 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
-import { loadProgress, saveProgress, type GuestProgress } from './guestProgress.ts'
+import { loadPracticeHistory, loadProgress, saveProgress, type GuestProgress } from './guestProgress.ts'
+import { mastery } from './mastery.ts'
 import { usePronunciation } from './usePronunciation.ts'
 import { StrokeOrder, type StrokeKana } from './StrokeOrder.tsx'
 import { MixedPractice } from './MixedPractice.tsx'
 import { GuestRewards } from './GuestRewards.tsx'
+import { Avatar } from './AvatarPreview.tsx'
+import { GuestSettings } from './GuestSettings.tsx'
+import { StudyTime } from './StudyTime.tsx'
+import { loadSettings } from './settings.ts'
 import { VillageQuest } from './VillageQuest.tsx'
 import { GuestVillage } from './GuestVillage.tsx'
 import { villageStart } from './villageMap.ts'
-import { isLessonUnlocked, lessonIds, lessons, nextLesson, passMark, previousLesson, scoreAssessment, type AssessmentResult, type LessonId } from './vowels.ts'
+import { isLessonUnlocked, lessonIds, lessons, nextLesson, passMark, scoreAssessment, type AssessmentResult, type LessonId } from './vowels.ts'
 
 type Page = 'welcome' | 'lesson' | 'assessment' | 'result' | 'practice' | 'village' | 'quest'
 type SaveStatus = 'idle' | 'saving' | 'saved' | 'error'
@@ -19,7 +24,21 @@ function App() {
   const [progress, setProgress] = useState<Partial<Record<LessonId, GuestProgress>>>({})
   const [lessonId, setLessonId] = useState<LessonId>('hiragana-vowels')
   const [storageWarning, setStorageWarning] = useState(false)
-  const [showRomaji, setShowRomaji] = useState(true)
+  const [settings, setSettings] = useState(loadSettings)
+  const [showRomaji, setShowRomaji] = useState(settings.romaji)
+  const [earned, setEarned] = useState(0)
+  const [automatic, setAutomatic] = useState(true)
+  const [evidence, setEvidence] = useState<ReturnType<typeof mastery>>(new Map())
+  useEffect(() => {
+    if (page !== 'lesson') return
+    let active = true
+    void loadPracticeHistory().then(history => {
+      if (active) setEvidence(mastery(history))
+    }).catch(() => {
+      if (active) setEvidence(new Map())
+    })
+    return () => { active = false }
+  }, [page])
   const [strokeKana, setStrokeKana] = useState<StrokeKana | null>(null)
   const [answers, setAnswers] = useState<string[]>([])
   const [questionIndex, setQuestionIndex] = useState(0)
@@ -49,6 +68,12 @@ function App() {
   function openLesson(id: LessonId) {
     if (!isLessonUnlocked(id, progress)) return
     pronunciation.stop()
+    setShowRomaji(settings.romaji)
+    setAutomatic(true)
+    if (settings.audio) {
+      const first = lessons[id].cards[0]
+      pronunciation.play(first.kana, `${import.meta.env.BASE_URL}audio/ja/${first.reading}.ogg`)
+    }
     setStrokeKana(null)
     setQuestionIndex(0)
     setAnswers([])
@@ -69,7 +94,8 @@ function App() {
   async function persistResult(completed: AssessmentResult) {
     setSaveStatus('saving')
     try {
-      const saved = await saveProgress(lessonId, completed)
+      const { saved, xp } = await saveProgress(lessonId, completed)
+      setEarned(xp)
       setProgress(previous => ({ ...previous, [lessonId]: saved }))
       setStorageWarning(false)
       setSaveStatus('saved')
@@ -113,6 +139,7 @@ function App() {
   if (page === 'village') {
     return (
       <GuestVillage
+        look={settings.look}
         position={villagePosition}
         onMove={setVillagePosition}
         questUnlocked={progress['hiragana-vowels']?.completed === true}
@@ -125,46 +152,81 @@ function App() {
     return <VillageQuest onClose={() => setPage('village')} />
   }
 
-  return (
-    <main className="welcome">
-      {page === 'welcome' ? (
-        <span className="welcome-mark" aria-hidden="true" lang="ja">日</span>
-      ) : (
-        <p className="eyebrow">{page === 'assessment' ? `Question ${questionIndex + 1} of ${assessmentItems.length}` : 'Learn / Hiragana'}</p>
-      )}
-      <h1 ref={heading} tabIndex={-1}>{title}</h1>
+  if (page === 'welcome') {
+    const current = lessonIds.find(id => !progress[id]?.completed) ?? lessonIds[0]
+    const lesson = lessons[current]
+    const count = completedLessons.length
+    return (
+      <main className="dashboard">
+        <header className="mast">
+          <strong className="brand"><span aria-hidden="true">✿</span> NihonWorld</strong>
+          <nav aria-label="Main">
+            <button aria-current="page" onClick={() => document.getElementById('path')?.scrollIntoView()}>Learn</button>
+            <button disabled={!count} title={count ? 'Mixed Hiragana practice' : 'Pass the vowels lesson to unlock practice'} onClick={() => setPage('practice')}>Practice</button>
+            <button onClick={() => setPage('village')}>Village</button>
+          </nav>
+          <button className="profile" onClick={() => document.querySelector('dialog')?.showModal()}>
+            <Avatar look={settings.look} />{settings.name || 'Guest'} ⌄
+          </button>
+        </header>
+        <dialog aria-label="Guest settings">
+          <button className="close" aria-label="Close settings" onClick={() => document.querySelector('dialog')?.close()}>×</button>
+          <GuestSettings settings={settings} onSave={setSettings} />
+          <p>Guest progress is saved in this browser.</p>
+        </dialog>
+        <section className="panorama">
+          <div className="petals" aria-hidden="true">{Array.from({ length: 12 }, (_, i) =>
+            <i key={i} style={{ left: (i * 37 % 100) + '%', animationDelay: -i * 1.7 + 's' }} />)}</div>
+          <p className="chapter">{basicKanaComplete ? 'Course review' : `Lesson ${String(count + 1).padStart(2, '0')} of 10`}</p>
+          <h1>{current === 'hiragana-final-kana' ? 'Final Hiragana' : lesson.title}</h1>
+          <p className="sample" lang="ja">{lesson.cards.map(card => card.kana).join('　')}</p>
+          <button className="primary" onClick={() => openLesson(current)}>
+            {basicKanaComplete ? 'Review vowels' : count || progress[current] ? 'Continue learning' : 'Start learning'} <span aria-hidden="true">→</span>
+          </button>
+        </section>
+        {storageWarning && <p role="status">Saved progress could not be loaded. You can still take the lesson.</p>}
+        <div className="columns">
+          <section id="path">
+            <div className="section-title"><h2>Hiragana path</h2><span>{count} / 10 lessons</span></div>
+            <ul className="lesson-list" aria-label="Hiragana lessons">
+              {lessonIds.map(id => {
+                const saved = progress[id]
+                const locked = !isLessonUnlocked(id, progress)
+                const row = lessons[id]
+                return (
+                  <li key={id}>
+                    <button disabled={locked} className={id === current ? 'current' : ''} onClick={() => openLesson(id)}>
+                      <span className="stamp" lang="ja">{row.cards[0].kana}</span>
+                      <span><strong>{row.label === 'vowels' ? 'Vowels' : row.label}</strong>
+                        <small lang="ja">{row.cards.map(card => card.kana).join('  ')}</small></span>
+                      <span className="status">{saved ? Math.round(saved.bestScore) + '%' : locked ? 'Locked' : 'Up next'}</span>
+                      <span aria-hidden="true">{saved?.completed ? '✓' : locked ? '' : '→'}</span>
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
+          </section>
+          <aside>
+            <h2>Your progress</h2>
+            <div className="stats">
+              <StudyTime active={false} minutes={settings.minutes} />
+              {!storageWarning && <GuestRewards progress={progress} />}
+            </div>
+            <button className="visit" onClick={() => setPage('village')}>Explore the village →</button>
+            {!count && <p>Pass Vowels to unlock practice and the teacher’s quest.</p>}
+          </aside>
+        </div>
+      </main>
+    )
+  }
 
-      {page === 'welcome' && (
-        <>
-          <p>Start with the five Hiragana vowels. Guest progress is stored in this browser.</p>
-          {!storageWarning && <GuestRewards progress={progress} />}
-          {basicKanaComplete && <p className="notice">Basic Hiragana complete · 46 kana</p>}
-          <div className="actions">
-            <button disabled={!completedLessons.length} onClick={() => setPage('practice')}>Mixed Hiragana practice</button>
-            <button onClick={() => setPage('village')}>Enter village</button>
-          </div>
-          {!completedLessons.length && <p>Pass the vowels lesson to unlock practice and the schoolteacher’s quest.</p>}
-          {storageWarning && <p className="notice" role="status">Saved progress could not be loaded. You can still take the lesson.</p>}
-          <ul className="lesson-list" aria-label="Hiragana lessons">
-            {lessonIds.map(id => {
-              const saved = progress[id]
-              const prerequisite = previousLesson(id)
-              const locked = !isLessonUnlocked(id, progress)
-              const action = !prerequisite && !saved ? 'Continue as guest' : `${saved ? 'Review' : 'Start'} ${lessons[id].label}`
-              return (
-                <li key={id}>
-                  <strong>{lessons[id].title}</strong>
-                  {saved && <p>{saved.completed ? 'Completed' : 'In progress'} · Best score {Math.round(saved.bestScore)}%</p>}
-                  {locked && prerequisite && <p>Pass the {lessons[prerequisite].label} assessment to unlock this lesson.</p>}
-                  <button className={id === 'hiragana-vowels' ? 'primary' : undefined} disabled={locked} onClick={() => openLesson(id)}>
-                    {action}
-                  </button>
-                </li>
-              )
-            })}
-          </ul>
-        </>
-      )}
+  return (
+    <main className={`welcome study ${page}`}>
+      {page !== 'result' && <StudyTime active minutes={settings.minutes} />}
+      <p className="eyebrow">{page === 'assessment' ? `Question ${questionIndex + 1} of ${assessmentItems.length}` : `Hiragana · Lesson ${lessonIds.indexOf(lessonId) + 1} of 10`}</p>
+      {page === 'assessment' && <progress className="level-progress" aria-label="Assessment progress" value={questionIndex + 1} max={assessmentItems.length} />}
+      <h1 ref={heading} tabIndex={-1}>{title}</h1>
 
       {page === 'lesson' && (
         <>
@@ -178,16 +240,20 @@ function App() {
           {lessonId === 'hiragana-final-kana' && showRomaji && (
             <p className="notice"><span lang="ja">を</span> is labeled <strong>wo</strong> in the kana chart. As a particle, it marks the object of a verb and usually sounds like <strong>o</strong>. The recording uses this common pronunciation. <span lang="ja">ん</span> is a nasal sound, as in <span lang="ja">ほん</span> (<strong>hon</strong>).</p>
           )}
-          <button className="romaji" onClick={() => setShowRomaji(value => !value)} aria-controls="kana-cards">
+          <button className="romaji" onClick={() => {
+            setAutomatic(false)
+            setShowRomaji(value => !value)
+          }} aria-controls="kana-cards">
             {showRomaji ? 'Hide Romaji' : 'Show Romaji'}
           </button>
           <ul id="kana-cards" className="kana-grid" aria-label={lessonTitle}>
             {cards.map(vowel => (
-              <li className="kana-card" key={vowel.kana}>
+              <li className="kana-card" key={vowel.kana}
+                data-recalls={automatic ? Math.min(4, evidence.get(vowel.kana)?.recalls ?? 0) : 0}>
                 <strong className="kana" lang="ja">{vowel.kana}</strong>
-                {showRomaji && <strong>{vowel.reading}</strong>}
-                <span lang="ja">{vowel.word}</span>
-                {showRomaji && <span>{vowel.wordReading}</span>}
+                {showRomaji && <strong className="reading-hint">{vowel.reading}</strong>}
+                <span className="example" lang="ja">{vowel.word}</span>
+                {showRomaji && <span className="reading-hint">{vowel.wordReading}</span>}
                 <span>{vowel.meaning}</span>
                 <div className="audio-actions">
                   <button onClick={() => pronunciation.play(vowel.kana, `${import.meta.env.BASE_URL}audio/ja/${'recording' in vowel ? vowel.recording : vowel.reading}.ogg`)} aria-label={`Hear kana ${vowel.kana}`}>
@@ -253,6 +319,7 @@ function App() {
       {page === 'result' && result && (
         <>
           <p className="score">{result.correct} / {result.total} correct · {Math.round(result.percentage)}%</p>
+          {saveStatus === 'saved' && earned > 0 && <p className="earned" role="status">✦ +{earned} XP</p>}
           {lessonId === 'hiragana-final-kana' && result.passed && basicKanaComplete && (
             <p className="notice">You’ve completed all 46 basic Hiragana.</p>
           )}

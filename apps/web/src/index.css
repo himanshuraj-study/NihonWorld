@@ -1,3 +1,27 @@
+.guest-settings {
+  display: grid;
+  gap: var(--space-3, 12px);
+  margin-top: var(--space-4);
+}
+
+.guest-settings input, .guest-settings select {
+  max-width: 100%;
+  font: inherit;
+  accent-color: var(--pink);
+}
+
+.guest-settings input:not([type="checkbox"]), .guest-settings select {
+  display: block;
+  width: 100%;
+  padding: var(--space-2);
+  border-radius: var(--radius-control);
+}
+
+summary {
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
 .level-progress {
   display: block;
   width: 100%;
@@ -122,6 +146,14 @@ button:disabled:not([aria-pressed='true']) {
 :focus-visible {
   outline: 3px solid var(--pink);
   outline-offset: 3px;
+}
+
+.kana-card[data-recalls="3"] .reading-hint {
+  opacity: .78;
+}
+
+.kana-card[data-recalls="4"] .reading-hint {
+  opacity: .65;
 }
 
 .romaji {

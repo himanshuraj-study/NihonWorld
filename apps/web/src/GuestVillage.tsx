@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import type { Look } from './avatar.ts'
 import type { mountVillage } from './villageScene.ts'
-import { canTalkToTeacher, moveInVillage, teacher, type Direction, type VillagePosition } from './villageMap.ts'
+import { canTalkToTeacher, moveInVillage, stepDuration, teacher, type Direction, type VillagePosition } from './villageMap.ts'
 
 const keyDirections: Record<string, Direction | undefined> = {
   ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right',
@@ -11,6 +12,7 @@ const controls = [
 ] as const
 
 type GuestVillageProps = {
+  look: Look
   position: VillagePosition
   onMove: (update: (previous: VillagePosition) => VillagePosition) => void
   questUnlocked: boolean
@@ -18,7 +20,7 @@ type GuestVillageProps = {
   onClose: () => void
 }
 
-export function GuestVillage({ position, onMove, questUnlocked, onTalk, onClose }: GuestVillageProps) {
+export function GuestVillage({ look, position, onMove, questUnlocked, onTalk, onClose }: GuestVillageProps) {
   const parent = useRef<HTMLDivElement>(null)
   const renderer = useRef<ReturnType<typeof mountVillage> | null>(null)
   const currentPosition = useRef(position)
@@ -27,11 +29,11 @@ export function GuestVillage({ position, onMove, questUnlocked, onTalk, onClose 
   const nearby = canTalkToTeacher(position)
 
   useEffect(() => {
-    heading.current?.focus()
+    parent.current?.focus({ preventScroll: true })
     let active = true
     void import('./villageScene.ts').then(({ mountVillage: mount }) => {
       if (!active || !parent.current) return
-      renderer.current = mount(parent.current, currentPosition.current, () => {
+      renderer.current = mount(parent.current, currentPosition.current, look, () => {
         if (active) setMapState('ready')
       })
     }).catch(() => {
@@ -42,14 +44,18 @@ export function GuestVillage({ position, onMove, questUnlocked, onTalk, onClose 
       renderer.current?.destroy()
       renderer.current = null
     }
-  }, [])
+  }, [look])
 
   useEffect(() => {
     currentPosition.current = position
     renderer.current?.move(position)
   }, [position])
 
+  const lastStep = useRef(-Infinity)
   function move(direction: Direction) {
+    if (performance.now() - lastStep.current < stepDuration) return
+    if (moveInVillage(position, direction) === position) return
+    lastStep.current = performance.now()
     onMove(previous => moveInVillage(previous, direction))
   }
 
@@ -69,8 +75,8 @@ export function GuestVillage({ position, onMove, questUnlocked, onTalk, onClose 
   return (
     <main className="welcome">
       <p className="eyebrow">Village</p>
-      <h1 ref={heading} tabIndex={-1}>School and square</h1>
-      <p id="village-help">Focus the map and use the arrow keys or WASD. You can also use the move buttons below. The teacher wears gold outside the school.</p>
+      <h1 ref={heading} tabIndex={-1}>School square</h1>
+      <p id="village-help">Use the arrow keys, WASD or the pad to reach the teacher in gold.</p>
       <div
         className="village-map"
         ref={parent}

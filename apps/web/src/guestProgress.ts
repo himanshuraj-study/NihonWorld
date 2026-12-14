@@ -1,6 +1,6 @@
 import type { AssessmentResult, LessonId } from './vowels.ts'
 import { noticeboardQuest } from './noticeboardQuest.ts'
-import type { PracticeSession } from './practice.ts'
+import { practiceTimeline, type PracticeSession } from './practice.ts'
 import { localDay } from './rewards.ts'
 
 export type GuestProgress = {
@@ -45,13 +45,19 @@ export async function loadPracticeHistory(): Promise<PracticeSession[]> {
   }
 }
 
-export async function savePracticeSession(session: PracticeSession): Promise<void> {
+export async function savePracticeSession(session: PracticeSession): Promise<number> {
   const database = await openProgress()
   try {
-    await new Promise<void>((resolve, reject) => {
+    return await new Promise<number>((resolve, reject) => {
       const transaction = database.transaction(practiceStore, 'readwrite')
-      transaction.objectStore(practiceStore).put({ ...session, activityDay: localDay(session.finishedAt) })
-      transaction.oncomplete = () => resolve()
+      const store = transaction.objectStore(practiceStore)
+      const request = store.getAll()
+      store.put({ ...session, activityDay: localDay(session.finishedAt) })
+      transaction.oncomplete = () => {
+        const before = request.result as PracticeSession[]
+        const after = [...before.filter(item => item.id !== session.id), session]
+        resolve(practiceTimeline(after).rewardedSessions > practiceTimeline(before).rewardedSessions ? 10 : 0)
+      }
       transaction.onabort = () => reject(transaction.error ?? new Error('Practice session save aborted'))
     })
   } finally {
@@ -72,7 +78,7 @@ export async function loadProgress(lessonKey: LessonId): Promise<GuestProgress |
   }
 }
 
-export async function saveProgress(lessonKey: LessonId, result: AssessmentResult): Promise<GuestProgress> {
+export async function saveProgress(lessonKey: LessonId, result: AssessmentResult): Promise<{ saved: GuestProgress; xp: number }> {
   const database = await openProgress()
   try {
     return await new Promise((resolve, reject) => {
@@ -80,9 +86,11 @@ export async function saveProgress(lessonKey: LessonId, result: AssessmentResult
       const store = transaction.objectStore(storeName)
       const request = store.get(lessonKey)
       let progress: GuestProgress
+      let xp = 0
 
       request.onsuccess = () => {
         const previous = request.result as GuestProgress | undefined
+        if (result.passed && !previous?.completed) xp = 20
         progress = {
           version: 1,
           bestScore: Math.max(previous?.bestScore ?? 0, result.percentage),
@@ -91,7 +99,7 @@ export async function saveProgress(lessonKey: LessonId, result: AssessmentResult
         }
         store.put(progress, lessonKey)
       }
-      transaction.oncomplete = () => resolve(progress)
+      transaction.oncomplete = () => resolve({ saved: progress, xp })
       transaction.onabort = () => reject(transaction.error ?? new Error('Progress update aborted'))
     })
   } finally {

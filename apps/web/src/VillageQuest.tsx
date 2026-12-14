@@ -55,6 +55,7 @@ export function VillageQuest({ onClose }: { onClose: () => void }) {
 
   return (
     <main className="welcome">
+      {phase === 'puzzle' && <StudyTime active />}
       <p className="eyebrow">Village / Language quest</p>
       <h1 ref={title} tabIndex={-1}>{phase === 'result' ? 'Noticeboard restored' : noticeboardQuest.title}</h1>
 
@@ -104,7 +105,7 @@ export function VillageQuest({ onClose }: { onClose: () => void }) {
           <p className="notice" role="status">
             {saveState === 'saving' && 'Saving your quest reward…'}
             {saveState === 'failed' && 'Your reward could not be saved in this browser.'}
-            {reward && (reward.firstCompletion ? `Quest complete · ${reward.xp} XP earned` : 'Quest replay complete · reward already earned')}
+            {reward && (reward.firstCompletion ? <span className="earned">✦ Quest complete · +{reward.xp} XP</span> : 'Quest replay complete · reward already earned')}
           </p>
           <div className="actions">
             {saveState === 'failed' && <button className="primary" onClick={() => void saveReward()}>Retry save</button>}
@@ -115,3 +116,4 @@ export function VillageQuest({ onClose }: { onClose: () => void }) {
     </main>
   )
 }
+import { StudyTime } from './StudyTime.tsx'
