@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import type { Look } from './avatar.ts'
 import type { mountVillage } from './villageScene.ts'
 import { canTalkToTeacher, moveInVillage, stepDuration, teacher, type Direction, type VillagePosition } from './villageMap.ts'
@@ -99,11 +99,51 @@ export function GuestVillage({ look, position, onMove, questUnlocked, ambienceEn
   }, [position])
 
   const lastStep = useRef(-Infinity)
+  const heldPointer = useRef<number | null>(null)
+  const repeatTimer = useRef<number | undefined>(undefined)
+  const [heldDirection, setHeldDirection] = useState<Direction | null>(null)
+
   function move(direction: Direction) {
     if (performance.now() - lastStep.current < stepDuration) return
-    if (moveInVillage(position, direction) === position) return
+    const next = moveInVillage(currentPosition.current, direction)
+    if (next === currentPosition.current) return
     lastStep.current = performance.now()
+    currentPosition.current = next
     onMove(previous => moveInVillage(previous, direction))
+  }
+
+  useEffect(() => {
+    function release() {
+      window.clearInterval(repeatTimer.current)
+      heldPointer.current = null
+      setHeldDirection(null)
+    }
+    function onVisibilityChange() {
+      if (document.hidden) release()
+    }
+    window.addEventListener('blur', release)
+    document.addEventListener('visibilitychange', onVisibilityChange)
+    return () => {
+      window.clearInterval(repeatTimer.current)
+      window.removeEventListener('blur', release)
+      document.removeEventListener('visibilitychange', onVisibilityChange)
+    }
+  }, [])
+
+  function startWalking(event: PointerEvent<HTMLButtonElement>, direction: Direction) {
+    if (event.button !== 0 || heldPointer.current !== null) return
+    event.currentTarget.setPointerCapture(event.pointerId)
+    heldPointer.current = event.pointerId
+    setHeldDirection(direction)
+    move(direction)
+    repeatTimer.current = window.setInterval(() => move(direction), stepDuration + 20)
+  }
+
+  function stopWalking(event: PointerEvent<HTMLButtonElement>) {
+    if (heldPointer.current !== event.pointerId) return
+    window.clearInterval(repeatTimer.current)
+    heldPointer.current = null
+    setHeldDirection(null)
   }
 
   function playKey(event: KeyboardEvent<HTMLDivElement>) {
@@ -120,10 +160,10 @@ export function GuestVillage({ look, position, onMove, questUnlocked, ambienceEn
   }
 
   return (
-    <main className="welcome">
+    <main className="welcome village-screen">
       <p className="eyebrow">Village</p>
       <h1 ref={heading} tabIndex={-1}>School square</h1>
-      <p id="village-help">Use the arrow keys, WASD or the pad to reach the teacher in gold.</p>
+      <p id="village-help">Use the arrow keys, WASD, or tap and hold a direction on the pad.</p>
       <button className="ambience-toggle" disabled={!ambienceEnabled} aria-pressed={playingAmbience} onClick={() => void toggleAmbience()}>
         {playingAmbience ? '♫ Village ambience on · turn off' : ambienceEnabled ? '♫ Play village ambience' : 'Village ambience is off in settings'}
       </button>
@@ -140,8 +180,14 @@ export function GuestVillage({ look, position, onMove, questUnlocked, ambienceEn
       {mapState === 'error' && <p role="status">The map could not load. You can still navigate using the move buttons and tile positions below.</p>}
       <div className="village-controls" role="group" aria-label="Move through village">
         {controls.map(([direction, arrow]) => (
-          <button key={direction} className={`move-${direction}`} aria-label={`Move ${direction}`} onClick={() => move(direction)}>{arrow}</button>
+          <button key={direction} className={`move-${direction}`} aria-label={`Move ${direction}`}
+            data-held={heldDirection === direction}
+            onPointerDown={event => startWalking(event, direction)} onPointerUp={stopWalking}
+            onPointerCancel={stopWalking} onLostPointerCapture={stopWalking}
+            onContextMenu={event => event.preventDefault()}
+            onClick={event => { if (event.detail === 0) move(direction) }}>{arrow}</button>
         ))}
+        <button className="village-talk" disabled={!nearby || !questUnlocked} onClick={onTalk}>Talk to teacher</button>
       </div>
       <p id="village-position" className="village-position">
         Your tile · Column {position.x + 1}, row {position.y + 1}. Teacher · Column {teacher.x + 1}, row {teacher.y + 1}.
@@ -152,7 +198,6 @@ export function GuestVillage({ look, position, onMove, questUnlocked, ambienceEn
         {nearby && !questUnlocked && '“Finish the vowels assessment and I’ll have a task for you.”'}
       </p>
       <div className="actions">
-        <button className="primary" disabled={!nearby || !questUnlocked} onClick={onTalk}>Talk to teacher</button>
         <button onClick={onClose}>Back to lessons</button>
       </div>
     </main>

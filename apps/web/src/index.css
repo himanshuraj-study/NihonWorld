@@ -362,17 +362,34 @@ button:disabled:not([aria-pressed='true']) {
 
 .village-controls {
   display: grid;
-  grid-template-columns: repeat(3, var(--target-size));
-  grid-template-areas: '. up .' 'left down right';
-  gap: var(--space-1);
-  width: max-content;
-  margin: var(--space-4) auto;
+  grid-template-columns: repeat(3, clamp(44px, 14vw, 56px)) minmax(0, 1fr);
+  grid-template-areas: '. up . talk' 'left down right talk';
+  gap: var(--space-2);
+  margin: var(--space-4) 0;
 }
 
 .village-controls button {
-  padding: 0;
+  min-height: clamp(44px, 14vw, 56px);
+  padding: 4px;
+}
+
+.village-controls button[class^="move-"] {
+  touch-action: none;
+  user-select: none;
+  font-size: 1.3rem;
+}
+.village-controls button[data-held="true"] {
+  background: var(--pink);
+  color: var(--plum);
+}
+.village-talk {
+  grid-area: talk;
+  align-self: end;
+  justify-self: end;
+  padding-inline: 12px;
   touch-action: manipulation;
 }
+.village-talk:enabled { border-color: var(--pink); color: var(--pink); }
 
 .move-up { grid-area: up; }
 .move-left { grid-area: left; }
