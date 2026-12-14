@@ -8,6 +8,8 @@ import { GuestRewards } from './GuestRewards.tsx'
 import { Avatar } from './AvatarPreview.tsx'
 import { GuestSettings } from './GuestSettings.tsx'
 import { DemoAccount } from './DemoAccount.tsx'
+import { EmailAccount } from './EmailAccount.tsx'
+import { auth } from './auth.ts'
 import { readDemoSession } from './demoAccounts.ts'
 import { StudyTime } from './StudyTime.tsx'
 import { loadSettings } from './settings.ts'
@@ -21,7 +23,10 @@ type Page = 'welcome' | 'lesson' | 'assessment' | 'result' | 'practice' | 'villa
 type SaveStatus = 'idle' | 'saving' | 'saved' | 'error'
 
 function App() {
-  const [page, setPage] = useState<Page>('welcome')
+  const [page, setPage] = useState<Page>(() =>
+    auth && (new URLSearchParams(window.location.search).has('code') || window.location.hash.includes('error_description='))
+      ? 'account' : 'welcome',
+  )
   const [demoHandle, setDemoHandle] = useState(readDemoSession)
   const [villagePosition, setVillagePosition] = useState(villageStart)
   const pronunciation = usePronunciation(page === 'lesson')
@@ -140,6 +145,7 @@ function App() {
   }[page]
 
   if (page === 'account') {
+    if (auth) return <EmailAccount auth={auth} onGuest={() => setPage('welcome')} />
     return <DemoAccount handle={demoHandle} onSessionChange={setDemoHandle} onGuest={() => setPage('welcome')} />
   }
   if (page === 'practice') {
@@ -187,7 +193,7 @@ function App() {
           <GuestSettings settings={settings} onSave={setSettings} />
           <p>Guest progress is saved in this browser.</p>
           <div className="actions">
-            <button onClick={() => setPage('account')}>{demoHandle ? 'Open demo profile' : 'Try demo accounts'}</button>
+            <button onClick={() => setPage('account')}>{auth ? 'Account' : demoHandle ? 'Open demo profile' : 'Try demo accounts'}</button>
           </div>
         </dialog>
         <section className="panorama">
