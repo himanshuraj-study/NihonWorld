@@ -1,6 +1,6 @@
 import { paintPerson, type Look } from './avatar.ts'
 import Phaser from 'phaser'
-import { teacher, villageSize, type VillagePosition, type Direction } from './villageMap.ts'
+import { stepDuration, teacher, villageSize, type VillagePosition, type Direction } from './villageMap.ts'
 
 const tile = villageSize.tile * 2
 const width = villageSize.columns * tile
@@ -17,6 +17,7 @@ export function mountVillage(parent: HTMLElement, initial: VillagePosition, look
   let position = initial
   let avatar: Phaser.GameObjects.Graphics | undefined
   let facing: Direction = 'down'
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   const xAt = (column: number) => column * tile + (facing === 'left' ? 38 : 10)
   const game = new Phaser.Game({
     type: Phaser.CANVAS, width, height, parent, pixelArt: true, banner: false,
@@ -34,6 +35,19 @@ export function mountVillage(parent: HTMLElement, initial: VillagePosition, look
         }).setOrigin(.5, 1)
         avatar = this.add.graphics().setPosition(xAt(position.x), position.y * tile)
         drawPerson(avatar, facing, 0, look)
+        if (!reduced) {
+          const player = avatar
+          this.time.addEvent({
+            delay: 3400, loop: true,
+            callback: () => {
+              if (this.tweens.isTweening(player)) return
+              drawPerson(player, facing, 0, look, false, true)
+              this.time.delayedCall(145, () => {
+                if (!this.tweens.isTweening(player)) drawPerson(player, facing, 0, look)
+              })
+            },
+          })
+        }
         game.canvas.setAttribute('aria-hidden', 'true')
         onReady()
       },
@@ -49,11 +63,25 @@ export function mountVillage(parent: HTMLElement, initial: VillagePosition, look
       const scene = sprite.scene
       scene.tweens.killTweensOf(sprite)
       facing = dx ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'up' : 'down')
+      if (reduced) {
+        sprite.setPosition(xAt(next.x), next.y * tile)
+        drawPerson(sprite, facing, 0, look)
+        return
+      }
       sprite.setPosition(xAt(next.x - dx), (next.y - dy) * tile)
+      const trail = scene.add.graphics().setPosition((next.x - dx) * tile + 24, (next.y - dy) * tile + 39)
+      sprite.setDepth(1)
+      trail.fillStyle(0x54273e, .42)
+      for (const foot of [-1, 1]) {
+        const distance = (foot + 1) * 12
+        trail.fillEllipse(dx * distance + dy * foot * 4, dy * distance + dx * foot * 4, dx ? 8 : 5, dx ? 5 : 8)
+      }
+      scene.tweens.add({ targets: trail, alpha: 0, duration: 850, onComplete: () => trail.destroy() })
       scene.tweens.add({
-        targets: sprite, x: xAt(next.x), y: next.y * tile, duration: 200,
+        targets: sprite, x: xAt(next.x), y: next.y * tile, duration: stepDuration,
         onUpdate: (tween: Phaser.Tweens.Tween) => {
-          drawPerson(sprite, facing, [1, 0, -1, 0][Math.floor(tween.progress * 4) % 4], look)
+          const frame = Math.min(7, Math.floor(tween.progress * 8))
+          drawPerson(sprite, facing, [0, 1, 1, 0, 0, -1, -1, 0][frame], look)
         },
         onComplete: () => drawPerson(sprite, facing, 0, look),
       })

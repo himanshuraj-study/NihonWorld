@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import type { Look } from './avatar.ts'
 import type { mountVillage } from './villageScene.ts'
-import { canTalkToTeacher, moveInVillage, teacher, type Direction, type VillagePosition } from './villageMap.ts'
+import { canTalkToTeacher, moveInVillage, stepDuration, teacher, type Direction, type VillagePosition } from './villageMap.ts'
 
 const keyDirections: Record<string, Direction | undefined> = {
   ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right',
@@ -53,7 +53,8 @@ export function GuestVillage({ look, position, onMove, questUnlocked, onTalk, on
 
   const lastStep = useRef(-Infinity)
   function move(direction: Direction) {
-    if (performance.now() - lastStep.current < 200) return
+    if (performance.now() - lastStep.current < stepDuration) return
+    if (moveInVillage(position, direction) === position) return
     lastStep.current = performance.now()
     onMove(previous => moveInVillage(previous, direction))
   }
