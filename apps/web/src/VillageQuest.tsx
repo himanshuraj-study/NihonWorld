@@ -105,7 +105,7 @@ export function VillageQuest({ onClose }: { onClose: () => void }) {
           <p className="notice" role="status">
             {saveState === 'saving' && 'Saving your quest reward…'}
             {saveState === 'failed' && 'Your reward could not be saved in this browser.'}
-            {reward && (reward.firstCompletion ? `Quest complete · ${reward.xp} XP earned` : 'Quest replay complete · reward already earned')}
+            {reward && (reward.firstCompletion ? <span className="earned">✦ Quest complete · +{reward.xp} XP</span> : 'Quest replay complete · reward already earned')}
           </p>
           <div className="actions">
             {saveState === 'failed' && <button className="primary" onClick={() => void saveReward()}>Retry save</button>}

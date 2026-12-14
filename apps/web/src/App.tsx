@@ -25,6 +25,7 @@ function App() {
   const [storageWarning, setStorageWarning] = useState(false)
   const [settings, setSettings] = useState(loadSettings)
   const [showRomaji, setShowRomaji] = useState(settings.romaji)
+  const [earned, setEarned] = useState(0)
   const [automatic, setAutomatic] = useState(true)
   const [evidence, setEvidence] = useState<ReturnType<typeof mastery>>(new Map())
   useEffect(() => {
@@ -92,7 +93,8 @@ function App() {
   async function persistResult(completed: AssessmentResult) {
     setSaveStatus('saving')
     try {
-      const saved = await saveProgress(lessonId, completed)
+      const { saved, xp } = await saveProgress(lessonId, completed)
+      setEarned(xp)
       setProgress(previous => ({ ...previous, [lessonId]: saved }))
       setStorageWarning(false)
       setSaveStatus('saved')
@@ -218,9 +220,10 @@ function App() {
   }
 
   return (
-    <main className="welcome">
+    <main className={`welcome study ${page}`}>
       {page !== 'result' && <StudyTime active minutes={settings.minutes} />}
-      <p className="eyebrow">{page === 'assessment' ? `Question ${questionIndex + 1} of ${assessmentItems.length}` : 'Learn / Hiragana'}</p>
+      <p className="eyebrow">{page === 'assessment' ? `Question ${questionIndex + 1} of ${assessmentItems.length}` : `Hiragana · Lesson ${lessonIds.indexOf(lessonId) + 1} of 10`}</p>
+      {page === 'assessment' && <progress className="level-progress" aria-label="Assessment progress" value={questionIndex + 1} max={assessmentItems.length} />}
       <h1 ref={heading} tabIndex={-1}>{title}</h1>
 
       {page === 'lesson' && (
@@ -247,7 +250,7 @@ function App() {
                 data-recalls={automatic ? Math.min(4, evidence.get(vowel.kana)?.recalls ?? 0) : 0}>
                 <strong className="kana" lang="ja">{vowel.kana}</strong>
                 {showRomaji && <strong className="reading-hint">{vowel.reading}</strong>}
-                <span lang="ja">{vowel.word}</span>
+                <span className="example" lang="ja">{vowel.word}</span>
                 {showRomaji && <span className="reading-hint">{vowel.wordReading}</span>}
                 <span>{vowel.meaning}</span>
                 <div className="audio-actions">
@@ -314,6 +317,7 @@ function App() {
       {page === 'result' && result && (
         <>
           <p className="score">{result.correct} / {result.total} correct · {Math.round(result.percentage)}%</p>
+          {saveStatus === 'saved' && earned > 0 && <p className="earned" role="status">✦ +{earned} XP</p>}
           {lessonId === 'hiragana-final-kana' && result.passed && basicKanaComplete && (
             <p className="notice">You’ve completed all 46 basic Hiragana.</p>
           )}

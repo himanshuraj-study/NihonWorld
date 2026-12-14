@@ -11,6 +11,13 @@ import type { LessonId } from './vowels.ts'
 
 type Mode = NonNullable<PracticeSession['mode']>
 const labels = { mixed: 'Mixed practice', typing: 'Typing', listening: 'Listening', matching: 'Matching', cards: 'Flashcards' }
+const modes = [
+  ['mixed', 'あ', 'Choose the reading'],
+  ['cards', '▤', 'Reveal and rate'],
+  ['typing', 'Aa', 'Type from memory'],
+  ['listening', '♫', 'Identify the sound'],
+  ['matching', '↔', 'Pair kana and readings'],
+] as const
 
 export function MixedPractice({ completed, onClose }: { completed: readonly LessonId[]; onClose: () => void }) {
   const [questions, setQuestions] = useState<PracticeQuestion[]>([])
@@ -27,6 +34,7 @@ export function MixedPractice({ completed, onClose }: { completed: readonly Less
   const evidence = mastery(history)
   const mastered = [...evidence].filter(([, item]) => item.mastered).map(([kana]) => kana)
   const [loaded, setLoaded] = useState(false)
+  const [earned, setEarned] = useState(0)
   const [now, setNow] = useState(Date.now)
   const { due, next: nextDue } = scheduledReviews(history, now)
   const suggestion = recommend(completed, evidence, due, review.map(item => item.kana))
@@ -82,7 +90,7 @@ export function MixedPractice({ completed, onClose }: { completed: readonly Less
   async function persist(session: PracticeSession) {
     setSaveState('saving')
     try {
-      await savePracticeSession(session)
+      setEarned(await savePracticeSession(session))
       setNow(Date.now())
       setHistory(current => [...current.filter(item => item.id !== session.id), session])
       setSaveState('saved')
@@ -121,10 +129,12 @@ export function MixedPractice({ completed, onClose }: { completed: readonly Less
     phase === 'ready' ? 'Hiragana practice' : labels[mode]
 
   return (
-    <main className="welcome">
+    <main className={`welcome study practice ${phase}`}>
       {phase !== 'ready' && phase !== 'results' && <StudyTime active />}
       <p className="eyebrow">Practice / Hiragana</p>
       <h1 tabIndex={-1} ref={heading}>{title}</h1>
+      {(phase === 'first' || retry) && <progress className="level-progress" aria-label="Round progress" value={index + 1} max={round.length} />}
+      {phase === 'results' && saveState === 'saved' && earned > 0 && <p className="earned" role="status">✦ +{earned} XP</p>}
       {loaded && !historyFailed && (phase === 'ready' || (phase === 'results' && saveState === 'saved')) && (
         <div role="status">
           {due.length > 0 && <p>Due now ({due.length}) · <span lang="ja">{due.slice(0, 10).join('、')}</span></p>}
@@ -136,7 +146,7 @@ export function MixedPractice({ completed, onClose }: { completed: readonly Less
         <>
           <p>Review up to 10 kana from lessons you’ve passed.</p>
           {loaded && !historyFailed && suggestion.focus.length > 0 && (
-            <section className="notice">
+            <section className="notice recommended">
               <p>{suggestion.reason} · <span lang="ja">{suggestion.focus.slice(0, 5).join('、')}</span></p>
               <button className="primary" onClick={() => start(suggestion.mode, suggestion.focus)}>
                 Recommended · {labels[suggestion.mode]}
@@ -151,12 +161,14 @@ export function MixedPractice({ completed, onClose }: { completed: readonly Less
               <p>For を, use the sentence to identify the particle that sounds like お.</p>
             </details>
           )}
-          <div className="actions">
-            <button className="primary" disabled={!loaded} onClick={() => start('mixed')}>Start mixed practice</button>
-            <button disabled={!loaded} onClick={() => start('cards')}>Start flashcards</button>
-            <button disabled={!loaded} onClick={() => start('typing')}>Typing</button>
-            <button disabled={!loaded} onClick={() => start('listening')}>Listening</button>
-            <button disabled={!loaded} onClick={() => start('matching')}>Matching</button>
+          <div className="modes">
+            {modes.map(([id, icon, description]) => (
+              <button key={id} disabled={!loaded} onClick={() => start(id)}>
+                <span aria-hidden="true">{icon}</span>
+                <strong>{labels[id]}</strong>
+                <small>{description}</small>
+              </button>
+            ))}
           </div>
           {review.length > 0 && (
             <p className="notice">Review focus · <span lang="ja">{review.slice(0, 10).map(item => item.kana).join('、')}</span></p>

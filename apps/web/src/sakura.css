@@ -1,3 +1,114 @@
+.welcome.study {
+  width: min(100%, 960px);
+  padding: clamp(20px, 4vw, 44px);
+}
+.study.lesson, .study.ready, .study.result, .study.results {
+  background: linear-gradient(0deg, var(--plum) 0%, transparent 80%),
+    linear-gradient(90deg, #211a2efa 15%, #211a2edb 48%, #211a2e33),
+    url('/dusk.png') center 54% / cover;
+  background-repeat: no-repeat;
+  background-position: top, top, top right;
+  background-size: 100% 245px, 100% 245px, auto 245px;
+  background-color: var(--plum);
+}
+.study .eyebrow {
+  text-transform: uppercase;
+  letter-spacing: .14em;
+  font-size: .8rem;
+}
+.study h1 { margin: 10px 0 16px; text-shadow: 0 2px 10px #130e22; }
+.study .kana-grid { grid-template-columns: repeat(auto-fit, minmax(min(140px, 100%), 1fr)); gap: 12px; }
+.study .kana-card {
+  align-content: start;
+  background: linear-gradient(160deg, #fff9f0, #ffe6ed);
+  border-radius: 14px;
+  box-shadow: 0 4px 0 #c4829b;
+  padding: 16px 10px 10px;
+  text-align: center;
+}
+.kana-card .kana { font-size: 3.6rem; font-weight: 500; }
+.kana-card .example {
+  width: 90%;
+  border-top: 1px solid #c98ba66b;
+  margin-top: 12px;
+  padding-top: 10px;
+  font-size: 1.15rem;
+}
+.kana-card .audio-actions { margin-top: 16px; }
+.kana-card .audio-actions button { border-color: #dbaebd; background: #fff9f6; font-weight: 600; }
+.kana-card .audio-actions button:is(:hover,[aria-pressed=true]) { background: var(--pink); }
+.study .prompt {
+  background: radial-gradient(circle, #fffaf2, #ffe4ee);
+  padding: 30px;
+  box-shadow: 0 5px 0 #bd829e;
+}
+.study [aria-label="Answer options"] button {
+  flex: 1 0 70px;
+  font-size: 1.25rem;
+  min-height: 58px;
+}
+.study .notice { border: 1px solid var(--line); border-radius: 14px; background: var(--panel); padding: 16px; }
+.study .recommended {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  background: #462b46;
+}
+.modes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(142px, 100%), 1fr));
+  gap: 10px;
+  margin-top: 20px;
+}
+.modes button {
+  display: grid;
+  align-content: start;
+  text-align: left;
+  padding: 16px 12px;
+  border-color: var(--line);
+}
+.modes button span {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  margin-bottom: 16px;
+  background: #49324d;
+  border-radius: 12px;
+  font: 600 21px Georgia, serif;
+  color: var(--pink);
+}
+.modes button small { color: var(--dim); }
+.modes button:enabled:hover { border-color: var(--pink); transform: translateY(-3px); }
+.earned {
+  display: inline-block;
+  padding: 8px 18px;
+  margin-top: 12px;
+  border-radius: 24px;
+  font-size: 1.15rem;
+  font-weight: 700;
+  background: #ffdf9f;
+  color: #452437;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .earned { animation: reward-in .55s ease-out both; }
+  .kana-card, .modes button { animation: study-in .35s ease-out backwards; }
+  :is(.kana-card, .modes button):nth-child(2) { animation-delay: 50ms; }
+  :is(.kana-card, .modes button):nth-child(3) { animation-delay: 100ms; }
+  :is(.kana-card, .modes button):nth-child(4) { animation-delay: 150ms; }
+  :is(.kana-card, .modes button):nth-child(5) { animation-delay: 200ms; }
+}
+@keyframes reward-in {
+  from { opacity: 0; transform: translateY(14px) scale(.8); }
+  65% { transform: translateY(-4px) scale(1.06); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes study-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
 :root {
   --canvas: #15111f;
   --plum: #211a2e;
