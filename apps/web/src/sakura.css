@@ -4,7 +4,8 @@
 .wardrobe [role=group] { display: flex; flex-wrap: wrap; gap: 4px; margin-block: 6px; }
 .wardrobe button { padding: 6px 9px; font-size: 14px; }
 .wardrobe [aria-pressed=true] { border-color: var(--pink); box-shadow: inset 0 0 0 1px var(--pink); }
-.wardrobe button span { display: block; width: 22px; height: 22px; border-radius: 50%; }
+.wardrobe button span { display: block; margin: 0 auto 4px; width: 22px; height: 22px; border-radius: 50%; }
+.outfit-goal { display: block; margin-top: 4px; }
 
 .welcome.study {
   width: min(100%, 960px);

@@ -1,5 +1,16 @@
 import { practiceTimeline, type PracticeSession } from './practice.ts'
 import { lessonIds } from './vowels.ts'
+import { defaultLook, type Look } from './avatar.ts'
+
+export const outfitRewards = [
+  { color: 'Amber', badge: 'First lesson', required: 1 },
+  { color: 'Plum', badge: 'Basic Hiragana complete', required: lessonIds.length },
+] as const
+
+export function earnedLook(look: Look, completed: number): Look {
+  const reward = outfitRewards.find(item => item.color === look.color)
+  return reward && completed < reward.required ? { ...look, color: defaultLook.color } : look
+}
 
 export function localDay(timestamp = Date.now()) {
   const date = new Date(timestamp)
@@ -44,9 +55,7 @@ export function guestRewards(completed: number, days: number[], history: Practic
     level++
   }
   const activity = streakFor([...days, ...history.map(session => session.activityDay ?? localDay(session.finishedAt))])
-  const badges = []
-  if (completed) badges.push('First lesson')
-  if (completed === lessonIds.length) badges.push('Basic Hiragana complete')
+  const badges: string[] = outfitRewards.filter(item => completed >= item.required).map(item => item.badge)
   if (history.length) badges.push('First practice')
   if (activity.best >= 3) badges.push('Three-day streak')
   if (activity.best >= 7) badges.push('Seven-day streak')

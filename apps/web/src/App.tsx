@@ -6,6 +6,7 @@ import { usePronunciation } from './usePronunciation.ts'
 import { StrokeOrder, type StrokeKana } from './StrokeOrder.tsx'
 import { MixedPractice } from './MixedPractice.tsx'
 import { GuestRewards } from './GuestRewards.tsx'
+import { earnedLook } from './rewards.ts'
 import { Avatar } from './AvatarPreview.tsx'
 import { GuestSettings } from './GuestSettings.tsx'
 import { DemoAccount } from './DemoAccount.tsx'
@@ -75,6 +76,7 @@ function LearningApp({ owner, onStudy }: { owner: string | null; onStudy: (owner
   const followingLesson = nextLesson(lessonId)
   const basicKanaComplete = lessonIds.every(id => progress[id]?.completed)
   const completedLessons = lessonIds.filter(id => progress[id]?.completed)
+  const guestLook = earnedLook(settings.look, completedLessons.length)
 
   useEffect(() => {
     let active = true
@@ -197,7 +199,7 @@ function LearningApp({ owner, onStudy }: { owner: string | null; onStudy: (owner
   if (page === 'village') {
     return (
       <GuestVillage
-        look={settings.look}
+        look={guestLook}
         position={villagePosition}
         onMove={setVillagePosition}
         questUnlocked={progress['hiragana-vowels']?.completed === true}
@@ -232,12 +234,12 @@ function LearningApp({ owner, onStudy }: { owner: string | null; onStudy: (owner
             if (owner) setPage('account')
             else document.querySelector('dialog')?.showModal()
           }}>
-            <Avatar look={settings.look} />{owner ? 'Account' : settings.name || 'Guest'} ⌄
+            <Avatar look={owner ? settings.look : guestLook} />{owner ? 'Account' : settings.name || 'Guest'} ⌄
           </button>
         </header>
         <dialog aria-label="Guest settings">
           <button className="close" aria-label="Close settings" onClick={() => document.querySelector('dialog')?.close()}>×</button>
-          <GuestSettings settings={settings} onSave={setSettings} />
+          <GuestSettings settings={settings} completed={count} onSave={setSettings} />
           <p>Guest progress is saved in this browser.</p>
           <div className="actions">
             <button onClick={() => setPage('account')}>{auth ? 'Account' : demoHandle ? 'Open demo profile' : 'Try demo accounts'}</button>

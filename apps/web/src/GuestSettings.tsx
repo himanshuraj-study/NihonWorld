@@ -1,11 +1,15 @@
 import { useState } from 'react'
 import { Avatar } from './AvatarPreview.tsx'
 import { hair, outfits } from './avatar.ts'
+import { earnedLook, outfitRewards } from './rewards.ts'
 
 import { goals, saveSettings, type Settings } from './settings.ts'
 
-export function GuestSettings({ settings, onSave }: { settings: Settings; onSave: (value: Settings) => void }) {
+export function GuestSettings({ settings, completed, onSave }: {
+  settings: Settings; completed: number; onSave: (value: Settings) => void
+}) {
   const [draft, setDraft] = useState(settings)
+  const preview = earnedLook(draft.look, completed)
   const [message, setMessage] = useState('')
   function change(values: Partial<Settings>) {
     setMessage('')
@@ -27,7 +31,7 @@ export function GuestSettings({ settings, onSave }: { settings: Settings; onSave
         }
       }}>
         <div className="wardrobe">
-          <Avatar look={draft.look} />
+          <Avatar look={preview} />
           <div>
             <div role="group" aria-label="Hairstyle">
               {(Object.keys(hair) as Array<keyof typeof hair>).map(style =>
@@ -35,12 +39,20 @@ export function GuestSettings({ settings, onSave }: { settings: Settings; onSave
                   onClick={() => change({ look: { ...draft.look, style } })}>{style}</button>)}
             </div>
             <div role="group" aria-label="Outfit color">
-              {(Object.keys(outfits) as Array<keyof typeof outfits>).map(color =>
-                <button key={color} type="button" title={color} aria-label={color} aria-pressed={draft.look.color === color}
+              {(Object.keys(outfits) as Array<keyof typeof outfits>).map(color => {
+                const locked = outfitRewards.find(item => item.color === color && completed < item.required)
+                const label = locked ? `${color} · Earn the ${locked.badge} badge to unlock` : color
+                return <button key={color} type="button" title={label} aria-label={label} disabled={Boolean(locked)} aria-pressed={preview.color === color}
                   onClick={() => change({ look: { ...draft.look, color } })}>
                   <span style={{ backgroundColor: '#' + outfits[color].toString(16) }} />
-                </button>)}
+                  {color}
+                </button>
+              })}
             </div>
+            {outfitRewards.map(item => <small key={item.color} className="outfit-goal">
+              {item.color} · {completed >= item.required ? 'Unlocked' :
+                item.required === 1 ? 'Pass your first lesson' : `${completed}/${item.required} lessons passed`}
+            </small>)}
           </div>
         </div>
         <label>Display name <input value={draft.name} maxLength={30} placeholder="Guest"

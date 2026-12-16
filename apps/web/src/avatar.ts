@@ -1,7 +1,7 @@
 import type { Direction } from './villageMap.ts'
 
 export const hair = { Crop: 0x392645, Bob: 0x763348, Bun: 0x243354 }
-export const outfits = { Sakura: 0xff82a6, Jade: 0x58d5b9, Iris: 0xb69aff, Sky: 0x65baf5 }
+export const outfits = { Sakura: 0xff82a6, Jade: 0x58d5b9, Iris: 0xb69aff, Sky: 0x65baf5, Amber: 0xffb743, Plum: 0xc54d91 }
 export type Look = { style: keyof typeof hair; color: keyof typeof outfits }
 export const defaultLook: Look = { style: 'Crop', color: 'Sakura' }
 

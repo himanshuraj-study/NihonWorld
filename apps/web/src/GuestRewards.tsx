@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { loadNoticeboardReward, loadPracticeHistory, type GuestProgress } from './guestProgress.ts'
-import { guestRewards } from './rewards.ts'
+import { guestRewards, outfitRewards } from './rewards.ts'
 import type { LessonId } from './vowels.ts'
 
 export function GuestRewards({ progress }: { progress: Partial<Record<LessonId, GuestProgress>> }) {
@@ -46,6 +46,8 @@ export function GuestRewards({ progress }: { progress: Partial<Record<LessonId, 
       <p>{stats.activeToday ? 'Daily goal complete' : 'Daily goal · Finish a lesson assessment, practice session or village quest.'}</p>
       <details>
         <summary>Badges ({stats.badges.length}) and rewards</summary>
+        {outfitRewards.filter(item => stats.badges.includes(item.badge)).map(item =>
+          <p key={item.color}>{item.badge} unlocked the {item.color} outfit. Equip it in Guest settings.</p>)}
         {stats.badges.length > 0 && <ul className="badge-list">{stats.badges.map(badge => <li key={badge}><span aria-hidden="true">✿</span> {badge}</li>)}</ul>}
         <p>Earn 20 XP for each new lesson passed, 10 XP for each new practice mode or session with due reviews, and 30 XP for a new quest.</p>
         <p>Every seven active days in a streak earns a freeze. You can hold one. It automatically protects one missed day.</p>
