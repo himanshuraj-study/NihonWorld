@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import type { RequestPreview } from './useSenseiAllowance.ts'
 
 type Recognition = EventTarget & {
   lang: string
@@ -27,7 +28,10 @@ function localRecognition() {
   return Constructor
 }
 
-export function SenseiVoice({ enabled }: { enabled: boolean }) {
+export function SenseiVoice({ enabled, blocked, request }: {
+  enabled: boolean; blocked: boolean; request: RequestPreview
+}) {
+  const [checked, setChecked] = useState('')
   const [index, setIndex] = useState(0)
   const [phase, setPhase] = useState<'idle' | 'starting' | 'listening' | 'stopping'>('idle')
   const [transcript, setTranscript] = useState('')
@@ -60,6 +64,7 @@ export function SenseiVoice({ enabled }: { enabled: boolean }) {
   }, [])
 
   function start() {
+    setChecked('')
     const Constructor = localRecognition()
     if (!enabled || !Constructor || active.current) return
     const recognition = new Constructor()
@@ -151,6 +156,7 @@ export function SenseiVoice({ enabled }: { enabled: boolean }) {
       <h2 id="sensei-speaking">Speaking practice</h2>
       <label>Target phrase <select value={index} disabled={phase !== 'idle'} onChange={event => {
         setIndex(Number(event.target.value))
+        setChecked('')
         setTranscript('')
         setTyped('')
         setStatus('')
@@ -179,8 +185,23 @@ export function SenseiVoice({ enabled }: { enabled: boolean }) {
           <p role="status">{phase === 'listening' ? 'Listening…' : status}</p>
           <div className="guest-settings">
             <label>Or type the phrase to compare <input value={typed}
-              lang="ja" maxLength={100} onChange={event => setTyped(event.target.value)} /></label>
+              lang="ja" maxLength={100} onChange={event => {
+                setChecked('')
+                setTyped(event.target.value)
+              }} /></label>
             {typed && <p>You typed: <span lang="ja">{typed}</span></p>}
+            {phase === 'idle' && (typed.trim() || transcript) && <>
+              <button disabled={blocked} onClick={async () => {
+                const input = typed.trim() || transcript
+                if (await request('voice')) setChecked(input)
+              }}>Check {typed.trim() ? 'typed phrase' : 'transcript'} · 1 request</button>
+              {checked && checked === (typed.trim() || transcript) && <p role="status">
+                {[phrase.target, phrase.example].some(text =>
+                  text.replace(/[。？?！!\s]/gu, '') === checked.replace(/[。？?！!\s]/gu, ''))
+                  ? '一致しました。 The text matches the target.'
+                  : 'もう一度。 Compare the spelling with the target and try again.'}
+              </p>}
+            </>}
           </div>
         </>
       ) : (

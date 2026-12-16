@@ -15,4 +15,10 @@ Open **Account** from the guest menu. If this browser has guest lessons, choose 
 
 Imported scores come from browser storage and are suitable for personal lesson progress only. Do not use them to award competitive rewards.
 
+## Sensei preview
+
+Apply the [allowance migration](../../supabase/migrations/20261217000100_sensei_allowance.sql) after the progress migration. Test with the same account in two browsers. Alternate chat replies, generated quizzes and explicit phrase checks. The fifth should succeed and the sixth should be blocked. Refocus the other window to refresh its counter. Guest samples, the free vowel quiz, retries, microphone capture and local summaries remain free.
+
+The preview uses midnight UTC and counts explicit text comparisons provisionally. Only the account ID and action go to the allowance function. The database stores a daily count per account. Before connecting a paid provider, move request authorization into the provider backend and set global budgets and token limits.
+
 [Supabase password authentication](https://supabase.com/docs/guides/auth/passwords) · [Redirect URLs](https://supabase.com/docs/guides/auth/redirect-urls)

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { SenseiSummary } from './SenseiSummary.tsx'
 import { SenseiVoice } from './SenseiVoice.tsx'
 import { SenseiQuiz } from './SenseiQuiz.tsx'
+import { useSenseiAllowance } from './useSenseiAllowance.ts'
 import type { LessonId } from './vowels.ts'
 
 const topics = {
@@ -55,7 +56,11 @@ export function SenseiTutor({ owner, completed, onClose }: { owner: string | nul
     if (status.startsWith('Reply ready.')) reply.current?.focus()
   }, [history, status])
 
-  function ask(topic: Topic) {
+  const { remaining, failed, busy, check } = useSenseiAllowance(owner)
+  const blocked = Boolean(owner && (busy || failed || remaining === 0 || remaining === undefined))
+
+  async function ask(topic: Topic) {
+    if (!await check('chat')) return
     const updated = [...history, topic].slice(-historyLimit)
     setHistory(updated)
     try {
@@ -82,9 +87,16 @@ export function SenseiTutor({ owner, completed, onClose }: { owner: string | nul
     <main className="welcome sensei-screen">
       <p className="eyebrow">Scripted demo</p>
       <h1 ref={heading} tabIndex={-1}>Ask Sensei</h1>
+      {owner && <aside className="notice">
+        <strong role="status">{failed ? 'Allowance unavailable' : remaining === undefined ? 'Checking allowance…' :
+          `${remaining} of 5 preview requests left · Resets at midnight UTC`}</strong>
+        <p>Each reply, generated quiz or speaking check uses one request. Local practice and study summaries are free.</p>
+        {(failed || remaining === 0) && <p>Use the free quiz below or return to lessons.</p>}
+        {failed && <button disabled={busy} onClick={() => void check('status')}>Check again</button>}
+      </aside>}
       <p>Choose a question to see an explanation in Japanese and English.</p>
       <div className="actions" role="group" aria-label="Questions for Sensei">
-        {topicKeys.map(topic => <button key={topic} onClick={() => ask(topic)}>{topics[topic].question}</button>)}
+        {topicKeys.map(topic => <button key={topic} disabled={blocked} onClick={() => void ask(topic)}>{topics[topic].question}</button>)}
       </div>
       {latest && (
         <>
@@ -109,13 +121,13 @@ export function SenseiTutor({ owner, completed, onClose }: { owner: string | nul
           )}
         </>
       )}
-      <SenseiQuiz completed={owner ? completed : null} />
+      <SenseiQuiz completed={owner ? completed : null} blocked={blocked} request={check} />
       <SenseiSummary owner={owner} />
-      <SenseiVoice enabled={Boolean(owner)} />
+      <SenseiVoice enabled={Boolean(owner)} blocked={blocked} request={check} />
       <p role="status">{status === 'Reply ready.' ? '' : status}</p>
       <div className="actions">
         <button onClick={onClose}>Back to lessons</button>
-        {history.length > 0 && <button onClick={clear}>Clear conversation</button>}
+        {history.length > 0 && <button disabled={busy} onClick={clear}>Clear conversation</button>}
       </div>
     </main>
   )

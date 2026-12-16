@@ -4,7 +4,11 @@ import { missedQuestions } from './practice.ts'
 import { senseiPractice } from './senseiPractice.ts'
 import { lessons, type LessonId } from './vowels.ts'
 
-export function SenseiQuiz({ completed }: { completed: LessonId[] | null }) {
+import type { RequestPreview } from './useSenseiAllowance.ts'
+
+export function SenseiQuiz({ completed, blocked, request }: {
+  completed: LessonId[] | null; blocked: boolean; request: RequestPreview
+}) {
   const [round, setRound] = useState<ReturnType<typeof senseiPractice>>()
   const [answers, setAnswers] = useState<string[]>([])
   const [index, setIndex] = useState(0)
@@ -52,7 +56,10 @@ export function SenseiQuiz({ completed }: { completed: LessonId[] | null }) {
           {round && <p>{answers.length - missed.length} of {answers.length} correct this round. {missed.map(q => q.kana).join(' · ')}</p>}
           <div className="actions">
             {missed.length > 0 && <button onClick={() => start({ questions: missed, replaced: false })}>Retry missed kana</button>}
-            <button onClick={() => start(senseiPractice(completed))}>{completed ? 'Generate practice' : 'Try the sample quiz'}</button>
+            {completed && <button disabled={blocked} onClick={async () => {
+              if (await request('quiz')) start(senseiPractice(completed))
+            }}>Generate practice · 1 request</button>}
+            <button onClick={() => start(senseiPractice(null))}>{completed ? 'Free vowel quiz' : 'Try the sample quiz'}</button>
           </div>
         </>
       )}
