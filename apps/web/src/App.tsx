@@ -177,7 +177,7 @@ function LearningApp({ owner, onStudy }: { owner: string | null; onStudy: (owner
     tutor: 'Ask Sensei',
   }[page]
 
-  if (page === 'tutor') return <SenseiTutor owner={owner} onClose={() => setPage('welcome')} />
+  if (page === 'tutor') return <SenseiTutor owner={owner} completed={completedLessons} onClose={() => setPage('welcome')} />
   if (page === 'account') {
     if (auth) return <EmailAccount auth={auth} onStudy={id => {
       if (id === owner) {

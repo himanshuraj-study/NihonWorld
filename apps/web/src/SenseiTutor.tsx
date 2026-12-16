@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { SenseiSummary } from './SenseiSummary.tsx'
 import { SenseiVoice } from './SenseiVoice.tsx'
+import { SenseiQuiz } from './SenseiQuiz.tsx'
+import type { LessonId } from './vowels.ts'
 
 const topics = {
   vowels: {
@@ -42,7 +44,7 @@ function readHistory(key: string): Topic[] {
   return []
 }
 
-export function SenseiTutor({ owner, onClose }: { owner: string | null; onClose: () => void }) {
+export function SenseiTutor({ owner, completed, onClose }: { owner: string | null; completed: LessonId[]; onClose: () => void }) {
   const key = `nihonworld.sensei.history.${owner ?? 'guest'}`
   const [history, setHistory] = useState(() => readHistory(key))
   const [status, setStatus] = useState('')
@@ -107,6 +109,7 @@ export function SenseiTutor({ owner, onClose }: { owner: string | null; onClose:
           )}
         </>
       )}
+      <SenseiQuiz completed={owner ? completed : null} />
       <SenseiSummary owner={owner} />
       <SenseiVoice enabled={Boolean(owner)} />
       <p role="status">{status === 'Reply ready.' ? '' : status}</p>
