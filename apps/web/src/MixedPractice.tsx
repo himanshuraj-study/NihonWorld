@@ -213,11 +213,11 @@ export function MixedPractice({ completed, onClose }: { completed: readonly Less
           ) : (
             <>
               <div className="prompt kana" lang="ja">{item.kana}</div>
-              <KanaChoices options={item.options} answer={answer} onSelect={select} />
+              <KanaChoices options={item.options} answer={answer} correctAnswer={item.reading} onSelect={select} />
             </>
           )}
           {answer !== undefined && (
-            <p className="notice" role="status">
+            <p className="notice study-feedback" data-correct={answer === item.reading} role="status">
               {answer === item.reading ? 'Correct.' : `Your answer was ${answer}.`}{' '}
               <span lang="ja">{item.kana}</span> is labeled <strong>{item.reading}</strong>.
               {item.kana === 'を' && ' As a particle, it usually sounds like o.'}

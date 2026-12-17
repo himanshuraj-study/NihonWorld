@@ -18,6 +18,7 @@ import { StudyTime } from './StudyTime.tsx'
 import { loadSettings } from './settings.ts'
 import { noticeboardQuest, trailQuest } from './noticeboardQuest.ts'
 import { VillageQuest } from './VillageQuest.tsx'
+import { KanaChoices } from './KanaChoices.tsx'
 import { QuestJournal } from './QuestJournal.tsx'
 import { SenseiTutor } from './SenseiTutor.tsx'
 import { GuestVillage } from './GuestVillage.tsx'
@@ -382,20 +383,10 @@ function LearningApp({ owner, onStudy }: { owner: string | null; onStudy: (owner
         <>
           <p>{lessonId === 'hiragana-final-kana' ? 'Choose the matching kana chart label.' : 'Choose the reading that matches.'} The pass mark is {passMark}%.</p>
           <div className="prompt kana" lang="ja">{item.kana}</div>
-          <div className="actions" role="group" aria-label="Answer options">
-            {cards.map(({ reading }) => (
-              <button
-                key={reading}
-                aria-pressed={submitted === reading}
-                disabled={submitted !== undefined}
-                onClick={() => setAnswers(previous => previous.length === questionIndex ? [...previous, reading] : previous)}
-              >
-                {reading}
-              </button>
-            ))}
-          </div>
+          <KanaChoices options={cards.map(card => card.reading)} answer={submitted} correctAnswer={item.reading}
+            onSelect={reading => setAnswers(previous => previous.length === questionIndex ? [...previous, reading] : previous)} />
           {submitted !== undefined && (
-            <p className="notice" role="status">
+            <p className="notice study-feedback" data-correct={submitted === item.reading} role="status">
               {submitted === item.reading ? 'Correct.' : `You chose ${submitted}.`}{' '}
               <span lang="ja">{item.kana}</span> {'recording' in item ? 'is labeled' : 'is read as'} <strong>{item.reading}</strong>.
             </p>
