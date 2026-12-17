@@ -197,32 +197,41 @@ export function GuestVillage({ look, position, onMove, questUnlocked, trailOpen,
       />
       {mapState === 'loading' && <p role="status">Loading the village map…</p>}
       {mapState === 'error' && <p role="status">The map could not load. You can still navigate using the move buttons and tile positions below.</p>}
-      <div className="village-controls" role="group" aria-label="Move through village">
-        {controls.map(([direction, arrow]) => (
-          <button key={direction} className={`move-${direction}`} aria-label={`Move ${direction}`}
-            data-held={heldDirection === direction}
-            onPointerDown={event => startWalking(event, direction)} onPointerUp={stopWalking}
-            onPointerCancel={stopWalking} onLostPointerCapture={stopWalking}
-            onContextMenu={event => event.preventDefault()}
-            onClick={event => { if (event.detail === 0) move(direction) }}>{arrow}</button>
-        ))}
-        {word ? <button className="village-talk" aria-expanded={revealed} onClick={() => setRevealed(!revealed)}>
-          {revealed ? 'Hide reading' : 'Reveal reading'}
-        </button> : atGuide ? (
-          <button className="village-talk" disabled={!trailOpen} onClick={onGuide}>Talk to Aoi</button>
-        ) : <button className="village-talk" disabled={!nearby || !questUnlocked} onClick={onTalk}>Talk to teacher</button>}
+      <div className="village-dock">
+        <div className="village-controls" role="group" aria-label="Move through village">
+          {controls.map(([direction, arrow]) => (
+            <button key={direction} className={`move-${direction}`} aria-label={`Move ${direction}`}
+              data-held={heldDirection === direction}
+              onPointerDown={event => startWalking(event, direction)} onPointerUp={stopWalking}
+              onPointerCancel={stopWalking} onLostPointerCapture={stopWalking}
+              onContextMenu={event => event.preventDefault()}
+              onClick={event => { if (event.detail === 0) move(direction) }}>{arrow}</button>
+          ))}
+        </div>
+        <section className="village-interaction" aria-label="Nearby activity">
+          <p role="status">
+            {word && <>Reading trail · <strong lang="ja">{word.word}</strong>
+              {revealed && <> · {word.wordReading} — {word.meaning}</>}
+              <br />{stop === 0 ? 'Walk north for the next word.' : 'Walk south to return to the square.'}</>}
+            {!word && atGuide && (trailOpen ? 'Aoi has a word game for you.' : 'Aoi says “Come back when you’ve passed the K-row!”')}
+            {!word && !atGuide && nearby && (questUnlocked
+              ? 'Sensei is ready to talk.'
+              : 'Pass the vowels assessment to unlock Sensei’s quest.')}
+            {!word && !atGuide && !nearby && (trailOpen
+              ? 'Follow the north path to meet Aoi, or walk up to Sensei.'
+              : 'Walk up to Sensei in front of the school. Pass the K-row assessment to open the north trail.')}
+          </p>
+          {word ? <button className="village-talk" aria-expanded={revealed} onClick={() => setRevealed(!revealed)}>
+            {revealed ? 'Hide reading' : 'Reveal reading'}
+          </button> : atGuide && trailOpen ? (
+            <button className="village-talk" onClick={onGuide}>Talk to Aoi</button>
+          ) : !atGuide && nearby && questUnlocked ? (
+            <button className="village-talk" onClick={onTalk}>Talk to Sensei</button>
+          ) : null}
+        </section>
       </div>
       <p id="village-position" className="village-position">
         Your tile · Column {position.x + 1}, row {position.y + 1}. Teacher · Column {teacher.x + 1}, row {teacher.y + 1}.
-      </p>
-      <p className="notice" role="status">
-        {word && <>Reading trail · <strong lang="ja">{word.word}</strong>
-          {revealed && <> · {word.wordReading} — {word.meaning}</>}
-          <br />{stop === 0 ? 'Walk north for the next word.' : 'Walk south to return to the square.'}</>}
-        {atGuide && (trailOpen ? 'Aoi has a word game. Choose Talk to Aoi or press Enter.' : 'Aoi says “Come back when you’ve passed the K-row!”')}
-        {!nearby && !atGuide && !word && (trailOpen ? 'Walk north along column 11 to meet Aoi and read two signs.' : 'Pass the Hiragana K-row assessment to open the north reading trail.')}
-        {nearby && questUnlocked && 'The schoolteacher is ready to talk. Choose Talk to teacher or press Enter on the map.'}
-        {nearby && !questUnlocked && '“Finish the vowels assessment and I’ll have a task for you.”'}
       </p>
     </main>
   )

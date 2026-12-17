@@ -307,14 +307,6 @@ dialog .notice { background: transparent; border: 0; padding: 0; }
   }
   .study .kana-card .audio-actions button { padding-inline: 5px; }
   .study .kana-card .audio-actions button:last-child { grid-column: 1 / -1; }
-  .village-controls {
-    grid-template-columns: repeat(3, 1fr);
-    grid-template-areas:
-      '. up .'
-      'left down right'
-      'talk talk talk';
-  }
-  .village-controls .village-talk { justify-self: stretch; }
 }
 @media (max-width: 520px) {
   .study [aria-label="Answer options"] {
