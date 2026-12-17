@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import type { Look } from './avatar.ts'
 import type { mountVillage } from './villageScene.ts'
-import { canTalkToTeacher, moveInVillage, stepDuration, teacher, type Direction, type VillagePosition } from './villageMap.ts'
+import { canTalkToTeacher, moveInVillage, stepDuration, teacher, trailStop, type Direction, type VillagePosition } from './villageMap.ts'
+import { lessons } from './vowels.ts'
 
 const keyDirections: Record<string, Direction | undefined> = {
   ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right',
@@ -14,14 +15,18 @@ const controls = [
 type GuestVillageProps = {
   look: Look
   position: VillagePosition
-  onMove: (update: (previous: VillagePosition) => VillagePosition) => void
+  onMove: (position: VillagePosition) => void
   questUnlocked: boolean
+  trailOpen: boolean
   ambienceEnabled: boolean
   onTalk: () => void
   onClose: () => void
 }
 
-export function GuestVillage({ look, position, onMove, questUnlocked, ambienceEnabled, onTalk, onClose }: GuestVillageProps) {
+export function GuestVillage({ look, position, onMove, questUnlocked, trailOpen, ambienceEnabled, onTalk, onClose }: GuestVillageProps) {
+  const [revealed, setRevealed] = useState(false)
+  const stop = trailOpen ? trailStop(position) : null
+  const word = stop === null ? null : lessons['hiragana-k-row'].cards[stop === 0 ? 1 : 4]
   const parent = useRef<HTMLDivElement>(null)
   const renderer = useRef<ReturnType<typeof mountVillage> | null>(null)
   const currentPosition = useRef(position)
@@ -80,7 +85,7 @@ export function GuestVillage({ look, position, onMove, questUnlocked, ambienceEn
     let active = true
     void import('./villageScene.ts').then(({ mountVillage: mount }) => {
       if (!active || !parent.current) return
-      renderer.current = mount(parent.current, currentPosition.current, look, () => {
+      renderer.current = mount(parent.current, currentPosition.current, look, trailOpen, () => {
         if (active) setMapState('ready')
       })
     }).catch(() => {
@@ -91,7 +96,7 @@ export function GuestVillage({ look, position, onMove, questUnlocked, ambienceEn
       renderer.current?.destroy()
       renderer.current = null
     }
-  }, [look])
+  }, [look, trailOpen])
 
   useEffect(() => {
     currentPosition.current = position
@@ -105,11 +110,12 @@ export function GuestVillage({ look, position, onMove, questUnlocked, ambienceEn
 
   function move(direction: Direction) {
     if (performance.now() - lastStep.current < stepDuration) return
-    const next = moveInVillage(currentPosition.current, direction)
+    const next = moveInVillage(currentPosition.current, direction, trailOpen)
     if (next === currentPosition.current) return
     lastStep.current = performance.now()
     currentPosition.current = next
-    onMove(previous => moveInVillage(previous, direction))
+    setRevealed(false)
+    onMove(next)
   }
 
   useEffect(() => {
@@ -153,7 +159,10 @@ export function GuestVillage({ look, position, onMove, questUnlocked, ambienceEn
       event.preventDefault()
       move(direction)
     }
-    if (event.key === 'Enter' && nearby && questUnlocked) {
+    if (event.key === 'Enter' && word) {
+      event.preventDefault()
+      setRevealed(true)
+    } else if (event.key === 'Enter' && nearby && questUnlocked) {
       event.preventDefault()
       onTalk()
     }
@@ -187,13 +196,18 @@ export function GuestVillage({ look, position, onMove, questUnlocked, ambienceEn
             onContextMenu={event => event.preventDefault()}
             onClick={event => { if (event.detail === 0) move(direction) }}>{arrow}</button>
         ))}
-        <button className="village-talk" disabled={!nearby || !questUnlocked} onClick={onTalk}>Talk to teacher</button>
+        {word ? <button className="village-talk" aria-expanded={revealed} onClick={() => setRevealed(!revealed)}>
+          {revealed ? 'Hide reading' : 'Reveal reading'}
+        </button> : <button className="village-talk" disabled={!nearby || !questUnlocked} onClick={onTalk}>Talk to teacher</button>}
       </div>
       <p id="village-position" className="village-position">
         Your tile · Column {position.x + 1}, row {position.y + 1}. Teacher · Column {teacher.x + 1}, row {teacher.y + 1}.
       </p>
       <p className="notice" role="status">
-        {!nearby && 'Walk up to the schoolteacher to talk.'}
+        {word && <>Reading trail · <strong lang="ja">{word.word}</strong>
+          {revealed && <> · {word.wordReading} — {word.meaning}</>}
+          <br />{stop === 0 ? 'Walk north for the next word.' : 'Walk south to return to the square.'}</>}
+        {!nearby && !word && (trailOpen ? 'Walk north along column 11 to read two trail signs.' : 'Pass the Hiragana K-row assessment to open the north reading trail.')}
         {nearby && questUnlocked && 'The schoolteacher is ready to talk. Choose Talk to teacher or press Enter on the map.'}
         {nearby && !questUnlocked && '“Finish the vowels assessment and I’ll have a task for you.”'}
       </p>

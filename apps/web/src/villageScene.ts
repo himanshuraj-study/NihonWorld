@@ -46,7 +46,7 @@ function drawPerson(g: Phaser.GameObjects.Graphics, direction: Direction, stride
   g.setScale(direction === 'left' ? -2 : 2, 2)
 }
 
-export function mountVillage(parent: HTMLElement, initial: VillagePosition, look: Look, onReady: () => void) {
+export function mountVillage(parent: HTMLElement, initial: VillagePosition, look: Look, trailOpen: boolean, onReady: () => void) {
   let position = initial
   let avatar: Phaser.GameObjects.Graphics | undefined
   let facing: Direction = 'down'
@@ -61,6 +61,15 @@ export function mountVillage(parent: HTMLElement, initial: VillagePosition, look
       },
       create(this: Phaser.Scene) {
         this.add.image(0, 0, 'school').setOrigin(0).setDisplaySize(width, height)
+        const signs = this.add.graphics()
+        for (const row of trailOpen ? [0, 1] : [1]) {
+          const x = (trailOpen ? 11 : 10) * tile
+          const y = row * tile
+          signs.fillStyle(0x482338).fillRect(x + 20, y + 20, 8, 26).fillRect(x, y + 4, tile, 32)
+          signs.fillStyle(trailOpen ? 0xffdf98 : 0xff99b4).fillRect(x + 3, y + 7, tile - 6, 26)
+          this.add.text(x + 24, y + 20, trailOpen ? (row ? 'き' : 'こ') : '×',
+            { fontSize: '22px', fontFamily: 'sans-serif', color: '#482338' }).setOrigin(0.5)
+        }
         if (!reduced) animateCourtyard(this)
         const npc = this.add.graphics().setPosition(teacher.x * tile + 10, teacher.y * tile)
         drawPerson(npc, 'down', 0, look, true)

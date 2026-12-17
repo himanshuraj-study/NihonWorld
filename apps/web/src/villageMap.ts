@@ -24,9 +24,17 @@ function sameTile(a: VillagePosition, b: VillagePosition) {
   return a.x === b.x && a.y === b.y
 }
 
-export function moveInVillage(position: VillagePosition, direction: Direction): VillagePosition {
+export function trailStop(position: VillagePosition) {
+  if (position.x !== 10) return null
+  if (position.y === 1) return 0
+  if (position.y === 0) return 1
+  return null
+}
+
+export function moveInVillage(position: VillagePosition, direction: Direction, trailOpen = false): VillagePosition {
   const step = steps[direction]
   const next = { x: position.x + step.x, y: position.y + step.y }
+  if (!trailOpen && trailStop(next) !== null) return position
   const outside = next.x < 0 || next.y < 0 || next.x >= villageSize.columns || next.y >= villageSize.rows
   const insideSchool = next.x >= school.x && next.x < school.x + school.width
     && next.y >= school.y && next.y < school.y + school.height

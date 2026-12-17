@@ -203,6 +203,7 @@ function LearningApp({ owner, onStudy }: { owner: string | null; onStudy: (owner
         position={villagePosition}
         onMove={setVillagePosition}
         questUnlocked={progress['hiragana-vowels']?.completed === true}
+        trailOpen={progress['hiragana-k-row']?.completed === true}
         ambienceEnabled={settings.ambience}
         onTalk={() => setPage('sensei')}
         onClose={() => setPage('welcome')}
