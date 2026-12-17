@@ -18,13 +18,14 @@ import { StudyTime } from './StudyTime.tsx'
 import { loadSettings } from './settings.ts'
 import { noticeboardQuest, trailQuest } from './noticeboardQuest.ts'
 import { VillageQuest } from './VillageQuest.tsx'
+import { QuestJournal } from './QuestJournal.tsx'
 import { SenseiDialogue } from './SenseiDialogue.tsx'
 import { SenseiTutor } from './SenseiTutor.tsx'
 import { GuestVillage } from './GuestVillage.tsx'
 import { villageStart } from './villageMap.ts'
 import { isLessonUnlocked, lessonIds, lessons, nextLesson, passMark, scoreAssessment, type AssessmentResult, type LessonId } from './vowels.ts'
 
-type Page = 'welcome' | 'lesson' | 'assessment' | 'result' | 'practice' | 'village' | 'sensei' | 'quest' | 'trailQuest' | 'account' | 'tutor'
+type Page = 'welcome' | 'lesson' | 'assessment' | 'result' | 'practice' | 'village' | 'journal' | 'sensei' | 'quest' | 'trailQuest' | 'account' | 'tutor'
 type SaveStatus = 'idle' | 'saving' | 'saved' | 'error'
 
 function App() {
@@ -174,6 +175,7 @@ function LearningApp({ owner, onStudy }: { owner: string | null; onStudy: (owner
     result: result?.passed ? 'Lesson passed' : 'Review your answers',
     practice: 'Mixed Hiragana practice',
     village: 'Village',
+    journal: 'Quest journal',
     sensei: 'Sensei dialogue',
     quest: 'Village quest',
     trailQuest: trailQuest.title,
@@ -197,6 +199,10 @@ function LearningApp({ owner, onStudy }: { owner: string | null; onStudy: (owner
   }
   if (page === 'practice') {
     return <MixedPractice completed={completedLessons} onClose={() => setPage('welcome')} />
+  }
+  if (page === 'journal') {
+    return <QuestJournal completed={completedLessons} onVisit={() => setPage('village')}
+      onLesson={openLesson} onClose={() => setPage('welcome')} />
   }
   if (page === 'village') {
     return (
@@ -295,6 +301,7 @@ function LearningApp({ owner, onStudy }: { owner: string | null; onStudy: (owner
               {!storageWarning && <GuestRewards progress={progress} />}
             </div>
             <button className="visit" onClick={() => setPage('village')}>Explore the village →</button>
+            <button disabled={loading || storageWarning} onClick={() => setPage('journal')}>Quest journal</button>
             {!count && <p>Pass Vowels to unlock practice and the teacher’s quest.</p>}
           </aside>}
         </div>

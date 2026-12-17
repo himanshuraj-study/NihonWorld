@@ -3,6 +3,17 @@ import { test } from 'node:test'
 import { noticeboardQuest, trailQuest } from '../src/noticeboardQuest.ts'
 import { lessons, vowels } from '../src/vowels.ts'
 import { guestRewards } from '../src/rewards.ts'
+import { questStatus } from '../src/questJournal.ts'
+
+test('journal distinguishes locked, available and independently completed quests', () => {
+  const passed = ['hiragana-vowels']
+  assert.equal(questStatus(noticeboardQuest, passed, []), 'Available')
+  assert.equal(questStatus(trailQuest, passed, [noticeboardQuest.id]), 'Locked')
+  passed.push('hiragana-k-row')
+  assert.equal(questStatus(trailQuest, passed, []), 'Available')
+  assert.equal(questStatus(trailQuest, passed, [trailQuest.id]), 'Completed')
+  assert.equal(questStatus(noticeboardQuest, passed, [trailQuest.id]), 'Available')
+})
 import { moveInVillage, nearGuide } from '../src/villageMap.ts'
 
 test('Aoi can be approached at the trail entrance and blocks her own tile', () => {
