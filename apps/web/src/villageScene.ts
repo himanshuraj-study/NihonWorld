@@ -112,6 +112,7 @@ export function mountVillage(parent: HTMLElement, initial: VillagePosition, look
   let position = initial
   let avatar: Phaser.GameObjects.Graphics | undefined
   let facing: Direction = 'down'
+  let lead = 1
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   const xAt = (column: number) => column * tile + (facing === 'left' ? 38 : 10)
   const game = new Phaser.Game({
@@ -169,22 +170,28 @@ export function mountVillage(parent: HTMLElement, initial: VillagePosition, look
       }
       // Turning flips around the sprite's centre without shifting its feet.
       sprite.setPosition(xAt(next.x - dx), (next.y - dy) * tile)
-      drawPerson(sprite, facing, 1, look)
+      const startX = sprite.x
+      const startY = sprite.y
+      const foot = lead
+      lead *= -1
+      drawPerson(sprite, facing, 0, look)
       const trail = scene.add.graphics().setPosition((next.x - dx) * tile + 24, (next.y - dy) * tile + 39)
       sprite.setDepth(1)
       trail.fillStyle(0x54273e, .42)
-      for (const foot of [-1, 1]) {
-        const distance = (foot + 1) * 12
-        const stamp = () => trail.fillEllipse(dx * distance + dy * foot * 4, dy * distance + dx * foot * 4, dx ? 8 : 5, dx ? 5 : 8)
-        if (distance) scene.time.delayedCall(stepDuration / 2, stamp)
-        else stamp()
-      }
+      let contacts = 0
       scene.tweens.add({ targets: trail, alpha: 0, duration: 850, onComplete: () => trail.destroy() })
       scene.tweens.add({
         targets: sprite, x: xAt(next.x), y: next.y * tile, duration: stepDuration,
-        onUpdate: (tween: Phaser.Tweens.Tween) => {
-          const frame = Math.min(7, Math.floor(tween.progress * 8))
-          drawPerson(sprite, facing, [1, .5, 0, -.5, -1, -.5, 0, .5][frame], look)
+        onUpdate: () => {
+          // Phaser updates each axis separately. Use the moving axis as the stride clock.
+          const pixels = Math.round((dx ? (sprite.x - startX) * dx : (sprite.y - startY) * dy) / 2)
+          sprite.setPosition(startX + dx * pixels * 2, startY + dy * pixels * 2)
+          drawPerson(sprite, facing, foot * pixels, look)
+          while (contacts < 3 && pixels >= 4 + contacts * 8) {
+            const distance = ++contacts * 16
+            const side = contacts % 2 ? -foot : foot
+            trail.fillEllipse(dx * distance + (dy ? side * 4 : 0), dy * distance, dx ? 8 : 5, dx ? 5 : 8)
+          }
         },
         onComplete: () => drawPerson(sprite, facing, 0, look),
       })

@@ -2,7 +2,7 @@ export type VillagePosition = { x: number; y: number }
 export type Direction = 'up' | 'down' | 'left' | 'right'
 
 export const villageSize = { columns: 16, rows: 10, tile: 24 }
-export const stepDuration = 280
+export const stepDuration = 420
 export const villageStart = { x: 2, y: 7 }
 export const teacher = { x: 4, y: 4 }
 export const guide = { x: 9, y: 2 }
