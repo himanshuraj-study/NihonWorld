@@ -4,6 +4,15 @@ import { loadQuestReward, loadPracticeHistory, type GuestProgress } from './gues
 import { guestRewards, outfitRewards } from './rewards.ts'
 import type { LessonId } from './vowels.ts'
 
+const collection = [
+  ...outfitRewards.map(item => ({ title: item.badge, icon: '✿', hint: `Pass ${item.required} ${item.required === 1 ? 'lesson' : 'lessons'}` })),
+  { title: 'First practice', icon: '◎', hint: 'Finish a practice session' },
+  { title: 'Three-day streak', icon: '☀', hint: 'Reach a 3-day streak' },
+  { title: 'Seven-day streak', icon: '☀', hint: 'Reach a 7-day streak' },
+  { title: 'Noticeboard restored', icon: '✦', hint: 'Complete the school square quest' },
+  { title: 'Trail cards restored', icon: '✦', hint: 'Complete the north trail quest' },
+]
+
 export function GuestRewards({ progress }: { progress: Partial<Record<LessonId, GuestProgress>> }) {
   const [stats, setStats] = useState<ReturnType<typeof guestRewards>>()
   const [levelUp, setLevelUp] = useState(false)
@@ -48,10 +57,16 @@ export function GuestRewards({ progress }: { progress: Partial<Record<LessonId, 
       <p>{stats.streak}-day streak · Best {stats.best} · {stats.freeze ? '1 freeze available' : 'No freeze available'}</p>
       <p>{stats.activeToday ? 'Daily goal complete' : 'Daily goal · Finish a lesson assessment, practice session or village quest.'}</p>
       <details>
-        <summary>Badges ({stats.badges.length}) and rewards</summary>
-        {outfitRewards.filter(item => stats.badges.includes(item.badge)).map(item =>
-          <p key={item.color}>{item.badge} unlocked the {item.color} outfit. Equip it in Guest settings.</p>)}
-        {stats.badges.length > 0 && <ul className="badge-list">{stats.badges.map(badge => <li key={badge}><span aria-hidden="true">✿</span> {badge}</li>)}</ul>}
+        <summary>Badges and rewards · {stats.badges.length} of {collection.length} earned</summary>
+        <ul className="badge-list">{collection.map(({ title, icon, hint }) => {
+          const unlocked = stats.badges.includes(title)
+          const outfit = outfitRewards.find(item => item.badge === title)
+          return <li key={title} data-earned={unlocked}>
+            <span aria-hidden="true">{icon}</span>
+            <strong>{title}</strong>
+            <small>{unlocked ? outfit ? `Earned · Equip ${outfit.color} in Guest settings` : 'Earned' : hint}</small>
+          </li>
+        })}</ul>
         <p>Earn 20 XP for each new lesson passed, 10 XP for each new practice mode or session with due reviews, and 30 XP for a new quest.</p>
         <p>Every seven active days in a streak earns a freeze. You can hold one. It automatically protects one missed day.</p>
       </details>
