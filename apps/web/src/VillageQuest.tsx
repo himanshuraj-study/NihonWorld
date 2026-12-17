@@ -1,9 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
 import { KanaChoices } from './KanaChoices.tsx'
 import { claimQuestReward, loadQuestReward } from './guestProgress.ts'
-import type { Quest } from './noticeboardQuest.ts'
+import { trailQuest, type Quest } from './noticeboardQuest.ts'
+import { checkpointKey, greeting, readCheckpoint } from './npcMemory.ts'
+import type { LessonId } from './vowels.ts'
 
-export function VillageQuest({ quest, onClose }: { quest: Quest; onClose: () => void }) {
+export function VillageQuest({ quest, name, passed, onClose }: {
+  quest: Quest; name: string; passed: LessonId[]; onClose: () => void
+}) {
+  const guide = quest.id === trailQuest.id
+  const [topic, setTopic] = useState<'welcome' | 'story' | 'hint'>('welcome')
+  const [memory, setMemory] = useState<'loading' | 'ready' | 'failed'>('loading')
+  const [checkpointFailed, setCheckpointFailed] = useState(false)
   const [phase, setPhase] = useState<'intro' | 'puzzle' | 'result'>('intro')
   const [index, setIndex] = useState(0)
   const [answer, setAnswer] = useState<string>()
@@ -18,9 +26,18 @@ export function VillageQuest({ quest, onClose }: { quest: Quest; onClose: () => 
   useEffect(() => {
     let active = true
     void loadQuestReward(quest).then(value => {
-      if (active) setSavedXp(value?.xp)
+      if (!active) return
+      setSavedXp(value?.xp)
+      if (!value) {
+        try {
+          setIndex(readCheckpoint(quest, localStorage.getItem(checkpointKey(quest))))
+        } catch {
+          setCheckpointFailed(true)
+        }
+      }
+      setMemory('ready')
     }).catch(() => {
-      // The quest can still be played. A save failure is shown when claiming the reward.
+      if (active) setMemory('failed')
     })
     return () => { active = false }
   }, [quest])
@@ -36,8 +53,26 @@ export function VillageQuest({ quest, onClose }: { quest: Quest; onClose: () => 
       setReward(result)
       setSavedXp(result.xp)
       setSaveState('saved')
+      try {
+        localStorage.removeItem(checkpointKey(quest))
+      } catch {
+        // A completed reward takes precedence over any old checkpoint.
+      }
     } catch {
       setSaveState('failed')
+    }
+  }
+
+  function choose(option: string) {
+    if (answer !== undefined) return
+    setAnswer(option)
+    if (option !== prompt.kana || savedXp !== undefined || memory !== 'ready') return
+    if (index + 1 === quest.prompts.length) return
+    try {
+      localStorage.setItem(checkpointKey(quest), String(index + 1))
+      setCheckpointFailed(false)
+    } catch {
+      setCheckpointFailed(true)
     }
   }
 
@@ -49,7 +84,7 @@ export function VillageQuest({ quest, onClose }: { quest: Quest; onClose: () => 
       return
     }
     setAnswer(undefined)
-    if (correct) setIndex(value => value + 1)
+    if (correct) setIndex(index + 1)
     else title.current?.focus()
   }
 
@@ -59,16 +94,25 @@ export function VillageQuest({ quest, onClose }: { quest: Quest; onClose: () => 
       <p className="eyebrow">Village / Language quest</p>
       <h1 ref={title} tabIndex={-1}>{phase === 'result' ? quest.result : quest.title}</h1>
 
-      {phase === 'intro' && (
+      {memory === 'loading' && <p role="status">Checking quest progress…</p>}
+      {checkpointFailed && phase !== 'result' && <p role="status">This browser couldn’t access your checkpoint. Finish in one visit to keep your progress.</p>}
+      {phase === 'intro' && memory !== 'loading' && (
         <>
-          <p>{quest.intro}</p>
-          <div className="quest-notice">
-            <p><strong>{quest.speaker}</strong></p>
-            <p>“{savedXp === undefined ? quest.request : `You already helped me! Want to practise again?`}”</p>
-          </div>
-          <p className="notice">{savedXp === undefined ? `First completion reward · ${quest.xp} XP` : `Quest complete · ${savedXp} XP already earned`}</p>
+          <section className="dialogue-card">
+            <span className="sensei-avatar" aria-hidden="true">{guide ? 'あ' : '師'}</span>
+            <div><strong>{guide ? 'Aoi' : 'Sensei'}</strong>
+              <p className="sensei-line" aria-live="polite">
+                {topic === 'welcome' && <>{name && `Hi, ${name}! `}{memory === 'failed' ? quest.intro : greeting(quest, passed, savedXp !== undefined, index)}</>}
+                {topic === 'story' && (guide ? 'On the trail we call out and listen for an echo. Can you hear your own voice coming back?' : 'We meet at the station in the morning. Then we take the train to the sea!')}
+                {topic === 'hint' && (guide ? 'Say か・き・く・け・こ slowly. Which sound starts the word on each card?' : 'Try saying あ・い・う・え・お. Each word on the board begins with one of these vowels.')}
+              </p>
+            </div>
+          </section>
+          <p className="notice">{memory === 'failed' ? 'Quest history unavailable. You can still play.' : savedXp === undefined ? `First completion reward · ${quest.xp} XP` : `Quest complete · ${savedXp} XP already earned`}</p>
           <div className="actions">
-            <button className="primary" onClick={() => setPhase('puzzle')}>{savedXp === undefined ? 'Start quest' : 'Replay quest'}</button>
+            <button className="primary" onClick={() => setPhase('puzzle')}>{savedXp !== undefined ? 'Replay quest' : index ? `Resume at word ${index + 1}` : 'Start quest'}</button>
+            <button aria-pressed={topic === 'story'} onClick={() => setTopic(topic === 'story' ? 'welcome' : 'story')}>{guide ? 'How do we play?' : 'Where are we going?'}</button>
+            <button aria-pressed={topic === 'hint'} onClick={() => setTopic(topic === 'hint' ? 'welcome' : 'hint')}>Give me a hint</button>
             <button onClick={onClose}>Back to village</button>
           </div>
         </>
@@ -80,7 +124,7 @@ export function VillageQuest({ quest, onClose }: { quest: Quest; onClose: () => 
           <div className="quest-notice quest-word kana" lang="ja">
             <span className="quest-gap">{correct ? prompt.kana : '□'}</span>{prompt.word.slice(1)}
           </div>
-          <KanaChoices options={prompt.choices} answer={answer} onSelect={option => setAnswer(previous => previous ?? option)} />
+          <KanaChoices options={prompt.choices} answer={answer} onSelect={choose} />
           {answer !== undefined && (
             <p className="notice" role="status">
               {correct ? (

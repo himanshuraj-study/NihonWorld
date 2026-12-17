@@ -19,13 +19,12 @@ import { loadSettings } from './settings.ts'
 import { noticeboardQuest, trailQuest } from './noticeboardQuest.ts'
 import { VillageQuest } from './VillageQuest.tsx'
 import { QuestJournal } from './QuestJournal.tsx'
-import { SenseiDialogue } from './SenseiDialogue.tsx'
 import { SenseiTutor } from './SenseiTutor.tsx'
 import { GuestVillage } from './GuestVillage.tsx'
 import { villageStart } from './villageMap.ts'
 import { isLessonUnlocked, lessonIds, lessons, nextLesson, passMark, scoreAssessment, type AssessmentResult, type LessonId } from './vowels.ts'
 
-type Page = 'welcome' | 'lesson' | 'assessment' | 'result' | 'practice' | 'village' | 'journal' | 'sensei' | 'quest' | 'trailQuest' | 'account' | 'tutor'
+type Page = 'welcome' | 'lesson' | 'assessment' | 'result' | 'practice' | 'village' | 'journal' | 'quest' | 'trailQuest' | 'account' | 'tutor'
 type SaveStatus = 'idle' | 'saving' | 'saved' | 'error'
 
 function App() {
@@ -176,7 +175,6 @@ function LearningApp({ owner, onStudy }: { owner: string | null; onStudy: (owner
     practice: 'Mixed Hiragana practice',
     village: 'Village',
     journal: 'Quest journal',
-    sensei: 'Sensei dialogue',
     quest: 'Village quest',
     trailQuest: trailQuest.title,
     account: 'Demo account',
@@ -214,16 +212,14 @@ function LearningApp({ owner, onStudy }: { owner: string | null; onStudy: (owner
         trailOpen={progress['hiragana-k-row']?.completed === true}
         ambienceEnabled={settings.ambience}
         onGuide={() => setPage('trailQuest')}
-        onTalk={() => setPage('sensei')}
+        onTalk={() => setPage('quest')}
         onClose={() => setPage('welcome')}
       />
     )
   }
-  if (page === 'sensei') {
-    return <SenseiDialogue name={settings.name} onQuest={() => setPage('quest')} onClose={() => setPage('village')} />
-  }
   if (page === 'quest' || page === 'trailQuest') {
-    return <VillageQuest quest={page === 'quest' ? noticeboardQuest : trailQuest} onClose={() => setPage('village')} />
+    return <VillageQuest name={settings.name} passed={completedLessons}
+      quest={page === 'quest' ? noticeboardQuest : trailQuest} onClose={() => setPage('village')} />
   }
 
   if (page === 'welcome') {
