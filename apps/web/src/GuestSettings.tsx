@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Avatar } from './AvatarPreview.tsx'
-import { hair, outfits } from './avatar.ts'
+import { hair, outfits, type PreviewMotion } from './avatar.ts'
 import { earnedLook, outfitRewards } from './rewards.ts'
 
 import { goals, saveSettings, type Settings } from './settings.ts'
@@ -16,6 +16,8 @@ export function GuestSettings({ settings, completed, guest, onSave, onCancel }: 
   onCancel?: () => void
 }) {
   const [facing, setFacing] = useState<'down' | 'right' | 'up'>('down')
+  const [motion, setMotion] = useState<PreviewMotion>(() =>
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'Pause' : 'Idle')
   const [draft, setDraft] = useState(settings)
   const preview = earnedLook(draft.look, completed)
   const [message, setMessage] = useState('')
@@ -41,7 +43,7 @@ export function GuestSettings({ settings, completed, guest, onSave, onCancel }: 
           <label>Display name <input value={draft.name} maxLength={30} placeholder="Guest"
             onChange={event => change({ name: event.target.value })} /></label>
           <div className="portrait">
-            <Avatar look={preview} facing={facing} />
+            <Avatar look={preview} facing={facing} motion={onCancel ? motion : undefined} />
             <strong>{draft.name.trim() || 'Guest'}</strong>
           </div>
           {onCancel && <>
@@ -49,6 +51,11 @@ export function GuestSettings({ settings, completed, guest, onSave, onCancel }: 
               {(['down', 'right', 'up'] as const).map(direction =>
                 <button key={direction} type="button" aria-pressed={direction === facing}
                   onClick={() => setFacing(direction)}>{{ down: 'Front', right: 'Side', up: 'Back' }[direction]}</button>)}
+            </div>
+            <div role="group" aria-label="Preview animation">
+              {(['Idle', 'Walk', 'Pause'] as const).map(mode =>
+                <button key={mode} type="button" aria-pressed={motion === mode}
+                  onClick={() => setMotion(mode)}>{mode}</button>)}
             </div>
             <strong>Avatar presets</strong>
             <div role="group" aria-label="Avatar presets" className="avatar-presets">

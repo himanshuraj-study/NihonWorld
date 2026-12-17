@@ -47,8 +47,18 @@ function shade(color: number, factor: number) {
   return (channel(16) << 16) | (channel(8) << 8) | channel(0)
 }
 
+export type PreviewMotion = 'Idle' | 'Walk' | 'Pause'
+
+export function previewPose(motion: PreviewMotion, elapsed: number) {
+  return {
+    stride: motion === 'Walk' ? 1 + Math.floor(elapsed / 50) % 16 : 0,
+    blink: motion !== 'Pause' && elapsed % 3650 >= 3500,
+    inhale: motion === 'Idle' && elapsed % 3000 >= 1700,
+  }
+}
+
 export function paintPerson(box: (x: number, y: number, w: number, h: number, color: number) => void,
-  direction: Direction, stride: number, look: Look, sensei = false, blink = false) {
+  direction: Direction, stride: number, look: Look, sensei = false, blink = false, inhale = false) {
   const colors: Record<string, number> = {
     k: 0x241831, b: sensei ? 0x827588 : hair[look.style], h: sensei ? 0xffead5 : 0x705074,
     s: 0xffc69c, w: 0xfff6d2, m: 0xae5658, r: 0xf38c83, p: sensei ? 0xffcf55 : outfits[look.color],
@@ -60,7 +70,7 @@ export function paintPerson(box: (x: number, y: number, w: number, h: number, co
   const phase = (distance + 4) % 16
   const reach = Math.abs(phase - 8) - 4
   const swing = Math.sign(stride) * (phase < 8 ? 1 : -1)
-  const lift = walking && Math.abs(reach) < 2 ? -1 : 0
+  const lift = (walking ? Math.abs(reach) < 2 : inhale) ? -1 : 0
   const arm = walking ? Math.round(swing * reach * .75) : 0
   const coatShadow = shade(colors.p, .57)
   const coatMidtone = shade(colors.p, .8)
