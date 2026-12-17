@@ -2,13 +2,14 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import type { Session, SupabaseClient } from '@supabase/supabase-js'
 import { GuestLessonImport } from './GuestLessonImport.tsx'
 
-export function EmailAccount({ auth, onGuest, onStudy }: {
+export function EmailAccount({ auth, initialCreate = false, onGuest, onStudy }: {
   auth: SupabaseClient['auth']
+  initialCreate?: boolean
   onGuest: () => void
   onStudy: (owner: string) => void
 }) {
   const [session, setSession] = useState<Session | null>()
-  const [create, setCreate] = useState(false)
+  const [create, setCreate] = useState(initialCreate)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const heading = useRef<HTMLHeadingElement>(null)

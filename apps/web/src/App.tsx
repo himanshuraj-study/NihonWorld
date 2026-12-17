@@ -13,7 +13,7 @@ import { DemoAccount } from './DemoAccount.tsx'
 import { AccountDashboard } from './AccountDashboard.tsx'
 import { EmailAccount } from './EmailAccount.tsx'
 import { auth } from './auth.ts'
-import { readDemoSession } from './demoAccounts.ts'
+import { closeDemoSession, readDemoSession } from './demoAccounts.ts'
 import { StudyTime } from './StudyTime.tsx'
 import { loadSettings } from './settings.ts'
 import { noticeboardQuest, trailQuest } from './noticeboardQuest.ts'
@@ -30,16 +30,26 @@ type SaveStatus = 'idle' | 'saving' | 'saved' | 'error'
 
 function App() {
   const [owner, setOwner] = useState<string | null>(null)
+  const [signedIn, setSignedIn] = useState(false)
   useEffect(() => {
     const { data } = auth?.onAuthStateChange((_event, session) => {
+      setSignedIn(Boolean(session))
       setOwner(previous => previous === session?.user.id ? previous : null)
     }) ?? {}
     return () => data?.subscription.unsubscribe()
   }, [])
-  return <LearningApp key={owner ?? 'guest'} owner={owner} onStudy={setOwner} />
+  return <LearningApp key={owner ?? 'guest'} owner={owner} signedIn={signedIn} onStudy={setOwner} />
 }
 
-function LearningApp({ owner, onStudy }: { owner: string | null; onStudy: (owner: string | null) => void }) {
+function SakuraMark() {
+  return <span className="sakura-mark" aria-hidden="true">
+    {[0, 1, 2, 3, 4].map(petal => <span key={petal} style={{ transform: `rotate(${petal * 72}deg)` }}><i /></span>)}
+  </span>
+}
+
+function LearningApp({ owner, signedIn, onStudy }: {
+  owner: string | null; signedIn: boolean; onStudy: (owner: string | null) => void
+}) {
   const [page, setPage] = useState<Page>(() =>
     auth && (new URLSearchParams(window.location.search).has('code') || window.location.hash.includes('error_description='))
       ? 'account' : 'welcome',
@@ -54,15 +64,60 @@ function LearningApp({ owner, onStudy }: { owner: string | null; onStudy: (owner
   const [storageWarning, setStorageWarning] = useState(false)
   const [settings, setSettings] = useState(loadSettings)
   const settingsDialog = useRef<HTMLDialogElement>(null)
+  const profileDialog = useRef<HTMLDialogElement>(null)
+  const aboutSettings = useRef<HTMLDetailsElement>(null)
+  const menu = useRef<HTMLDetailsElement>(null)
   const [settingsSession, setSettingsSession] = useState(0)
+  const [createAccount, setCreateAccount] = useState(false)
+  const [signingOut, setSigningOut] = useState(false)
+  const [accountMessage, setAccountMessage] = useState('')
+  const hasSession = auth ? signedIn : Boolean(demoHandle)
   useEffect(() => {
     document.documentElement.classList.toggle('large-text', settings.largeText)
     return () => { document.documentElement.classList.remove('large-text') }
   }, [settings.largeText])
 
-  function openSettings() {
+  function openSettings(showAbout = false) {
     setSettingsSession(session => session + 1)
+    if (aboutSettings.current) aboutSettings.current.open = showAbout
     settingsDialog.current?.showModal()
+    if (showAbout) aboutSettings.current?.querySelector('summary')?.focus()
+  }
+
+  function openAccount(create = false) {
+    setCreateAccount(create)
+    setPage('account')
+  }
+
+  async function signOutFromSettings() {
+    if (signingOut) return
+    setSigningOut(true)
+    setAccountMessage('')
+    try {
+      if (auth) {
+        const { error } = await auth.signOut({ scope: 'local' })
+        if (error) throw error
+      } else {
+        closeDemoSession()
+        setDemoHandle(null)
+      }
+      setAccountMessage('Signed out.')
+    } catch {
+      setAccountMessage('Couldn’t sign out. Try again.')
+    } finally {
+      setSigningOut(false)
+    }
+  }
+
+  function navigateHome(destination: 'learn' | 'practice' | 'village' | 'tutor' | 'journal') {
+    if (menu.current) menu.current.open = false
+    if (destination === 'learn') {
+      const path = document.getElementById('path')
+      path?.focus()
+      path?.scrollIntoView({ block: 'start' })
+    } else {
+      setPage(destination)
+    }
   }
   const [showRomaji, setShowRomaji] = useState(settings.romaji)
   const [earned, setEarned] = useState(0)
@@ -195,7 +250,7 @@ function LearningApp({ owner, onStudy }: { owner: string | null; onStudy: (owner
 
   if (page === 'tutor') return <SenseiTutor owner={owner} completed={completedLessons} onClose={() => setPage('welcome')} />
   if (page === 'account') {
-    if (auth) return <EmailAccount auth={auth} onStudy={id => {
+    if (auth) return <EmailAccount auth={auth} initialCreate={createAccount} onStudy={id => {
       if (id === owner) {
         reloadLessons()
         setPage('welcome')
@@ -205,7 +260,7 @@ function LearningApp({ owner, onStudy }: { owner: string | null; onStudy: (owner
       if (owner) onStudy(null)
       else setPage('welcome')
     }} />
-    return <DemoAccount handle={demoHandle} onSessionChange={setDemoHandle} onGuest={() => setPage('welcome')} />
+    return <DemoAccount handle={demoHandle} initialCreate={createAccount} onSessionChange={setDemoHandle} onGuest={() => setPage('welcome')} />
   }
   if (page === 'practice') {
     return <MixedPractice completed={completedLessons} onClose={() => setPage('welcome')} />
@@ -241,32 +296,67 @@ function LearningApp({ owner, onStudy }: { owner: string | null; onStudy: (owner
     return (
       <main className={owner ? 'dashboard' : 'dashboard guest-dashboard'}>
         <header className="mast">
-          <strong className="brand"><span aria-hidden="true">✿</span> NihonWorld</strong>
-          <nav aria-label="Main">
-            <button aria-current="page" onClick={() => document.getElementById('path')?.scrollIntoView()}>Learn</button>
-            {!owner && <button disabled={!count} title={count ? 'Mixed Hiragana practice' : 'Pass the vowels lesson to unlock practice'} onClick={() => setPage('practice')}>Practice</button>}
-            {!owner && <button onClick={() => setPage('village')}>Village</button>}
-            <button onClick={() => setPage('tutor')}>Ask Sensei</button>
-            <button aria-haspopup="dialog" onClick={openSettings}>Settings</button>
-          </nav>
-          <button className="profile" onClick={() => {
-            if (owner) setPage('account')
-            else openSettings()
+          <details ref={menu} className="home-menu" onKeyDown={event => {
+            if (event.key !== 'Escape' || !event.currentTarget.open) return
+            event.currentTarget.open = false
+            event.currentTarget.querySelector('summary')?.focus()
           }}>
-            <Avatar look={owner ? settings.look : guestLook} />{owner ? 'Account' : settings.name || 'Guest'} ⌄
-          </button>
+            <summary className="header-icon" aria-label="Menu"><span className="menu-lines" aria-hidden="true" /></summary>
+            <nav aria-label="Main">
+              <button onClick={() => navigateHome('learn')}>Learn</button>
+              {!owner && <button disabled={!count} onClick={() => navigateHome('practice')}>Practice</button>}
+              {!owner && <button onClick={() => navigateHome('village')}>Village</button>}
+              <button onClick={() => navigateHome('tutor')}>Ask Sensei</button>
+            </nav>
+          </details>
+          <strong className="brand"><SakuraMark /> NihonWorld</strong>
+          <div className="header-actions">
+            <button className="profile header-icon" aria-label="Profile" aria-haspopup="dialog" onClick={() => {
+              if (hasSession) openAccount()
+              else profileDialog.current?.showModal()
+            }}><Avatar look={owner ? settings.look : guestLook} /></button>
+            <button className="header-icon settings-gear" aria-label="Settings" title="Settings" aria-haspopup="dialog"
+              onClick={() => openSettings()}><span aria-hidden="true">⚙</span></button>
+          </div>
         </header>
+        <dialog ref={profileDialog} className="site-profile" aria-labelledby="profile-title">
+          <button className="close" aria-label="Close profile" onClick={() => profileDialog.current?.close()}>×</button>
+          <div className="profile-preview">
+            <Avatar look={guestLook} />
+            <h2 id="profile-title">{settings.name || 'Guest profile'}</h2>
+            <p>Hiragana lessons passed · {count} of {lessonIds.length}</p>
+            <p>Your guest progress is saved in this browser.</p>
+          </div>
+          <div className="actions">
+            <button onClick={() => openAccount()}>Sign in</button>
+            <button onClick={() => openAccount(true)}>Sign up</button>
+          </div>
+        </dialog>
         <dialog ref={settingsDialog} className="site-settings" aria-labelledby="settings-title">
           <button className="close" aria-label="Close settings" onClick={() => settingsDialog.current?.close()}>×</button>
           <h2 id="settings-title">Settings</h2>
           <p className="settings-note">Preferences apply to this browser.</p>
           <GuestSettings key={settingsSession} settings={settings} completed={count} guest={!owner} onSave={setSettings} />
-          {!owner && <>
-            <p>Guest progress is saved in this browser.</p>
+          <section className="settings-section settings-account" aria-labelledby="settings-account-title">
+            <h3 id="settings-account-title">Account</h3>
+            <p>{hasSession ? 'You’re signed in.' : 'You’re browsing as a guest.'}
+              {!auth && ' Demo profiles are stored in this browser.'}</p>
             <div className="actions">
-              <button onClick={() => setPage('account')}>{auth ? 'Account' : demoHandle ? 'Open demo profile' : 'Try demo accounts'}</button>
+              {hasSession ? <>
+                <button disabled={signingOut} onClick={() => openAccount()}>Open account</button>
+                <button disabled={signingOut} onClick={() => void signOutFromSettings()}>{signingOut ? 'Signing out…' : 'Sign out'}</button>
+              </> : <>
+                <button onClick={() => openAccount()}>Sign in</button>
+                <button onClick={() => openAccount(true)}>Sign up</button>
+              </>}
             </div>
-          </>}
+            <p role="status">{accountMessage}</p>
+          </section>
+          <details className="settings-section settings-about" ref={aboutSettings}>
+            <summary>About NihonWorld</summary>
+            <p>NihonWorld is a Japanese learning project for beginners. Study Hiragana, practise what you remember, and use it in village quests.</p>
+            <p>The guest experience saves your progress in this browser.</p>
+          </details>
         </dialog>
         <section className="panorama">
           <div className="petals" aria-hidden="true">{Array.from({ length: 12 }, (_, i) =>
@@ -297,7 +387,7 @@ function LearningApp({ owner, onStudy }: { owner: string | null; onStudy: (owner
           </div>
         ) : <p role="status">Saved progress could not be loaded. You can still take the lesson.</p>)}
         <div className="columns">
-          <section id="path">
+          <section id="path" tabIndex={-1}>
             <div className="section-title"><h2>Hiragana path</h2><span>{count} / 10 lessons</span></div>
             <ul className="lesson-list" aria-label="Hiragana lessons">
               {lessonIds.map(id => {
@@ -327,6 +417,27 @@ function LearningApp({ owner, onStudy }: { owner: string | null; onStudy: (owner
             </div>
           </aside>}
         </div>
+        <footer className="home-footer">
+          <div className="footer-intro">
+            <strong className="brand"><SakuraMark /> NihonWorld</strong>
+            <p>Learn Japanese one lesson and village quest at a time.</p>
+          </div>
+          <section aria-labelledby="footer-learn">
+            <h2 id="footer-learn">Learn</h2>
+            <button onClick={() => navigateHome('learn')}>Hiragana lessons</button>
+            <button onClick={() => navigateHome('tutor')}>Ask Sensei</button>
+          </section>
+          {!owner && <section aria-labelledby="footer-explore">
+            <h2 id="footer-explore">Explore</h2>
+            <button onClick={() => navigateHome('village')}>School square</button>
+            <button disabled={loading || storageWarning} onClick={() => navigateHome('journal')}>Quest journal</button>
+          </section>}
+          <section aria-labelledby="footer-nihonworld">
+            <h2 id="footer-nihonworld">NihonWorld</h2>
+            <button onClick={() => openSettings(true)}>About</button>
+            <button onClick={() => openAccount()}>{hasSession ? 'Account' : 'Sign in'}</button>
+          </section>
+        </footer>
       </main>
     )
   }
