@@ -227,7 +227,7 @@ function LearningApp({ owner, onStudy }: { owner: string | null; onStudy: (owner
     const lesson = lessons[current]
     const count = completedLessons.length
     return (
-      <main className="dashboard">
+      <main className={owner ? 'dashboard' : 'dashboard guest-dashboard'}>
         <header className="mast">
           <strong className="brand"><span aria-hidden="true">✿</span> NihonWorld</strong>
           <nav aria-label="Main">
@@ -261,6 +261,18 @@ function LearningApp({ owner, onStudy }: { owner: string | null; onStudy: (owner
             {basicKanaComplete ? 'Review vowels' : owner && progress[current] ? 'Retry lesson' : count || progress[current] ? 'Continue learning' : 'Start learning'} <span aria-hidden="true">→</span>
           </button>
         </section>
+        {!owner && (
+          <section className="guest-village-card" aria-labelledby="guest-village-title">
+            <div>
+              <h2 id="guest-village-title">School square</h2>
+              <p>{count ? 'Meet Sensei in the courtyard or check your village quests.' : 'Explore the courtyard. Pass Vowels to unlock Sensei’s first quest.'}</p>
+            </div>
+            <div className="actions">
+              <button onClick={() => setPage('village')}>Explore the village <span aria-hidden="true">→</span></button>
+              <button disabled={loading || storageWarning} onClick={() => setPage('journal')}>Quest journal</button>
+            </div>
+          </section>
+        )}
         {owner && loading && <p role="status">Loading account lessons…</p>}
         {storageWarning && (owner ? (
           <div className="notice"><p role="status">Couldn’t load your account lessons.</p>
@@ -296,9 +308,6 @@ function LearningApp({ owner, onStudy }: { owner: string | null; onStudy: (owner
               <StudyTime active={false} minutes={settings.minutes} />
               {!storageWarning && <GuestRewards progress={progress} />}
             </div>
-            <button className="visit" onClick={() => setPage('village')}>Explore the village →</button>
-            <button disabled={loading || storageWarning} onClick={() => setPage('journal')}>Quest journal</button>
-            {!count && <p>Pass Vowels to unlock practice and the teacher’s quest.</p>}
           </aside>}
         </div>
       </main>

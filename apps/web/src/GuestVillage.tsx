@@ -175,8 +175,13 @@ export function GuestVillage({ look, position, onMove, questUnlocked, trailOpen,
 
   return (
     <main className="welcome village-screen">
-      <p className="eyebrow">Village</p>
-      <h1 ref={heading} tabIndex={-1}>School square</h1>
+      <header className="village-header">
+        <div>
+          <p className="eyebrow">Village</p>
+          <h1 ref={heading} tabIndex={-1}>School square</h1>
+        </div>
+        <button onClick={onClose}>Back to lessons</button>
+      </header>
       <p id="village-help">Use the arrow keys, WASD, or tap and hold a direction on the pad.</p>
       <button className="ambience-toggle" disabled={!ambienceEnabled} aria-pressed={playingAmbience} onClick={() => void toggleAmbience()}>
         {playingAmbience ? '♫ Village ambience on · turn off' : ambienceEnabled ? '♫ Play village ambience' : 'Village ambience is off in settings'}
@@ -219,9 +224,6 @@ export function GuestVillage({ look, position, onMove, questUnlocked, trailOpen,
         {nearby && questUnlocked && 'The schoolteacher is ready to talk. Choose Talk to teacher or press Enter on the map.'}
         {nearby && !questUnlocked && '“Finish the vowels assessment and I’ll have a task for you.”'}
       </p>
-      <div className="actions">
-        <button onClick={onClose}>Back to lessons</button>
-      </div>
     </main>
   )
 }

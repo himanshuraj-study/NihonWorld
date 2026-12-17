@@ -201,7 +201,28 @@ dialog .notice { background: transparent; border: 0; padding: 0; }
 .account-review button { display: grid; width: 100%; gap: 4px; text-align: left; }
 .account-review button span:last-child { color: var(--pink); font-size: .85rem; }
 .stats summary { border-top: 1px solid var(--line); margin-top: 16px; padding-top: 14px; color: var(--pink); font-size: 14px; }
-.visit, .visit:enabled:hover { width: 100%; background: linear-gradient(0deg,#180f24f5,transparent), url('/square.png') center 26% / cover; text-align: left; padding: 86px 20px 16px; font-weight: 700; margin-bottom: 12px; }
+.guest-village-card {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  min-height: 180px;
+  margin-top: 16px;
+  padding: clamp(18px, 3.5vw, 30px);
+  border: 1px solid #ffc88745;
+  border-radius: 20px;
+  background: linear-gradient(90deg, #211429f5, #211429df 42%, #21142968),
+    url('/square.png') center 26% / cover;
+}
+.guest-village-card h2 { margin: 0 0 6px; color: #ffedd2; font-size: clamp(26px, 4vw, 36px); }
+.guest-village-card p { max-width: 34ch; color: #fff0e8; }
+.guest-village-card .actions { margin: 0; }
+.guest-village-card button { background: #2f1c39; border-color: #c48c83; }
+.welcome.village-screen { width: min(100%, 960px); padding: clamp(14px, 3vw, 28px); }
+.village-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 20px; }
+.village-header h1 { margin-block: 4px 10px; }
+.village-screen .village-map { border-color: #be897d; box-shadow: 0 6px 20px #10091680; }
 @media(max-width: 780px) {
   .welcome.village-screen { margin-top: 16px; padding: clamp(10px, 3vw, 20px); }
   .village-screen h1 { margin-top: 4px; }

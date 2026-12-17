@@ -1,10 +1,36 @@
 import { paintPerson, type Look } from './avatar.ts'
 import Phaser from 'phaser'
-import { guide, stepDuration, teacher, villageSize, type VillagePosition, type Direction } from './villageMap.ts'
+import { guide, stepDuration, teacher, trailStop, villageSize, type VillagePosition, type Direction } from './villageMap.ts'
 
 const tile = villageSize.tile * 2
 const width = villageSize.columns * tile
 const height = villageSize.rows * tile
+
+function drawTrailSigns(scene: Phaser.Scene, open: boolean) {
+  const art = scene.add.graphics()
+  for (const row of open ? [0, 1] : [1]) {
+    const x = open ? 535 : 497
+    const y = row * tile + 4
+    const size = open ? 30 : 42
+    art.fillStyle(0x321c32, .4).fillEllipse(x + size / 2 + 3, y + 34, size + 8, 8)
+    art.fillStyle(0x44293a).fillRect(x + 4, y + 9, 5, 27).fillRect(x + size - 9, y + 9, 5, 27)
+    art.fillStyle(0x47283b).fillRect(x, y, size, 26)
+    art.fillStyle(0x946047).fillRect(x + 2, y + 2, size - 4, 20)
+    art.fillStyle(open ? 0xffdc9a : 0xbe755f).fillRect(x + 5, y + 4, size - 10, 15)
+    art.fillStyle(0x60394a).fillRect(x + 3, y + 4, 2, 2).fillRect(x + size - 5, y + 4, 2, 2)
+    const stop = trailStop({ x: 10, y: row })
+    scene.add.text(x + size / 2, y + 11, open ? (stop === 0 ? 'き' : 'こ') : '×', {
+      fontSize: '15px', fontFamily: 'sans-serif', color: '#382035',
+    }).setOrigin(.5)
+  }
+}
+
+function nameMarker(scene: Phaser.Scene, position: VillagePosition, name: string) {
+  scene.add.text(position.x * tile + 24, position.y * tile - 4, name, {
+    fontSize: '14px', fontStyle: 'bold', color: '#fff4db', backgroundColor: '#352237',
+    padding: { x: 5, y: 2 },
+  }).setOrigin(.5, 1).setDepth(3)
+}
 
 function animateCourtyard(scene: Phaser.Scene) {
   const lights = [[148, 151], [181, 122], [268, 122], [356, 151], [491, 57], [548, 57], [594, 186], [333, 436], [434, 436]]
@@ -61,26 +87,14 @@ export function mountVillage(parent: HTMLElement, initial: VillagePosition, look
       },
       create(this: Phaser.Scene) {
         this.add.image(0, 0, 'school').setOrigin(0).setDisplaySize(width, height)
-        const signs = this.add.graphics()
-        for (const row of trailOpen ? [0, 1] : [1]) {
-          const x = (trailOpen ? 11 : 10) * tile
-          const y = row * tile
-          signs.fillStyle(0x482338).fillRect(x + 20, y + 20, 8, 26).fillRect(x, y + 4, tile, 32)
-          signs.fillStyle(trailOpen ? 0xffdf98 : 0xff99b4).fillRect(x + 3, y + 7, tile - 6, 26)
-          this.add.text(x + 24, y + 20, trailOpen ? (row ? 'き' : 'こ') : '×',
-            { fontSize: '22px', fontFamily: 'sans-serif', color: '#482338' }).setOrigin(0.5)
-        }
+        drawTrailSigns(this, trailOpen)
         if (!reduced) animateCourtyard(this)
         const npc = this.add.graphics().setPosition(teacher.x * tile + 10, teacher.y * tile)
         drawPerson(npc, 'down', 0, look, true)
         const aoi = this.add.graphics().setPosition(guide.x * tile + 10, guide.y * tile)
         drawPerson(aoi, 'down', 0, { style: 'Bun', color: 'Jade' }, false)
-        this.add.text(guide.x * tile + 24, guide.y * tile - 8, 'Aoi', {
-          fontSize: '18px', color: '#fff6df', stroke: '#301e38', strokeThickness: 4,
-        }).setOrigin(0.5, 1)
-        this.add.text(teacher.x * tile + 24, teacher.y * tile - 3, '!', {
-          font: 'bold 24px Arial', color: '#ffdf70', stroke: '#321a39', strokeThickness: 5,
-        }).setOrigin(.5, 1)
+        nameMarker(this, guide, 'Aoi')
+        nameMarker(this, teacher, 'Sensei')
         avatar = this.add.graphics().setPosition(xAt(position.x), position.y * tile)
         drawPerson(avatar, facing, 0, look)
         if (!reduced) {
@@ -116,7 +130,9 @@ export function mountVillage(parent: HTMLElement, initial: VillagePosition, look
         drawPerson(sprite, facing, 0, look)
         return
       }
+      // Turning flips around the sprite's centre without shifting its feet.
       sprite.setPosition(xAt(next.x - dx), (next.y - dy) * tile)
+      drawPerson(sprite, facing, 1, look)
       const trail = scene.add.graphics().setPosition((next.x - dx) * tile + 24, (next.y - dy) * tile + 39)
       sprite.setDepth(1)
       trail.fillStyle(0x54273e, .42)
@@ -129,7 +145,7 @@ export function mountVillage(parent: HTMLElement, initial: VillagePosition, look
         targets: sprite, x: xAt(next.x), y: next.y * tile, duration: stepDuration,
         onUpdate: (tween: Phaser.Tweens.Tween) => {
           const frame = Math.min(7, Math.floor(tween.progress * 8))
-          drawPerson(sprite, facing, [0, 1, 1, 0, 0, -1, -1, 0][frame], look)
+          drawPerson(sprite, facing, [1, 1, 0, 0, -1, -1, 0, 0][frame], look)
         },
         onComplete: () => drawPerson(sprite, facing, 0, look),
       })
