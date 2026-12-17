@@ -43,6 +43,17 @@ export function streakFor(days: number[], today = localDay()) {
   return { streak, best, freeze, activeToday: last === today }
 }
 
+export function activityWeek(days: number[], today = localDay()) {
+  const active = new Set(days)
+  return Array.from({ length: 7 }, (_, index) => {
+    const day = today - 6 + index
+    // Evaluate closed dates at the following midnight, before the next day's activity.
+    const streak = streakFor(days.filter(value => value <= day), Math.min(day + 1, today)).streak
+    const status = active.has(day) ? 'Studied' : day === today ? 'Pending' : streak ? 'Freeze used' : 'Inactive'
+    return { day, streak, status }
+  })
+}
+
 export function guestRewards(completed: number, days: number[], history: PracticeSession[], questXp: number, trailXp = 0) {
   const { rewardedSessions } = practiceTimeline(history)
   const xp = completed * 20 + rewardedSessions * 10 + questXp + trailXp
@@ -54,12 +65,13 @@ export function guestRewards(completed: number, days: number[], history: Practic
     target += 50
     level++
   }
-  const activity = streakFor([...days, ...history.map(session => session.activityDay ?? localDay(session.finishedAt))])
+  const activityDays = [...new Set([...days, ...history.map(session => session.activityDay ?? localDay(session.finishedAt))])]
+  const activity = streakFor(activityDays)
   const badges: string[] = outfitRewards.filter(item => completed >= item.required).map(item => item.badge)
   if (history.length) badges.push('First practice')
   if (activity.best >= 3) badges.push('Three-day streak')
   if (activity.best >= 7) badges.push('Seven-day streak')
   if (questXp) badges.push('Noticeboard restored')
   if (trailXp) badges.push('Trail cards restored')
-  return { xp, level, remaining, target, badges, ...activity }
+  return { xp, level, remaining, target, badges, activityDays, ...activity }
 }

@@ -152,3 +152,5 @@ See the [roadmap](../ROADMAP.md) for review stages and release checks.
 
 ## Learner profile
 Profile shows XP, level, streak, badges and Hiragana completion separately from mastery. Cloud profiles show lesson rewards only until activity history is available.
+
+The guest profile shows the last seven local dates through today. Selecting a date reveals its study status and streak. A protected day preserves the streak without counting as a study day.

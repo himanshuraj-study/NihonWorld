@@ -1,6 +1,24 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { guestRewards, localDay, streakFor } from '../src/rewards.ts'
+import { activityWeek, guestRewards, localDay, streakFor } from '../src/rewards.ts'
+
+test('week ends today, counts unique days and keeps today pending until study', () => {
+  const week = activityWeek([9, 9, 8, 11], 10)
+  assert.deepEqual(week.map(item => item.day), [4, 5, 6, 7, 8, 9, 10])
+  assert.deepEqual(week.slice(-2), [
+    { day: 9, status: 'Studied', streak: 2 },
+    { day: 10, status: 'Pending', streak: 2 },
+  ])
+  assert.equal(activityWeek([], 10).filter(item => item.status === 'Inactive').length, 6)
+})
+
+test('history retains earlier streaks and distinguishes protected and missed days', () => {
+  const week = activityWeek([1, 2, 3, 4, 5, 6, 7, 9, 11], 11)
+  assert.deepEqual(week.map(item => item.streak), [5, 6, 7, 7, 8, 0, 1])
+  assert.equal(week[3].status, 'Freeze used')
+  assert.equal(week[5].status, 'Inactive')
+  assert.equal(week.filter(item => item.status === 'Studied').length, 5)
+})
 
 test('XP counts each mode once and each due session once, including legacy data', () => {
   const session = day => ({

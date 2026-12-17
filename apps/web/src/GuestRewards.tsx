@@ -1,11 +1,35 @@
 import { useEffect, useState } from 'react'
 import { noticeboardQuest, trailQuest } from './noticeboardQuest.ts'
 import { loadQuestReward, loadPracticeHistory, type GuestProgress } from './guestProgress.ts'
-import { guestRewards, outfitRewards } from './rewards.ts'
+import { activityWeek, guestRewards, outfitRewards } from './rewards.ts'
 import { lessonIds, lessons, type LessonId } from './vowels.ts'
 import { mastery, type Skill } from './mastery.ts'
 
 const skills: Skill[] = ['recognition', 'typing', 'listening']
+
+function WeeklyActivity({ days }: { days: number[] }) {
+  const week = activityWeek(days)
+  const [selected, select] = useState<number>()
+  const current = week.find(item => item.day === selected) ?? week[6]
+  const format = (day: number, options: Intl.DateTimeFormatOptions) =>
+    new Date(day * 86400000).toLocaleDateString('en', { ...options, timeZone: 'UTC' })
+  const dateLabel = (day: number) => format(day, { month: 'short', day: 'numeric' })
+  const studied = week.filter(item => item.status === 'Studied').length
+  return <section className="activity-week" aria-label="Weekly activity">
+    <h3>Last 7 days <small>{studied} of 7 studied</small></h3>
+    <div className="activity-days">
+      {week.map(({ day, status, streak }, index) =>
+        <button key={day} data-status={status} aria-pressed={current.day === day}
+          aria-current={index === 6 ? 'date' : undefined}
+          aria-label={`${dateLabel(day)}, ${status}, streak ${streak}`} onClick={() => select(day)}>
+          {format(day, { weekday: 'narrow' })}
+          <b>{format(day, { day: 'numeric' })}</b>
+          <span aria-hidden="true">{{ Studied: '✓', 'Freeze used': '❄', Pending: '○', Inactive: '–' }[status]}</span>
+        </button>)}
+    </div>
+    <p aria-live="polite">{current === week[6] && 'Today · '}{dateLabel(current.day)} · {current.status} · {current.streak}-day streak</p>
+  </section>
+}
 
 function KanaMastery({ evidence, completed }: { evidence: ReturnType<typeof mastery>; completed: LessonId[] }) {
   const cards = completed.flatMap(id => [...lessons[id].cards])
@@ -101,6 +125,7 @@ function RewardSummary({ stats, profile, account = false, levelUp = false }: {
       {account ? <p>Streak history is unavailable for cloud lessons.</p> : <>
       <p>{!profile && `${stats.streak}-day streak · `}Best streak · {stats.best} days · {stats.freeze ? '1 freeze available' : 'No freeze available'}</p>
       <p>{stats.activeToday ? 'Daily goal complete' : 'Daily goal · Finish a lesson assessment, practice session or village quest.'}</p>
+      {profile && <WeeklyActivity days={stats.activityDays} />}
       </>}
       <details>
         <summary>Badges and rewards · {stats.badges.length} of {badges.length} earned</summary>

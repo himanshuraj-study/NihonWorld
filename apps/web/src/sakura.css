@@ -282,6 +282,16 @@ dialog.site-profile { color: var(--text); width: min(94%, 560px); padding: clamp
 .kana-summary li { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: .92rem; }
 .kana-summary b { flex: none; background: #ffffff10; padding: 4px 9px; border-radius: 10px; font-size: 1.3rem; }
 .kana-summary [data-mastered=true] { color: #a7e7cb; }
+.activity-week { margin-block: 18px; }
+.activity-week h3 { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px; margin-bottom: 12px; }
+.activity-week small { color: #ffbad2; font-size: .85rem; }
+.activity-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.activity-days button { display: grid; justify-items: center; gap: 4px; padding: 8px 0; min-width: 0; width: 100%; font-size: .85rem; border-radius: 12px; background: #ffffff0a; color: var(--text); }
+.activity-days b { font-size: 1rem; }
+.activity-days [data-status="Studied"] { background: #ffbad2; color: #32192d; }
+.activity-days [data-status="Freeze used"] { background: #bde5ff; color: #23314b; }
+.activity-days [aria-pressed=true] { box-shadow: 0 0 0 2px #ffdba4; }
+.activity-week p { font-size: .9rem; margin: 12px 0 0; }
 .profile-preview .avatar { width: 72px; }
 .profile-preview h2 { margin-bottom: 4px; overflow-wrap: anywhere; }
 .settings-account, .settings-about { margin-top: 14px; }
