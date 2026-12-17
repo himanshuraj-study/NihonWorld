@@ -52,12 +52,15 @@ export async function savePracticeSession(session: PracticeSession): Promise<num
       const transaction = database.transaction(practiceStore, 'readwrite')
       const store = transaction.objectStore(practiceStore)
       const request = store.getAll()
-      store.put({ ...session, activityDay: localDay(session.finishedAt) })
-      transaction.oncomplete = () => {
+      let xp = 0
+      request.onsuccess = () => {
         const before = request.result as PracticeSession[]
-        const after = [...before.filter(item => item.id !== session.id), session]
-        resolve(practiceTimeline(after).rewardedSessions > practiceTimeline(before).rewardedSessions ? 10 : 0)
+        if (before.some(item => item.id === session.id)) return
+        const after = [...before, session]
+        xp = practiceTimeline(after).rewardedSessions > practiceTimeline(before).rewardedSessions ? 10 : 0
+        store.add({ ...session, activityDay: localDay(session.finishedAt) })
       }
+      transaction.oncomplete = () => resolve(xp)
       transaction.onabort = () => reject(transaction.error ?? new Error('Practice session save aborted'))
     })
   } finally {
