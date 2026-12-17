@@ -38,6 +38,16 @@ export function GuestVillage({ look, position, onMove, questUnlocked, trailOpen,
   const ambienceNodes = useRef<AudioNode[]>([])
   const atGuide = nearGuide(position)
   const nearby = canTalkToTeacher(position)
+  const interaction = word ? (stop === 0 ? 'lower-sign' : 'upper-sign')
+    : atGuide ? (trailOpen ? 'aoi' : null)
+      : nearby && questUnlocked ? 'sensei' : null
+  const currentInteraction = useRef<Parameters<ReturnType<typeof mountVillage>['markInteraction']>[0]>(interaction)
+
+  useEffect(() => {
+    currentInteraction.current = interaction
+    renderer.current?.markInteraction(interaction)
+  }, [interaction])
+
   useEffect(() => () => {
     ambienceNodes.current.forEach(node => { try { (node as AudioScheduledSourceNode).stop() } catch {} })
     void audioContext.current?.close()
@@ -88,7 +98,9 @@ export function GuestVillage({ look, position, onMove, questUnlocked, trailOpen,
     void import('./villageScene.ts').then(({ mountVillage: mount }) => {
       if (!active || !parent.current) return
       renderer.current = mount(parent.current, currentPosition.current, look, trailOpen, () => {
-        if (active) setMapState('ready')
+        if (!active) return
+        renderer.current?.markInteraction(currentInteraction.current)
+        setMapState('ready')
       })
     }).catch(() => {
       if (active) setMapState('error')
@@ -164,10 +176,10 @@ export function GuestVillage({ look, position, onMove, questUnlocked, trailOpen,
     if (event.key === 'Enter' && word) {
       event.preventDefault()
       setRevealed(true)
-    } else if (event.key === 'Enter' && atGuide && trailOpen) {
+    } else if (event.key === 'Enter' && interaction === 'aoi') {
       event.preventDefault()
       onGuide()
-    } else if (event.key === 'Enter' && nearby && questUnlocked) {
+    } else if (event.key === 'Enter' && interaction === 'sensei') {
       event.preventDefault()
       onTalk()
     }
@@ -182,7 +194,7 @@ export function GuestVillage({ look, position, onMove, questUnlocked, trailOpen,
         </div>
         <button onClick={onClose}>Back to lessons</button>
       </header>
-      <p id="village-help">Use the arrow keys, WASD, or tap and hold a direction on the pad.</p>
+      <p id="village-help">Move with the arrow keys, WASD, or the pad. Press Enter on the map to use a highlighted interaction.</p>
       <button className="ambience-toggle" disabled={!ambienceEnabled} aria-pressed={playingAmbience} onClick={() => void toggleAmbience()}>
         {playingAmbience ? '♫ Village ambience on · turn off' : ambienceEnabled ? '♫ Play village ambience' : 'Village ambience is off in settings'}
       </button>
@@ -223,9 +235,9 @@ export function GuestVillage({ look, position, onMove, questUnlocked, trailOpen,
           </p>
           {word ? <button className="village-talk" aria-expanded={revealed} onClick={() => setRevealed(!revealed)}>
             {revealed ? 'Hide reading' : 'Reveal reading'}
-          </button> : atGuide && trailOpen ? (
+          </button> : interaction === 'aoi' ? (
             <button className="village-talk" onClick={onGuide}>Talk to Aoi</button>
-          ) : !atGuide && nearby && questUnlocked ? (
+          ) : interaction === 'sensei' ? (
             <button className="village-talk" onClick={onTalk}>Talk to Sensei</button>
           ) : null}
         </section>

@@ -5,13 +5,15 @@ import { guide, stepDuration, teacher, trailStop, villageSize, type VillagePosit
 const tile = villageSize.tile * 2
 const width = villageSize.columns * tile
 const height = villageSize.rows * tile
+const openTrailSign = { x: 535, width: 30 }
+type InteractionTarget = 'sensei' | 'aoi' | 'lower-sign' | 'upper-sign'
 
 function drawTrailSigns(scene: Phaser.Scene, open: boolean) {
   const art = scene.add.graphics()
   for (const row of open ? [0, 1] : [1]) {
-    const x = open ? 535 : 497
+    const x = open ? openTrailSign.x : 497
     const y = row * tile + 4
-    const size = open ? 30 : 42
+    const size = open ? openTrailSign.width : 42
     art.fillStyle(0x321c32, .4).fillEllipse(x + size / 2 + 3, y + 34, size + 8, 8)
     art.fillStyle(0x44293a).fillRect(x + 4, y + 9, 5, 27).fillRect(x + size - 9, y + 9, 5, 27)
     art.fillStyle(0x47283b).fillRect(x, y, size, 26)
@@ -26,7 +28,7 @@ function drawTrailSigns(scene: Phaser.Scene, open: boolean) {
 }
 
 function nameMarker(scene: Phaser.Scene, position: VillagePosition, name: string) {
-  scene.add.text(position.x * tile + 24, position.y * tile - 4, name, {
+  return scene.add.text(position.x * tile + 24, position.y * tile - 4, name, {
     fontSize: '14px', fontStyle: 'bold', color: '#fff4db', backgroundColor: '#352237',
     padding: { x: 5, y: 2 },
   }).setOrigin(.5, 1).setDepth(3)
@@ -111,6 +113,7 @@ function drawPerson(g: Phaser.GameObjects.Graphics, direction: Direction, stride
 export function mountVillage(parent: HTMLElement, initial: VillagePosition, look: Look, trailOpen: boolean, onReady: () => void) {
   let position = initial
   let avatar: Phaser.GameObjects.Graphics | undefined
+  let cues: Record<InteractionTarget, Phaser.GameObjects.Graphics> | undefined
   let facing: Direction = 'down'
   let lead = 1
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -131,8 +134,19 @@ export function mountVillage(parent: HTMLElement, initial: VillagePosition, look
         drawPerson(npc, 'down', 0, look, true)
         const aoi = this.add.graphics().setPosition(guide.x * tile + 10, guide.y * tile)
         drawPerson(aoi, 'down', 0, { style: 'Bun', color: 'Jade' }, false)
-        nameMarker(this, guide, 'Aoi')
-        nameMarker(this, teacher, 'Sensei')
+        const npcCue = (label: Phaser.GameObjects.Text) => {
+          const bounds = label.getBounds()
+          return this.add.graphics().setDepth(2).setVisible(false)
+            .lineStyle(3, 0xffdf9f).strokeRoundedRect(bounds.x - 4, bounds.y - 3, bounds.width + 8, bounds.height + 6, 6)
+        }
+        const signCue = (row: number) => this.add.graphics().setDepth(3).setVisible(false)
+          .lineStyle(3, 0xffdf9f).strokeRoundedRect(openTrailSign.x - 3, row * tile + 1, openTrailSign.width + 6, 32, 5)
+        cues = {
+          sensei: npcCue(nameMarker(this, teacher, 'Sensei')),
+          aoi: npcCue(nameMarker(this, guide, 'Aoi')),
+          'lower-sign': signCue(1),
+          'upper-sign': signCue(0),
+        }
         avatar = this.add.graphics().setPosition(xAt(position.x), position.y * tile)
         drawPerson(avatar, facing, 0, look)
         if (!reduced) {
@@ -154,6 +168,10 @@ export function mountVillage(parent: HTMLElement, initial: VillagePosition, look
     },
   })
   return {
+    markInteraction(target: InteractionTarget | null) {
+      if (!cues) return
+      for (const [name, cue] of Object.entries(cues)) cue.setVisible(name === target)
+    },
     move(next: VillagePosition) {
       const dx = next.x - position.x
       const dy = next.y - position.y
