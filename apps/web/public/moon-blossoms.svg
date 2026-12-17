@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 340">
+  <defs>
+    <radialGradient id="light">
+      <stop stop-color="#ffbe91" stop-opacity=".4"/>
+      <stop offset="1" stop-color="#ff8b98" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="moon" x2="0" y2="1">
+      <stop stop-color="#ffe6bb"/><stop offset="1" stop-color="#ffb59e" stop-opacity=".25"/>
+    </linearGradient>
+    <path id="petal" d="M0 0C-6-3-10-14-3-17L0-14 3-17C10-14 6-3 0 0"/>
+    <g id="flower">
+      <use href="#petal"/><use href="#petal" transform="rotate(72)"/>
+      <use href="#petal" transform="rotate(144)"/><use href="#petal" transform="rotate(216)"/>
+      <use href="#petal" transform="rotate(288)"/>
+      <circle r="3" fill="#ffe2a7"/>
+    </g>
+    <g id="spray">
+      <use href="#flower" fill="#d96891" transform="translate(-14 8) rotate(20) scale(.8)"/>
+      <use href="#flower" fill="#ffa6bf" transform="translate(9 4) rotate(55)"/>
+      <use href="#flower" fill="#ffd7db" transform="translate(-5 -13) scale(.72)"/>
+    </g>
+  </defs>
+  <circle cx="151" cy="145" r="150" fill="url(#light)"/>
+  <circle cx="151" cy="145" r="68" fill="url(#moon)"/>
+  <g fill="none" stroke="#ffcf9f" stroke-width="1.3" stroke-linecap="round" opacity=".65">
+    <circle cx="151" cy="145" r="74" stroke-width=".6"/>
+    <path d="M28 148h67a4 4 0 0 0 0-8H66a4 4 0 0 1 0-8h60M136 132h8M139 187h135a4 4 0 0 0 0-8h-65a4 4 0 0 1 0-8h31M73 198h49M183 198h33"/>
+  </g>
+  <path fill="#27182f" d="M398 268Q340 239 317 177L286 111 240 92 177 50 242 86 280 99 266 73 220 37 270 69 300 111 320 152 333 127 322 79 340 128 327 167Q355 224 398 240Z"/>
+  <path fill="none" stroke="#301a35" stroke-width="3" d="M263 99l-39 5-48-15m54 13-19 18m57-48-13-48m78 115 34-44m-41 95-55-41-43-3"/>
+  <use href="#spray" transform="translate(260 49) rotate(25)"/>
+  <use href="#spray" transform="translate(222 90) scale(.8)"/>
+  <use href="#spray" transform="translate(286 105) rotate(-30) scale(1.2)"/>
+  <use href="#spray" transform="translate(338 118) rotate(22)"/>
+  <use href="#spray" transform="translate(271 148) scale(.7)"/>
+  <use href="#spray" transform="translate(327 187) rotate(-25) scale(1.15)"/>
+  <g fill="#ffc3ce">
+    <use href="#flower" transform="translate(182 54) scale(.55)"/>
+    <use href="#flower" transform="translate(208 118) scale(.45)"/>
+    <use href="#flower" transform="translate(366 95) scale(.64)"/>
+    <use href="#petal" transform="translate(142 93) rotate(60) scale(.5)"/>
+    <use href="#petal" transform="translate(250 220) rotate(-40) scale(.65)"/>
+    <use href="#petal" transform="translate(126 246) rotate(55) scale(.6)"/>
+    <use href="#petal" transform="translate(82 277) rotate(-54) scale(.42)"/>
+    <use href="#petal" transform="translate(222 288) rotate(35) scale(.5)"/>
+  </g>
+</svg>

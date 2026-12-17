@@ -199,6 +199,23 @@
 }
 body { display: block; padding: 0 5vw 60px; background: radial-gradient(ellipse at 60% 0%, #2c1e38, transparent 60%), var(--canvas); }
 #root { margin: auto; width: min(100%, 1120px); }
+body:has(.dashboard) {
+  background:
+    url('/waves.svg'),
+    radial-gradient(ellipse 58% 32% at 94% 68%, #653852, transparent),
+    radial-gradient(ellipse 70% 40% at 0% 32%, #553351, transparent),
+    linear-gradient(155deg, #34223f, #2d243e 48%, #392640 80%, #271e35);
+}
+@media (min-width: 781px) {
+  .guest-dashboard .columns aside { display: flex; flex-direction: column; }
+  .guest-dashboard .columns aside::after {
+    content: '';
+    flex: 1 0 0;
+    background: url('/moon-blossoms.svg') center center / contain no-repeat;
+    opacity: .82;
+    mask-image: linear-gradient(to left, transparent, black 12%);
+  }
+}
 .welcome { margin: 5vh auto; box-shadow: 0 18px 60px #08051144; }
 .welcome h1, .dashboard h1, .dashboard h2 { font-family: Georgia, serif; font-weight: 500; letter-spacing: -.035em; }
 .welcome .eyebrow { color: var(--pink); }
