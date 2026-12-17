@@ -151,6 +151,8 @@ Test resuming a lesson with dark mode, each daily goal and both audio preference
 See the [roadmap](../ROADMAP.md) for review stages and release checks.
 
 ## Learner profile
+
+Guests can edit their display name, select an avatar preset and customize hair and unlocked outfit colors. Preview changes from three angles before saving to this browser or cancel to discard them.
 Profile shows XP, level, streak, badges and Hiragana completion separately from mastery. Cloud profiles show lesson rewards only until activity history is available.
 
 The guest profile shows the last seven local dates through today. Selecting a date reveals its study status and streak. A protected day preserves the streak without counting as a study day.

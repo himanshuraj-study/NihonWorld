@@ -25,6 +25,12 @@
 }
 .portrait strong { background: #27192fee; padding: 3px 14px; border-radius: 16px; max-width: 100%; }
 .wardrobe .avatar { width: 96px; background: transparent; border-radius: 0; }
+.wardrobe .avatar-presets .avatar { display: block; width: min(56px, 100%); margin: auto; }
+.wardrobe .look-caption { color: #ffbad2; margin: 10px 0; }
+.site-profile .wardrobe .portrait { position: sticky; top: 0; z-index: 1; background-color: #302139; }
+@media (max-height: 620px) {
+  .site-profile .wardrobe .portrait { position: static; }
+}
 .study-options { display: grid; gap: 12px; }
 .settings-section input:not([type=checkbox]) {
   margin-top: 6px;

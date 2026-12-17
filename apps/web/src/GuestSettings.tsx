@@ -5,9 +5,17 @@ import { earnedLook, outfitRewards } from './rewards.ts'
 
 import { goals, saveSettings, type Settings } from './settings.ts'
 
-export function GuestSettings({ settings, completed, guest, onSave }: {
+const presets = [
+  { name: 'Haru', look: { style: 'Crop', color: 'Sky' } },
+  { name: 'Hana', look: { style: 'Bob', color: 'Sakura' } },
+  { name: 'Ren', look: { style: 'Bun', color: 'Jade' } },
+] as const
+
+export function GuestSettings({ settings, completed, guest, onSave, onCancel }: {
   settings: Settings; completed: number; guest: boolean; onSave: (value: Settings) => void
+  onCancel?: () => void
 }) {
+  const [facing, setFacing] = useState<'down' | 'right' | 'up'>('down')
   const [draft, setDraft] = useState(settings)
   const preview = earnedLook(draft.look, completed)
   const [message, setMessage] = useState('')
@@ -29,13 +37,27 @@ export function GuestSettings({ settings, completed, guest, onSave }: {
         }
       }}>
         {guest && <section className="wardrobe settings-section">
-          <h3>Guest profile</h3>
+          <h3>{onCancel ? 'Customize avatar' : 'Guest profile'}</h3>
           <label>Display name <input value={draft.name} maxLength={30} placeholder="Guest"
             onChange={event => change({ name: event.target.value })} /></label>
           <div className="portrait">
-            <Avatar look={preview} />
+            <Avatar look={preview} facing={facing} />
             <strong>{draft.name.trim() || 'Guest'}</strong>
           </div>
+          {onCancel && <>
+            <div role="group" aria-label="Preview angle">
+              {(['down', 'right', 'up'] as const).map(direction =>
+                <button key={direction} type="button" aria-pressed={direction === facing}
+                  onClick={() => setFacing(direction)}>{{ down: 'Front', right: 'Side', up: 'Back' }[direction]}</button>)}
+            </div>
+            <strong>Avatar presets</strong>
+            <div role="group" aria-label="Avatar presets" className="avatar-presets">
+              {presets.map(({ name, look }) =>
+                <button key={name} type="button" aria-label={name} aria-pressed={look.style === preview.style && look.color === preview.color}
+                  onClick={() => change({ look })}><Avatar look={look} />{name}</button>)}
+            </div>
+            <p className="look-caption" aria-live="polite">{preview.style} hair · {preview.color} outfit</p>
+          </>}
           <div>
             <strong>Hairstyle</strong>
             <div role="group" aria-label="Hairstyle">
@@ -61,7 +83,7 @@ export function GuestSettings({ settings, completed, guest, onSave }: {
             </small>)}
           </div>
         </section>}
-        <div className="settings-preferences">
+        {!onCancel && <div className="settings-preferences">
           <section className="study-options settings-section">
             <h3>Learning</h3>
             <strong>Daily goal in minutes</strong>
@@ -77,8 +99,9 @@ export function GuestSettings({ settings, completed, guest, onSave }: {
             <label><input type="checkbox" checked={draft.largeText} onChange={event => change({ largeText: event.target.checked })} /> Use larger text</label>
             {guest && <label><input type="checkbox" checked={draft.ambience} onChange={event => change({ ambience: event.target.checked })} /> Allow village ambience</label>}
           </section>
-        </div>
-        <button className="primary">Save settings</button>
+        </div>}
+        <button className="primary">{onCancel ? 'Save profile' : 'Save settings'}</button>
+        {onCancel && <button type="button" onClick={onCancel}>Cancel</button>}
         <p role="status">{message}</p>
       </form>
   )

@@ -65,6 +65,7 @@ function LearningApp({ owner, signedIn, onStudy }: {
   const [settings, setSettings] = useState(loadSettings)
   const settingsDialog = useRef<HTMLDialogElement>(null)
   const profileDialog = useRef<HTMLDialogElement>(null)
+  const [editingProfile, setEditingProfile] = useState(false)
   const aboutSettings = useRef<HTMLDetailsElement>(null)
   const menu = useRef<HTMLDetailsElement>(null)
   const [settingsSession, setSettingsSession] = useState(0)
@@ -318,12 +319,21 @@ function LearningApp({ owner, signedIn, onStudy }: {
               onClick={() => openSettings()}><span aria-hidden="true">⚙</span></button>
           </div>
         </header>
-        <dialog ref={profileDialog} className="site-profile" aria-labelledby="profile-title">
+        <dialog ref={profileDialog} className="site-profile" aria-labelledby="profile-title" onClose={() => setEditingProfile(false)}>
           <button className="close" aria-label="Close profile" onClick={() => profileDialog.current?.close()}>×</button>
+          {editingProfile ? <>
+            <h2 id="profile-title">Edit profile</h2>
+            <GuestSettings guest settings={settings} completed={count} onCancel={() => setEditingProfile(false)}
+              onSave={value => {
+                setSettings(value)
+                setEditingProfile(false)
+              }} />
+          </> : <>
           <div className="profile-preview">
             <Avatar look={owner ? settings.look : guestLook} />
             <h2 id="profile-title">{owner ? 'Learner profile' : settings.name || 'Guest profile'}</h2>
             <p>{owner ? 'Account lessons' : 'Guest progress on this browser'}</p>
+            {!owner && <button disabled={loading || storageWarning} onClick={() => setEditingProfile(true)}>Edit profile</button>}
           </div>
           {loading ? <p role="status">Loading progress…</p> : storageWarning ?
             <button onClick={reloadLessons}>Retry loading progress</button> : <>
@@ -342,6 +352,7 @@ function LearningApp({ owner, signedIn, onStudy }: {
             <button onClick={() => openAccount(true)}>Sign up</button>
             </>}
           </div>
+          </>}
         </dialog>
         <dialog ref={settingsDialog} className="site-settings" aria-labelledby="settings-title">
           <button className="close" aria-label="Close settings" onClick={() => settingsDialog.current?.close()}>×</button>
