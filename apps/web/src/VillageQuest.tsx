@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { KanaChoices } from './KanaChoices.tsx'
+import { Avatar } from './AvatarPreview.tsx'
+import { defaultLook } from './avatar.ts'
 import { claimQuestReward, loadQuestReward } from './guestProgress.ts'
 import { trailQuest, type Quest } from './noticeboardQuest.ts'
 import { checkpointKey, greeting, readCheckpoint } from './npcMemory.ts'
@@ -98,9 +100,12 @@ export function VillageQuest({ quest, name, passed, onClose }: {
       {checkpointFailed && phase !== 'result' && <p role="status">This browser couldn’t access your checkpoint. Finish in one visit to keep your progress.</p>}
       {phase === 'intro' && memory !== 'loading' && (
         <>
-          <section className="dialogue-card">
-            <span className="sensei-avatar" aria-hidden="true">{guide ? 'あ' : '師'}</span>
+          <section className="dialogue-card village-dialogue">
+            <div aria-hidden="true">
+              <Avatar sensei={!guide} look={guide ? { style: 'Bun', color: 'Jade' } : defaultLook} />
+            </div>
             <div><strong>{guide ? 'Aoi' : 'Sensei'}</strong>
+              <small>{guide ? 'North trail' : 'School square'}</small>
               <p className="sensei-line" aria-live="polite">
                 {topic === 'welcome' && <>{name && `Hi, ${name}! `}{memory === 'failed' ? quest.intro : greeting(quest, passed, savedXp !== undefined, index)}</>}
                 {topic === 'story' && (guide ? 'On the trail we call out and listen for an echo. Can you hear your own voice coming back?' : 'We meet at the station in the morning. Then we take the train to the sea!')}

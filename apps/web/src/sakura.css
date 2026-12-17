@@ -338,6 +338,29 @@ dialog .notice { background: transparent; border: 0; padding: 0; }
   border-radius: 18px;
   background: linear-gradient(130deg, #3e2945, #291d37);
 }
+.village-dialogue {
+  grid-template-columns: clamp(56px, 12vw, 108px) minmax(0, 1fr);
+  background: linear-gradient(90deg, #25193299, #251932fa 30%), url('/square.png') center / cover;
+  border: 2px solid #d99c88;
+  box-shadow: inset 0 0 0 4px #291a32;
+  padding: clamp(12px, 3vw, 24px);
+  overflow-wrap: anywhere;
+}
+.village-dialogue .avatar {
+  width: 100%;
+  background: radial-gradient(#ffda98, #e18ca2);
+  border: 2px solid #ffe4bb;
+  border-radius: 40% 40% 12px 12px;
+}
+.village-dialogue strong { display: block; color: #ffbad2; font-size: 1.3rem; }
+.village-dialogue small { color: #ffdba4; }
+.village-dialogue .sensei-line { line-height: 1.65; margin-bottom: 0; }
+@media (max-width: 480px) {
+  .village-dialogue > div:last-child { display: contents; }
+  .village-dialogue > div:first-child { grid-row: span 2; }
+  .village-dialogue { row-gap: 2px; }
+  .village-dialogue .sensei-line { grid-column: 1 / -1; }
+}
 .sensei-avatar {
   display: grid;
   place-items: center;

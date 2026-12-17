@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { paintPerson, type Look } from './avatar.ts'
 
-export function Avatar({ look }: { look: Look }) {
+export function Avatar({ look, sensei = false }: { look: Look; sensei?: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
     const ctx = canvas.current?.getContext('2d')
@@ -10,7 +10,7 @@ export function Avatar({ look }: { look: Look }) {
     paintPerson((x, y, w, h, color) => {
       ctx.fillStyle = '#' + color.toString(16).padStart(6, '0')
       ctx.fillRect(x + 6, y + 4, w, h)
-    }, 'down', 0, look)
-  }, [look])
+    }, 'down', 0, look, sensei)
+  }, [look, sensei])
   return <canvas className="avatar" ref={canvas} width={26} height={26} aria-label={look.style + ' hairstyle, ' + look.color + ' outfit'} />
 }

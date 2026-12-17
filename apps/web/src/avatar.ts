@@ -49,7 +49,7 @@ export function paintPerson(box: (x: number, y: number, w: number, h: number, co
     s: 0xffc69c, w: 0xfff6d2, m: 0xae5658, r: 0xf38c83, p: sensei ? 0xffcf55 : outfits[look.color],
   }
   const sideways = direction === 'left' || direction === 'right'
-  const lift = stride ? -1 : 0
+  const lift = Math.abs(stride) === .5 ? -1 : 0
   if (!sensei && look.style === 'Bun') {
     box(4, lift - 3, 6, 4, colors.k)
     box(5, lift - 2, 4, 3, colors.b)
@@ -61,10 +61,11 @@ export function paintPerson(box: (x: number, y: number, w: number, h: number, co
   }
   for (const sign of [-1, 1]) {
     const step = stride * sign
-    const x = sideways ? 5 + 3 * step : 5 + 2 * sign
-    const y = step < 0 ? 16 : 18
+    const x = sideways ? 5 + Math.round(4 * step) : 5 + 2 * sign
+    const y = step < 0 ? (step === -.5 ? 15 : 17) : 18
     box(x, y - 2, 4, 5, colors.k)
     box(x + 1, y, 3, 1, colors.w)
+    if (sideways) box(x + 3, y + 1, 2, 2, colors.k)
   }
   box(2, 11 + lift, 10, 7, colors.k)
   box(3, 11 + lift, 8, 6, colors.p)
@@ -74,7 +75,7 @@ export function paintPerson(box: (x: number, y: number, w: number, h: number, co
     const x = sideways ? 5 - stride * 2 : 5 + sign * 5
     box(x, 12 + lift, 4, 5, colors.k)
     box(x + 1, 13 + lift, 2, 3, colors.p)
-    box(x + 1, 16 + lift + sign * stride, 2, 1, colors.s)
+    box(x + 1, 16 + lift - Math.round(sign * stride), 2, 1, colors.s)
   }
   const head = sideways ? side : direction === 'up' ? back : front
   head.forEach((line, y) => [...line].forEach((pixel, x) => {
