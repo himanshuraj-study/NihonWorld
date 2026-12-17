@@ -31,13 +31,18 @@ export function GuestSettings({ settings, completed, onSave }: {
         }
       }}>
         <div className="wardrobe">
-          <Avatar look={preview} />
+          <div className="portrait">
+            <Avatar look={preview} />
+            <strong>{draft.name.trim() || 'Guest'}</strong>
+          </div>
           <div>
+            <strong>Hairstyle</strong>
             <div role="group" aria-label="Hairstyle">
               {(Object.keys(hair) as Array<keyof typeof hair>).map(style =>
                 <button key={style} type="button" aria-pressed={draft.look.style === style}
                   onClick={() => change({ look: { ...draft.look, style } })}>{style}</button>)}
             </div>
+            <strong>Outfit color</strong>
             <div role="group" aria-label="Outfit color">
               {(Object.keys(outfits) as Array<keyof typeof outfits>).map(color => {
                 const locked = outfitRewards.find(item => item.color === color && completed < item.required)
@@ -55,14 +60,18 @@ export function GuestSettings({ settings, completed, onSave }: {
             </small>)}
           </div>
         </div>
+        <div className="study-options">
         <label>Display name <input value={draft.name} maxLength={30} placeholder="Guest"
           onChange={event => change({ name: event.target.value })} /></label>
-        <label>Daily study target <select value={draft.minutes} onChange={event => change({ minutes: Number(event.target.value) })}>
-          {goals.map(goal => <option key={goal} value={goal}>{goal} minutes</option>)}
-        </select></label>
+        <strong>Daily goal in minutes</strong>
+        <div role="group" aria-label="Daily goal in minutes">
+          {goals.map(goal => <button key={goal} type="button" aria-pressed={draft.minutes === goal}
+            onClick={() => change({ minutes: goal })}>{goal}</button>)}
+        </div>
         <label><input type="checkbox" checked={draft.romaji} onChange={event => change({ romaji: event.target.checked })} /> Show Romaji when opening a lesson</label>
         <label><input type="checkbox" checked={draft.audio} onChange={event => change({ audio: event.target.checked })} /> Play the first kana when opening a lesson</label>
-        <label><input type="checkbox" checked={draft.ambience} onChange={event => change({ ambience: event.target.checked })} /> Enable optional village ambience</label>
+        <label><input type="checkbox" checked={draft.ambience} onChange={event => change({ ambience: event.target.checked })} /> Play village ambience</label>
+        </div>
         <button className="primary">Save settings</button>
         <p role="status">{message}</p>
       </form>
