@@ -209,7 +209,7 @@ dialog .notice { background: transparent; border: 0; padding: 0; }
   .columns { grid-template-columns: 1fr; gap: 20px; }
   .mast { flex-wrap: wrap; padding: 14px 0; }
   .brand { font-size: 20px; }
-  nav { order: 3; width: 100%; justify-content: space-between; gap: 0; }
+  nav { order: 3; width: 100%; flex-wrap: wrap; justify-content: space-between; gap: 0; }
   .mast button { padding: 6px 10px; }
   .profile { max-width: 44%; }
   .profile span { display: none; }
@@ -221,6 +221,25 @@ dialog .notice { background: transparent; border: 0; padding: 0; }
   .lesson-list small { letter-spacing: 0; }
   .columns h2 { font-size: 24px; }
   .welcome { padding: 20px; }
+}
+@media (max-width: 380px) {
+  .study .kana-grid { grid-template-columns: minmax(0, 1fr); }
+  .study .kana-card .audio-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    width: 100%;
+  }
+  .study .kana-card .audio-actions button { padding-inline: 5px; }
+  .study .kana-card .audio-actions button:last-child { grid-column: 1 / -1; }
+  .village-controls {
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-areas:
+      '. up .'
+      'left down right'
+      'talk talk talk';
+  }
+  .village-controls .village-talk { justify-self: stretch; }
 }
 @media(prefers-reduced-motion: reduce) {
   .petals { display: none; }
@@ -255,7 +274,6 @@ dialog .notice { background: transparent; border: 0; padding: 0; }
 .tutor-languages p { margin-top: 6px; }
 @media (max-width: 520px) {
   .tutor-languages { grid-template-columns: 1fr; }
-  .mast nav { flex-wrap: wrap; }
 }
 .xp-count { display: inline-block; }
 .badge-list { display: flex; flex-wrap: wrap; gap: 8px; padding: 0; list-style: none; }
