@@ -1,29 +1,46 @@
 import { useEffect, useRef, useState } from 'react'
 import { KanaChoices } from './KanaChoices.tsx'
-import { claimNoticeboardReward, loadNoticeboardReward } from './guestProgress.ts'
-import { noticeboardQuest } from './noticeboardQuest.ts'
+import { claimQuestReward, loadQuestReward } from './guestProgress.ts'
+import { trailQuest, type Quest } from './noticeboardQuest.ts'
+import { checkpointKey, greeting, readCheckpoint } from './npcMemory.ts'
+import type { LessonId } from './vowels.ts'
 
-export function VillageQuest({ onClose }: { onClose: () => void }) {
+export function VillageQuest({ quest, name, passed, onClose }: {
+  quest: Quest; name: string; passed: LessonId[]; onClose: () => void
+}) {
+  const guide = quest.id === trailQuest.id
+  const [topic, setTopic] = useState<'welcome' | 'story' | 'hint'>('welcome')
+  const [memory, setMemory] = useState<'loading' | 'ready' | 'failed'>('loading')
+  const [checkpointFailed, setCheckpointFailed] = useState(false)
   const [phase, setPhase] = useState<'intro' | 'puzzle' | 'result'>('intro')
   const [index, setIndex] = useState(0)
   const [answer, setAnswer] = useState<string>()
-  const [reward, setReward] = useState<Awaited<ReturnType<typeof claimNoticeboardReward>>>()
+  const [reward, setReward] = useState<Awaited<ReturnType<typeof claimQuestReward>>>()
   const [savedXp, setSavedXp] = useState<number>()
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'failed'>('idle')
   const title = useRef<HTMLHeadingElement>(null)
   const next = useRef<HTMLButtonElement>(null)
-  const prompt = noticeboardQuest.prompts[index]
+  const prompt = quest.prompts[index]
   const correct = answer === prompt.kana
 
   useEffect(() => {
     let active = true
-    void loadNoticeboardReward().then(value => {
-      if (active) setSavedXp(value?.xp)
+    void loadQuestReward(quest).then(value => {
+      if (!active) return
+      setSavedXp(value?.xp)
+      if (!value) {
+        try {
+          setIndex(readCheckpoint(quest, localStorage.getItem(checkpointKey(quest))))
+        } catch {
+          setCheckpointFailed(true)
+        }
+      }
+      setMemory('ready')
     }).catch(() => {
-      // The quest can still be played. A save failure is shown when claiming the reward.
+      if (active) setMemory('failed')
     })
     return () => { active = false }
-  }, [])
+  }, [quest])
   useEffect(() => { title.current?.focus() }, [phase, index])
   useEffect(() => {
     if (answer !== undefined) next.current?.focus()
@@ -32,24 +49,42 @@ export function VillageQuest({ onClose }: { onClose: () => void }) {
   async function saveReward() {
     setSaveState('saving')
     try {
-      const result = await claimNoticeboardReward()
+      const result = await claimQuestReward(quest)
       setReward(result)
       setSavedXp(result.xp)
       setSaveState('saved')
+      try {
+        localStorage.removeItem(checkpointKey(quest))
+      } catch {
+        // A completed reward takes precedence over any old checkpoint.
+      }
     } catch {
       setSaveState('failed')
     }
   }
 
+  function choose(option: string) {
+    if (answer !== undefined) return
+    setAnswer(option)
+    if (option !== prompt.kana || savedXp !== undefined || memory !== 'ready') return
+    if (index + 1 === quest.prompts.length) return
+    try {
+      localStorage.setItem(checkpointKey(quest), String(index + 1))
+      setCheckpointFailed(false)
+    } catch {
+      setCheckpointFailed(true)
+    }
+  }
+
   function advance() {
     if (answer === undefined) return
-    if (correct && index + 1 === noticeboardQuest.prompts.length) {
+    if (correct && index + 1 === quest.prompts.length) {
       setPhase('result')
       void saveReward()
       return
     }
     setAnswer(undefined)
-    if (correct) setIndex(value => value + 1)
+    if (correct) setIndex(index + 1)
     else title.current?.focus()
   }
 
@@ -57,18 +92,27 @@ export function VillageQuest({ onClose }: { onClose: () => void }) {
     <main className="welcome">
       {phase === 'puzzle' && <StudyTime active />}
       <p className="eyebrow">Village / Language quest</p>
-      <h1 ref={title} tabIndex={-1}>{phase === 'result' ? 'Noticeboard restored' : noticeboardQuest.title}</h1>
+      <h1 ref={title} tabIndex={-1}>{phase === 'result' ? quest.result : quest.title}</h1>
 
-      {phase === 'intro' && (
+      {memory === 'loading' && <p role="status">Checking quest progress…</p>}
+      {checkpointFailed && phase !== 'result' && <p role="status">This browser couldn’t access your checkpoint. Finish in one visit to keep your progress.</p>}
+      {phase === 'intro' && memory !== 'loading' && (
         <>
-          <p>The schoolteacher needs help restoring three words on the village noticeboard for a trip to the sea.</p>
-          <div className="quest-notice">
-            <p><strong>Schoolteacher</strong></p>
-            <p>“A few kana have faded. Use the English clues to put the missing characters back.”</p>
-          </div>
-          <p className="notice">{savedXp === undefined ? `First completion reward · ${noticeboardQuest.xp} XP` : `Quest complete · ${savedXp} XP already earned`}</p>
+          <section className="dialogue-card">
+            <span className="sensei-avatar" aria-hidden="true">{guide ? 'あ' : '師'}</span>
+            <div><strong>{guide ? 'Aoi' : 'Sensei'}</strong>
+              <p className="sensei-line" aria-live="polite">
+                {topic === 'welcome' && <>{name && `Hi, ${name}! `}{memory === 'failed' ? quest.intro : greeting(quest, passed, savedXp !== undefined, index)}</>}
+                {topic === 'story' && (guide ? 'On the trail we call out and listen for an echo. Can you hear your own voice coming back?' : 'We meet at the station in the morning. Then we take the train to the sea!')}
+                {topic === 'hint' && (guide ? 'Say か・き・く・け・こ slowly. Which sound starts the word on each card?' : 'Try saying あ・い・う・え・お. Each word on the board begins with one of these vowels.')}
+              </p>
+            </div>
+          </section>
+          <p className="notice">{memory === 'failed' ? 'Quest history unavailable. You can still play.' : savedXp === undefined ? `First completion reward · ${quest.xp} XP` : `Quest complete · ${savedXp} XP already earned`}</p>
           <div className="actions">
-            <button className="primary" onClick={() => setPhase('puzzle')}>{savedXp === undefined ? 'Start quest' : 'Replay quest'}</button>
+            <button className="primary" onClick={() => setPhase('puzzle')}>{savedXp !== undefined ? 'Replay quest' : index ? `Resume at word ${index + 1}` : 'Start quest'}</button>
+            <button aria-pressed={topic === 'story'} onClick={() => setTopic(topic === 'story' ? 'welcome' : 'story')}>{guide ? 'How do we play?' : 'Where are we going?'}</button>
+            <button aria-pressed={topic === 'hint'} onClick={() => setTopic(topic === 'hint' ? 'welcome' : 'hint')}>Give me a hint</button>
             <button onClick={onClose}>Back to village</button>
           </div>
         </>
@@ -76,11 +120,11 @@ export function VillageQuest({ onClose }: { onClose: () => void }) {
 
       {phase === 'puzzle' && (
         <>
-          <p>Word {index + 1} of {noticeboardQuest.prompts.length} · {prompt.meaning}</p>
+          <p>Word {index + 1} of {quest.prompts.length} · {prompt.meaning}</p>
           <div className="quest-notice quest-word kana" lang="ja">
             <span className="quest-gap">{correct ? prompt.kana : '□'}</span>{prompt.word.slice(1)}
           </div>
-          <KanaChoices options={prompt.choices} answer={answer} onSelect={option => setAnswer(previous => previous ?? option)} />
+          <KanaChoices options={prompt.choices} answer={answer} onSelect={choose} />
           {answer !== undefined && (
             <p className="notice" role="status">
               {correct ? (
@@ -92,7 +136,7 @@ export function VillageQuest({ onClose }: { onClose: () => void }) {
           )}
           <div className="actions">
             <button ref={next} className="primary" disabled={answer === undefined} onClick={advance}>
-              {answer !== undefined && !correct ? 'Try again' : index + 1 === noticeboardQuest.prompts.length ? 'Finish quest' : 'Next word'}
+              {answer !== undefined && !correct ? 'Try again' : index + 1 === quest.prompts.length ? 'Finish quest' : 'Next word'}
             </button>
             <button onClick={onClose}>Back to village</button>
           </div>
@@ -101,7 +145,7 @@ export function VillageQuest({ onClose }: { onClose: () => void }) {
 
       {phase === 'result' && (
         <>
-          <p>“Thank you! Now everyone knows to meet at the station in the morning for our trip to the sea.”</p>
+          <p>“{quest.thanks}”</p>
           <p className="notice" role="status">
             {saveState === 'saving' && 'Saving your quest reward…'}
             {saveState === 'failed' && 'Your reward could not be saved in this browser.'}

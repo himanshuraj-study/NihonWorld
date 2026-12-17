@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import type { Look } from './avatar.ts'
 import type { mountVillage } from './villageScene.ts'
-import { canTalkToTeacher, moveInVillage, stepDuration, teacher, type Direction, type VillagePosition } from './villageMap.ts'
+import { canTalkToTeacher, moveInVillage, nearGuide, stepDuration, teacher, trailStop, type Direction, type VillagePosition } from './villageMap.ts'
+import { lessons } from './vowels.ts'
 
 const keyDirections: Record<string, Direction | undefined> = {
   ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right',
@@ -14,26 +15,79 @@ const controls = [
 type GuestVillageProps = {
   look: Look
   position: VillagePosition
-  onMove: (update: (previous: VillagePosition) => VillagePosition) => void
+  onMove: (position: VillagePosition) => void
   questUnlocked: boolean
+  trailOpen: boolean
+  ambienceEnabled: boolean
+  onGuide: () => void
   onTalk: () => void
   onClose: () => void
 }
 
-export function GuestVillage({ look, position, onMove, questUnlocked, onTalk, onClose }: GuestVillageProps) {
+export function GuestVillage({ look, position, onMove, questUnlocked, trailOpen, ambienceEnabled, onGuide, onTalk, onClose }: GuestVillageProps) {
+  const [revealed, setRevealed] = useState(false)
+  const stop = trailOpen ? trailStop(position) : null
+  const word = stop === null ? null : lessons['hiragana-k-row'].cards[stop === 0 ? 1 : 4]
   const parent = useRef<HTMLDivElement>(null)
   const renderer = useRef<ReturnType<typeof mountVillage> | null>(null)
   const currentPosition = useRef(position)
   const heading = useRef<HTMLHeadingElement>(null)
   const [mapState, setMapState] = useState<'loading' | 'ready' | 'error'>('loading')
+  const [playingAmbience, setPlayingAmbience] = useState(false)
+  const audioContext = useRef<AudioContext | undefined>(undefined)
+  const ambienceNodes = useRef<AudioNode[]>([])
+  const atGuide = nearGuide(position)
   const nearby = canTalkToTeacher(position)
+  useEffect(() => () => {
+    ambienceNodes.current.forEach(node => { try { (node as AudioScheduledSourceNode).stop() } catch {} })
+    void audioContext.current?.close()
+  }, [])
+
+  async function toggleAmbience() {
+    if (playingAmbience) {
+      ambienceNodes.current.forEach(node => { try { (node as AudioScheduledSourceNode).stop() } catch {} })
+      ambienceNodes.current = []
+      setPlayingAmbience(false)
+      void audioContext.current?.close()
+      audioContext.current = undefined
+      return
+    }
+    if (!ambienceEnabled) return
+    const context = new AudioContext()
+    audioContext.current = context
+    await context.resume()
+    const master = context.createGain()
+    master.gain.value = .028
+    master.connect(context.destination)
+    const filter = context.createBiquadFilter()
+    filter.type = 'lowpass'
+    filter.frequency.value = 520
+    filter.connect(master)
+    const buffer = context.createBuffer(1, context.sampleRate * 2, context.sampleRate)
+    const data = buffer.getChannelData(0)
+    for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * .35
+    const wind = context.createBufferSource()
+    wind.buffer = buffer
+    wind.loop = true
+    wind.connect(filter)
+    wind.start()
+    const tone = context.createOscillator()
+    tone.type = 'sine'
+    tone.frequency.value = 174
+    const toneGain = context.createGain()
+    toneGain.gain.value = .16
+    tone.connect(toneGain).connect(master)
+    tone.start()
+    ambienceNodes.current = [wind, tone]
+    setPlayingAmbience(true)
+  }
 
   useEffect(() => {
     parent.current?.focus({ preventScroll: true })
     let active = true
     void import('./villageScene.ts').then(({ mountVillage: mount }) => {
       if (!active || !parent.current) return
-      renderer.current = mount(parent.current, currentPosition.current, look, () => {
+      renderer.current = mount(parent.current, currentPosition.current, look, trailOpen, () => {
         if (active) setMapState('ready')
       })
     }).catch(() => {
@@ -44,7 +98,7 @@ export function GuestVillage({ look, position, onMove, questUnlocked, onTalk, on
       renderer.current?.destroy()
       renderer.current = null
     }
-  }, [look])
+  }, [look, trailOpen])
 
   useEffect(() => {
     currentPosition.current = position
@@ -52,11 +106,52 @@ export function GuestVillage({ look, position, onMove, questUnlocked, onTalk, on
   }, [position])
 
   const lastStep = useRef(-Infinity)
+  const heldPointer = useRef<number | null>(null)
+  const repeatTimer = useRef<number | undefined>(undefined)
+  const [heldDirection, setHeldDirection] = useState<Direction | null>(null)
+
   function move(direction: Direction) {
     if (performance.now() - lastStep.current < stepDuration) return
-    if (moveInVillage(position, direction) === position) return
+    const next = moveInVillage(currentPosition.current, direction, trailOpen)
+    if (next === currentPosition.current) return
     lastStep.current = performance.now()
-    onMove(previous => moveInVillage(previous, direction))
+    currentPosition.current = next
+    setRevealed(false)
+    onMove(next)
+  }
+
+  useEffect(() => {
+    function release() {
+      window.clearInterval(repeatTimer.current)
+      heldPointer.current = null
+      setHeldDirection(null)
+    }
+    function onVisibilityChange() {
+      if (document.hidden) release()
+    }
+    window.addEventListener('blur', release)
+    document.addEventListener('visibilitychange', onVisibilityChange)
+    return () => {
+      window.clearInterval(repeatTimer.current)
+      window.removeEventListener('blur', release)
+      document.removeEventListener('visibilitychange', onVisibilityChange)
+    }
+  }, [])
+
+  function startWalking(event: PointerEvent<HTMLButtonElement>, direction: Direction) {
+    if (event.button !== 0 || heldPointer.current !== null) return
+    event.currentTarget.setPointerCapture(event.pointerId)
+    heldPointer.current = event.pointerId
+    setHeldDirection(direction)
+    move(direction)
+    repeatTimer.current = window.setInterval(() => move(direction), stepDuration + 20)
+  }
+
+  function stopWalking(event: PointerEvent<HTMLButtonElement>) {
+    if (heldPointer.current !== event.pointerId) return
+    window.clearInterval(repeatTimer.current)
+    heldPointer.current = null
+    setHeldDirection(null)
   }
 
   function playKey(event: KeyboardEvent<HTMLDivElement>) {
@@ -66,17 +161,26 @@ export function GuestVillage({ look, position, onMove, questUnlocked, onTalk, on
       event.preventDefault()
       move(direction)
     }
-    if (event.key === 'Enter' && nearby && questUnlocked) {
+    if (event.key === 'Enter' && word) {
+      event.preventDefault()
+      setRevealed(true)
+    } else if (event.key === 'Enter' && atGuide && trailOpen) {
+      event.preventDefault()
+      onGuide()
+    } else if (event.key === 'Enter' && nearby && questUnlocked) {
       event.preventDefault()
       onTalk()
     }
   }
 
   return (
-    <main className="welcome">
+    <main className="welcome village-screen">
       <p className="eyebrow">Village</p>
       <h1 ref={heading} tabIndex={-1}>School square</h1>
-      <p id="village-help">Use the arrow keys, WASD or the pad to reach the teacher in gold.</p>
+      <p id="village-help">Use the arrow keys, WASD, or tap and hold a direction on the pad.</p>
+      <button className="ambience-toggle" disabled={!ambienceEnabled} aria-pressed={playingAmbience} onClick={() => void toggleAmbience()}>
+        {playingAmbience ? '♫ Village ambience on · turn off' : ambienceEnabled ? '♫ Play village ambience' : 'Village ambience is off in settings'}
+      </button>
       <div
         className="village-map"
         ref={parent}
@@ -90,19 +194,32 @@ export function GuestVillage({ look, position, onMove, questUnlocked, onTalk, on
       {mapState === 'error' && <p role="status">The map could not load. You can still navigate using the move buttons and tile positions below.</p>}
       <div className="village-controls" role="group" aria-label="Move through village">
         {controls.map(([direction, arrow]) => (
-          <button key={direction} className={`move-${direction}`} aria-label={`Move ${direction}`} onClick={() => move(direction)}>{arrow}</button>
+          <button key={direction} className={`move-${direction}`} aria-label={`Move ${direction}`}
+            data-held={heldDirection === direction}
+            onPointerDown={event => startWalking(event, direction)} onPointerUp={stopWalking}
+            onPointerCancel={stopWalking} onLostPointerCapture={stopWalking}
+            onContextMenu={event => event.preventDefault()}
+            onClick={event => { if (event.detail === 0) move(direction) }}>{arrow}</button>
         ))}
+        {word ? <button className="village-talk" aria-expanded={revealed} onClick={() => setRevealed(!revealed)}>
+          {revealed ? 'Hide reading' : 'Reveal reading'}
+        </button> : atGuide ? (
+          <button className="village-talk" disabled={!trailOpen} onClick={onGuide}>Talk to Aoi</button>
+        ) : <button className="village-talk" disabled={!nearby || !questUnlocked} onClick={onTalk}>Talk to teacher</button>}
       </div>
       <p id="village-position" className="village-position">
         Your tile · Column {position.x + 1}, row {position.y + 1}. Teacher · Column {teacher.x + 1}, row {teacher.y + 1}.
       </p>
       <p className="notice" role="status">
-        {!nearby && 'Walk up to the schoolteacher to talk.'}
+        {word && <>Reading trail · <strong lang="ja">{word.word}</strong>
+          {revealed && <> · {word.wordReading} — {word.meaning}</>}
+          <br />{stop === 0 ? 'Walk north for the next word.' : 'Walk south to return to the square.'}</>}
+        {atGuide && (trailOpen ? 'Aoi has a word game. Choose Talk to Aoi or press Enter.' : 'Aoi says “Come back when you’ve passed the K-row!”')}
+        {!nearby && !atGuide && !word && (trailOpen ? 'Walk north along column 11 to meet Aoi and read two signs.' : 'Pass the Hiragana K-row assessment to open the north reading trail.')}
         {nearby && questUnlocked && 'The schoolteacher is ready to talk. Choose Talk to teacher or press Enter on the map.'}
         {nearby && !questUnlocked && '“Finish the vowels assessment and I’ll have a task for you.”'}
       </p>
       <div className="actions">
-        <button className="primary" disabled={!nearby || !questUnlocked} onClick={onTalk}>Talk to teacher</button>
         <button onClick={onClose}>Back to lessons</button>
       </div>
     </main>

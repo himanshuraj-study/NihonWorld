@@ -5,6 +5,11 @@ export const villageSize = { columns: 16, rows: 10, tile: 24 }
 export const stepDuration = 280
 export const villageStart = { x: 2, y: 7 }
 export const teacher = { x: 4, y: 4 }
+export const guide = { x: 9, y: 2 }
+
+export function nearGuide(position: VillagePosition) {
+  return Math.abs(position.x - guide.x) + Math.abs(position.y - guide.y) === 1
+}
 export const school = { x: 2, y: 1, width: 6, height: 3 }
 export const trees = [
   { x: 0, y: 1 }, { x: 1, y: 3 }, { x: 0, y: 8 }, { x: 5, y: 8 },
@@ -24,9 +29,17 @@ function sameTile(a: VillagePosition, b: VillagePosition) {
   return a.x === b.x && a.y === b.y
 }
 
-export function moveInVillage(position: VillagePosition, direction: Direction): VillagePosition {
+export function trailStop(position: VillagePosition) {
+  if (position.x !== 10) return null
+  if (position.y === 1) return 0
+  if (position.y === 0) return 1
+  return null
+}
+
+export function moveInVillage(position: VillagePosition, direction: Direction, trailOpen = false): VillagePosition {
   const step = steps[direction]
   const next = { x: position.x + step.x, y: position.y + step.y }
+  if (!trailOpen && trailStop(next) !== null) return position
   const outside = next.x < 0 || next.y < 0 || next.x >= villageSize.columns || next.y >= villageSize.rows
   const insideSchool = next.x >= school.x && next.x < school.x + school.width
     && next.y >= school.y && next.y < school.y + school.height
@@ -34,7 +47,7 @@ export function moveInVillage(position: VillagePosition, direction: Direction): 
     || (next.y < 5 && next.x >= 12) || next.x === 0 || next.x === 15
     || (next.y === 9 && next.x !== 7 && next.x !== 8)
     || (next.y === 8 && (next.x < 2 || next.x > 13))
-  if (outside || insideSchool || garden || sameTile(next, teacher) || sameTile(next, fountain)) {
+  if (outside || insideSchool || garden || sameTile(next, teacher) || sameTile(next, guide) || sameTile(next, fountain)) {
     return position
   }
   return next
