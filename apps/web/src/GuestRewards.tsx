@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { loadNoticeboardReward, loadPracticeHistory, type GuestProgress } from './guestProgress.ts'
+import { noticeboardQuest, trailQuest } from './noticeboardQuest.ts'
+import { loadQuestReward, loadPracticeHistory, type GuestProgress } from './guestProgress.ts'
 import { guestRewards, outfitRewards } from './rewards.ts'
 import type { LessonId } from './vowels.ts'
 
@@ -12,11 +13,13 @@ export function GuestRewards({ progress }: { progress: Partial<Record<LessonId, 
     let timer: number
     async function refresh() {
       try {
-        const [history, quest] = await Promise.all([loadPracticeHistory(), loadNoticeboardReward()])
+        const [history, quest, trail] = await Promise.all([
+          loadPracticeHistory(), loadQuestReward(noticeboardQuest), loadQuestReward(trailQuest),
+        ])
         if (!active) return
         const lessons = Object.values(progress)
-        const days = lessons.flatMap(item => item.days ?? []).concat(quest?.days ?? [])
-        const nextStats = guestRewards(lessons.filter(item => item.completed).length, days, history, quest?.xp ?? 0)
+        const days = lessons.flatMap(item => item.days ?? []).concat(quest?.days ?? [], trail?.days ?? [])
+        const nextStats = guestRewards(lessons.filter(item => item.completed).length, days, history, quest?.xp ?? 0, trail?.xp ?? 0)
         setStats(previous => {
           if (previous && nextStats.level > previous.level) setLevelUp(true)
           return nextStats

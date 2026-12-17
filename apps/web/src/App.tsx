@@ -16,6 +16,7 @@ import { auth } from './auth.ts'
 import { readDemoSession } from './demoAccounts.ts'
 import { StudyTime } from './StudyTime.tsx'
 import { loadSettings } from './settings.ts'
+import { noticeboardQuest, trailQuest } from './noticeboardQuest.ts'
 import { VillageQuest } from './VillageQuest.tsx'
 import { SenseiDialogue } from './SenseiDialogue.tsx'
 import { SenseiTutor } from './SenseiTutor.tsx'
@@ -23,7 +24,7 @@ import { GuestVillage } from './GuestVillage.tsx'
 import { villageStart } from './villageMap.ts'
 import { isLessonUnlocked, lessonIds, lessons, nextLesson, passMark, scoreAssessment, type AssessmentResult, type LessonId } from './vowels.ts'
 
-type Page = 'welcome' | 'lesson' | 'assessment' | 'result' | 'practice' | 'village' | 'sensei' | 'quest' | 'account' | 'tutor'
+type Page = 'welcome' | 'lesson' | 'assessment' | 'result' | 'practice' | 'village' | 'sensei' | 'quest' | 'trailQuest' | 'account' | 'tutor'
 type SaveStatus = 'idle' | 'saving' | 'saved' | 'error'
 
 function App() {
@@ -175,6 +176,7 @@ function LearningApp({ owner, onStudy }: { owner: string | null; onStudy: (owner
     village: 'Village',
     sensei: 'Sensei dialogue',
     quest: 'Village quest',
+    trailQuest: trailQuest.title,
     account: 'Demo account',
     tutor: 'Ask Sensei',
   }[page]
@@ -205,6 +207,7 @@ function LearningApp({ owner, onStudy }: { owner: string | null; onStudy: (owner
         questUnlocked={progress['hiragana-vowels']?.completed === true}
         trailOpen={progress['hiragana-k-row']?.completed === true}
         ambienceEnabled={settings.ambience}
+        onGuide={() => setPage('trailQuest')}
         onTalk={() => setPage('sensei')}
         onClose={() => setPage('welcome')}
       />
@@ -213,8 +216,8 @@ function LearningApp({ owner, onStudy }: { owner: string | null; onStudy: (owner
   if (page === 'sensei') {
     return <SenseiDialogue name={settings.name} onQuest={() => setPage('quest')} onClose={() => setPage('village')} />
   }
-  if (page === 'quest') {
-    return <VillageQuest onClose={() => setPage('village')} />
+  if (page === 'quest' || page === 'trailQuest') {
+    return <VillageQuest quest={page === 'quest' ? noticeboardQuest : trailQuest} onClose={() => setPage('village')} />
   }
 
   if (page === 'welcome') {

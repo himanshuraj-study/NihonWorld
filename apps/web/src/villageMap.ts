@@ -5,6 +5,11 @@ export const villageSize = { columns: 16, rows: 10, tile: 24 }
 export const stepDuration = 280
 export const villageStart = { x: 2, y: 7 }
 export const teacher = { x: 4, y: 4 }
+export const guide = { x: 9, y: 2 }
+
+export function nearGuide(position: VillagePosition) {
+  return Math.abs(position.x - guide.x) + Math.abs(position.y - guide.y) === 1
+}
 export const school = { x: 2, y: 1, width: 6, height: 3 }
 export const trees = [
   { x: 0, y: 1 }, { x: 1, y: 3 }, { x: 0, y: 8 }, { x: 5, y: 8 },
@@ -42,7 +47,7 @@ export function moveInVillage(position: VillagePosition, direction: Direction, t
     || (next.y < 5 && next.x >= 12) || next.x === 0 || next.x === 15
     || (next.y === 9 && next.x !== 7 && next.x !== 8)
     || (next.y === 8 && (next.x < 2 || next.x > 13))
-  if (outside || insideSchool || garden || sameTile(next, teacher) || sameTile(next, fountain)) {
+  if (outside || insideSchool || garden || sameTile(next, teacher) || sameTile(next, guide) || sameTile(next, fountain)) {
     return position
   }
   return next

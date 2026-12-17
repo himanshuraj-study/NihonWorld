@@ -1,6 +1,6 @@
 import { paintPerson, type Look } from './avatar.ts'
 import Phaser from 'phaser'
-import { stepDuration, teacher, villageSize, type VillagePosition, type Direction } from './villageMap.ts'
+import { guide, stepDuration, teacher, villageSize, type VillagePosition, type Direction } from './villageMap.ts'
 
 const tile = villageSize.tile * 2
 const width = villageSize.columns * tile
@@ -73,6 +73,11 @@ export function mountVillage(parent: HTMLElement, initial: VillagePosition, look
         if (!reduced) animateCourtyard(this)
         const npc = this.add.graphics().setPosition(teacher.x * tile + 10, teacher.y * tile)
         drawPerson(npc, 'down', 0, look, true)
+        const aoi = this.add.graphics().setPosition(guide.x * tile + 10, guide.y * tile)
+        drawPerson(aoi, 'down', 0, { style: 'Bun', color: 'Jade' }, false)
+        this.add.text(guide.x * tile + 24, guide.y * tile - 8, 'Aoi', {
+          fontSize: '18px', color: '#fff6df', stroke: '#301e38', strokeThickness: 4,
+        }).setOrigin(0.5, 1)
         this.add.text(teacher.x * tile + 24, teacher.y * tile - 3, '!', {
           font: 'bold 24px Arial', color: '#ffdf70', stroke: '#321a39', strokeThickness: 5,
         }).setOrigin(.5, 1)

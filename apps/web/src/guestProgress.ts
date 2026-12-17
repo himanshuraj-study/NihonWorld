@@ -1,5 +1,5 @@
 import type { AssessmentResult, LessonId } from './vowels.ts'
-import { noticeboardQuest } from './noticeboardQuest.ts'
+import type { Quest } from './noticeboardQuest.ts'
 import { practiceTimeline, type PracticeSession } from './practice.ts'
 import { localDay } from './rewards.ts'
 
@@ -107,11 +107,11 @@ export async function saveProgress(lessonKey: LessonId, result: AssessmentResult
   }
 }
 
-export async function loadNoticeboardReward(): Promise<QuestReward | undefined> {
+export async function loadQuestReward(quest: Quest): Promise<QuestReward | undefined> {
   const database = await openProgress()
   try {
     return await new Promise((resolve, reject) => {
-      const read = database.transaction(questStore).objectStore(questStore).get(noticeboardQuest.id)
+      const read = database.transaction(questStore).objectStore(questStore).get(quest.id)
       read.onsuccess = () => resolve(read.result as QuestReward | undefined)
       read.onerror = () => reject(read.error)
     })
@@ -120,19 +120,19 @@ export async function loadNoticeboardReward(): Promise<QuestReward | undefined> 
   }
 }
 
-export async function claimNoticeboardReward(): Promise<{ xp: number; firstCompletion: boolean }> {
+export async function claimQuestReward(quest: Quest): Promise<{ xp: number; firstCompletion: boolean }> {
   const database = await openProgress()
   try {
     return await new Promise((resolve, reject) => {
       const transaction = database.transaction(questStore, 'readwrite')
       const store = transaction.objectStore(questStore)
-      const request = store.get(noticeboardQuest.id)
+      const request = store.get(quest.id)
       let result: { xp: number; firstCompletion: boolean }
       request.onsuccess = () => {
         const previous = request.result as QuestReward | undefined
-        result = { xp: previous?.xp ?? noticeboardQuest.xp, firstCompletion: !previous }
+        result = { xp: previous?.xp ?? quest.xp, firstCompletion: !previous }
         const days = [...new Set([...(previous?.days ?? []), localDay()])]
-        store.put({ xp: result.xp, days }, noticeboardQuest.id)
+        store.put({ xp: result.xp, days }, quest.id)
       }
       transaction.oncomplete = () => resolve(result)
       transaction.onabort = () => reject(transaction.error ?? new Error('Quest reward update aborted'))

@@ -1,29 +1,29 @@
 import { useEffect, useRef, useState } from 'react'
 import { KanaChoices } from './KanaChoices.tsx'
-import { claimNoticeboardReward, loadNoticeboardReward } from './guestProgress.ts'
-import { noticeboardQuest } from './noticeboardQuest.ts'
+import { claimQuestReward, loadQuestReward } from './guestProgress.ts'
+import type { Quest } from './noticeboardQuest.ts'
 
-export function VillageQuest({ onClose }: { onClose: () => void }) {
+export function VillageQuest({ quest, onClose }: { quest: Quest; onClose: () => void }) {
   const [phase, setPhase] = useState<'intro' | 'puzzle' | 'result'>('intro')
   const [index, setIndex] = useState(0)
   const [answer, setAnswer] = useState<string>()
-  const [reward, setReward] = useState<Awaited<ReturnType<typeof claimNoticeboardReward>>>()
+  const [reward, setReward] = useState<Awaited<ReturnType<typeof claimQuestReward>>>()
   const [savedXp, setSavedXp] = useState<number>()
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'failed'>('idle')
   const title = useRef<HTMLHeadingElement>(null)
   const next = useRef<HTMLButtonElement>(null)
-  const prompt = noticeboardQuest.prompts[index]
+  const prompt = quest.prompts[index]
   const correct = answer === prompt.kana
 
   useEffect(() => {
     let active = true
-    void loadNoticeboardReward().then(value => {
+    void loadQuestReward(quest).then(value => {
       if (active) setSavedXp(value?.xp)
     }).catch(() => {
       // The quest can still be played. A save failure is shown when claiming the reward.
     })
     return () => { active = false }
-  }, [])
+  }, [quest])
   useEffect(() => { title.current?.focus() }, [phase, index])
   useEffect(() => {
     if (answer !== undefined) next.current?.focus()
@@ -32,7 +32,7 @@ export function VillageQuest({ onClose }: { onClose: () => void }) {
   async function saveReward() {
     setSaveState('saving')
     try {
-      const result = await claimNoticeboardReward()
+      const result = await claimQuestReward(quest)
       setReward(result)
       setSavedXp(result.xp)
       setSaveState('saved')
@@ -43,7 +43,7 @@ export function VillageQuest({ onClose }: { onClose: () => void }) {
 
   function advance() {
     if (answer === undefined) return
-    if (correct && index + 1 === noticeboardQuest.prompts.length) {
+    if (correct && index + 1 === quest.prompts.length) {
       setPhase('result')
       void saveReward()
       return
@@ -57,16 +57,16 @@ export function VillageQuest({ onClose }: { onClose: () => void }) {
     <main className="welcome">
       {phase === 'puzzle' && <StudyTime active />}
       <p className="eyebrow">Village / Language quest</p>
-      <h1 ref={title} tabIndex={-1}>{phase === 'result' ? 'Noticeboard restored' : noticeboardQuest.title}</h1>
+      <h1 ref={title} tabIndex={-1}>{phase === 'result' ? quest.result : quest.title}</h1>
 
       {phase === 'intro' && (
         <>
-          <p>The schoolteacher needs help restoring three words on the village noticeboard for a trip to the sea.</p>
+          <p>{quest.intro}</p>
           <div className="quest-notice">
-            <p><strong>Schoolteacher</strong></p>
-            <p>“A few kana have faded. Use the English clues to put the missing characters back.”</p>
+            <p><strong>{quest.speaker}</strong></p>
+            <p>“{savedXp === undefined ? quest.request : `You already helped me! Want to practise again?`}”</p>
           </div>
-          <p className="notice">{savedXp === undefined ? `First completion reward · ${noticeboardQuest.xp} XP` : `Quest complete · ${savedXp} XP already earned`}</p>
+          <p className="notice">{savedXp === undefined ? `First completion reward · ${quest.xp} XP` : `Quest complete · ${savedXp} XP already earned`}</p>
           <div className="actions">
             <button className="primary" onClick={() => setPhase('puzzle')}>{savedXp === undefined ? 'Start quest' : 'Replay quest'}</button>
             <button onClick={onClose}>Back to village</button>
@@ -76,7 +76,7 @@ export function VillageQuest({ onClose }: { onClose: () => void }) {
 
       {phase === 'puzzle' && (
         <>
-          <p>Word {index + 1} of {noticeboardQuest.prompts.length} · {prompt.meaning}</p>
+          <p>Word {index + 1} of {quest.prompts.length} · {prompt.meaning}</p>
           <div className="quest-notice quest-word kana" lang="ja">
             <span className="quest-gap">{correct ? prompt.kana : '□'}</span>{prompt.word.slice(1)}
           </div>
@@ -92,7 +92,7 @@ export function VillageQuest({ onClose }: { onClose: () => void }) {
           )}
           <div className="actions">
             <button ref={next} className="primary" disabled={answer === undefined} onClick={advance}>
-              {answer !== undefined && !correct ? 'Try again' : index + 1 === noticeboardQuest.prompts.length ? 'Finish quest' : 'Next word'}
+              {answer !== undefined && !correct ? 'Try again' : index + 1 === quest.prompts.length ? 'Finish quest' : 'Next word'}
             </button>
             <button onClick={onClose}>Back to village</button>
           </div>
@@ -101,7 +101,7 @@ export function VillageQuest({ onClose }: { onClose: () => void }) {
 
       {phase === 'result' && (
         <>
-          <p>“Thank you! Now everyone knows to meet at the station in the morning for our trip to the sea.”</p>
+          <p>“{quest.thanks}”</p>
           <p className="notice" role="status">
             {saveState === 'saving' && 'Saving your quest reward…'}
             {saveState === 'failed' && 'Your reward could not be saved in this browser.'}

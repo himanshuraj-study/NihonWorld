@@ -1,7 +1,30 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { noticeboardQuest } from '../src/noticeboardQuest.ts'
-import { vowels } from '../src/vowels.ts'
+import { noticeboardQuest, trailQuest } from '../src/noticeboardQuest.ts'
+import { lessons, vowels } from '../src/vowels.ts'
+import { guestRewards } from '../src/rewards.ts'
+import { moveInVillage, nearGuide } from '../src/villageMap.ts'
+
+test('Aoi can be approached at the trail entrance and blocks her own tile', () => {
+  const gate = { x: 10, y: 2 }
+  assert.equal(nearGuide(gate), true)
+  assert.equal(nearGuide({ x: 10, y: 3 }), false)
+  assert.equal(moveInVillage(gate, 'left', true), gate)
+})
+
+test('trail cards use K-row clues and award a separate badge', () => {
+  assert.notEqual(trailQuest.id, noticeboardQuest.id)
+  assert.equal(trailQuest.prompts.length, 3)
+  for (const prompt of trailQuest.prompts) {
+    assert.ok(lessons['hiragana-k-row'].cards.some(card => card.word === prompt.word))
+    assert.equal(prompt.choices.filter(choice => choice === prompt.word[0]).length, 1)
+  }
+  const stats = guestRewards(2, [], [], 0, trailQuest.xp)
+  assert.equal(stats.xp, 70)
+  assert.ok(stats.badges.includes(trailQuest.result))
+  assert.ok(!stats.badges.includes(noticeboardQuest.result))
+  assert.equal(guestRewards(2, [], [], noticeboardQuest.xp, trailQuest.xp).xp, 100)
+})
 
 test('the noticeboard uses words from the prerequisite lesson and has one correct choice per prompt', () => {
   assert.equal(noticeboardQuest.xp, 30)

@@ -43,9 +43,9 @@ export function streakFor(days: number[], today = localDay()) {
   return { streak, best, freeze, activeToday: last === today }
 }
 
-export function guestRewards(completed: number, days: number[], history: PracticeSession[], questXp: number) {
+export function guestRewards(completed: number, days: number[], history: PracticeSession[], questXp: number, trailXp = 0) {
   const { rewardedSessions } = practiceTimeline(history)
-  const xp = completed * 20 + rewardedSessions * 10 + questXp
+  const xp = completed * 20 + rewardedSessions * 10 + questXp + trailXp
   let level = 1
   let remaining = xp
   let target = 100
@@ -60,5 +60,6 @@ export function guestRewards(completed: number, days: number[], history: Practic
   if (activity.best >= 3) badges.push('Three-day streak')
   if (activity.best >= 7) badges.push('Seven-day streak')
   if (questXp) badges.push('Noticeboard restored')
+  if (trailXp) badges.push('Trail cards restored')
   return { xp, level, remaining, target, badges, ...activity }
 }
