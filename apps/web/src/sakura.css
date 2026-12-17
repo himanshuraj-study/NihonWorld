@@ -94,13 +94,13 @@
   min-height: 58px;
 }
 .study .notice { border: 1px solid var(--line); border-radius: 14px; background: var(--panel); padding: 16px; }
-.study [aria-label="Answer options"] button[data-result="correct"] {
+:is(.study, .trail-quest) [aria-label="Answer options"] button[data-result="correct"] {
   background: #21463e;
   border-color: #8ed5b6;
   color: #e6fff2;
   opacity: 1;
 }
-.study [aria-label="Answer options"] button[data-result="incorrect"] {
+:is(.study, .trail-quest) [aria-label="Answer options"] button[data-result="incorrect"] {
   background: #562b3a;
   border-color: #ff9ca8;
   color: #fff0f2;
@@ -274,6 +274,44 @@ dialog .notice { background: transparent; border: 0; padding: 0; }
 .guest-village-card .actions { margin: 0; }
 .guest-village-card button { background: #2f1c39; border-color: #c48c83; }
 .welcome.village-screen { width: min(100%, 960px); padding: clamp(14px, 3vw, 28px); }
+.trail-reading {
+  display: grid;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border-inline-start: 4px solid #52887c;
+  color: #352637;
+  background: #fff2e4;
+}
+.trail-reading p { color: inherit; }
+.trail-reading .trail-stop-label, .trail-reading .trail-direction { font-size: .875rem; }
+.trail-reading .trail-reading-word {
+  font: 700 clamp(1.85rem, 5vw, 2.7rem) / 1.2 var(--font-japanese);
+  letter-spacing: .12em;
+}
+.trail-reading-answer { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; }
+.trail-reading-answer span { color: #54504e; }
+.trail-quest.welcome { width: min(100%, 760px); padding: clamp(16px, 4vw, 40px); }
+.trail-quest h1 { font-size: clamp(2rem, 6vw, 3rem); }
+.trail-quest-progress p { margin-bottom: 6px; }
+.trail-quest .quest-word {
+  background: repeating-linear-gradient(transparent 0 28px, #5b806a20 28px 29px), #fff2e4;
+  border: 1px solid #d5ae91;
+  box-shadow: inset 4px 0 #649789;
+}
+.trail-clue { text-align: center; }
+.trail-quest [aria-label="Answer options"] {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.trail-quest [aria-label="Answer options"] button { min-height: 52px; font-size: 1.3rem; }
+.trail-farewell {
+  background: #352940;
+  border-inline-start: 4px solid #87cbb8;
+  border-radius: 10px;
+  padding: 16px;
+}
+.trail-farewell small { display: block; margin-top: 6px; color: #b3e4d2; }
 .village-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 20px; }
 .village-header h1 { margin-block: 4px 10px; }
 .village-screen .village-map { border-color: #be897d; box-shadow: 0 6px 20px #10091680; }

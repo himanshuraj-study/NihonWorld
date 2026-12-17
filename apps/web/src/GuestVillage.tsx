@@ -221,10 +221,16 @@ export function GuestVillage({ look, position, onMove, questUnlocked, trailOpen,
           ))}
         </div>
         <section className="village-interaction" aria-label="Nearby activity">
-          <p role="status">
-            {word && <>Reading trail · <strong lang="ja">{word.word}</strong>
-              {revealed && <> · {word.wordReading} — {word.meaning}</>}
-              <br />{stop === 0 ? 'Walk north for the next word.' : 'Walk south to return to the square.'}</>}
+          {word ? (
+            <div className="trail-reading">
+              <p className="trail-stop-label">North trail · Stop {stop === 0 ? '1' : '2'} of 2</p>
+              <p className="trail-reading-word" lang="ja">{word.word}</p>
+              <div id="trail-reading-answer" className="trail-reading-answer" role="status">
+                {revealed && <><span>{word.wordReading}</span> <strong>{word.meaning}</strong></>}
+              </div>
+              <p className="trail-direction">{stop === 0 ? '↑ Walk north to the next sign' : '↓ Walk south to the square'}</p>
+            </div>
+          ) : <p role="status">
             {!word && atGuide && (trailOpen ? 'Aoi has a word game for you.' : 'Aoi says “Come back when you’ve passed the K-row!”')}
             {!word && !atGuide && nearby && (questUnlocked
               ? 'Sensei is ready to talk.'
@@ -232,8 +238,8 @@ export function GuestVillage({ look, position, onMove, questUnlocked, trailOpen,
             {!word && !atGuide && !nearby && (trailOpen
               ? 'Follow the north path to meet Aoi, or walk up to Sensei.'
               : 'Walk up to Sensei in front of the school. Pass the K-row assessment to open the north trail.')}
-          </p>
-          {word ? <button className="village-talk" aria-expanded={revealed} onClick={() => setRevealed(!revealed)}>
+          </p>}
+          {word ? <button className="village-talk" aria-controls="trail-reading-answer" aria-expanded={revealed} onClick={() => setRevealed(!revealed)}>
             {revealed ? 'Hide reading' : 'Reveal reading'}
           </button> : interaction === 'aoi' ? (
             <button className="village-talk" onClick={onGuide}>Talk to Aoi</button>
