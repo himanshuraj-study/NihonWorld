@@ -15,6 +15,7 @@ import { EmailAccount } from './EmailAccount.tsx'
 import { auth } from './auth.ts'
 import { closeDemoSession, readDemoSession } from './demoAccounts.ts'
 import { StudyTime } from './StudyTime.tsx'
+import { LessonScene } from './LessonScene.tsx'
 import { loadSettings } from './settings.ts'
 import { noticeboardQuest, trailQuest } from './noticeboardQuest.ts'
 import { VillageQuest } from './VillageQuest.tsx'
@@ -412,18 +413,19 @@ function LearningApp({ owner, signedIn, onStudy }: {
           <section id="path" tabIndex={-1}>
             <div className="section-title"><h2>Hiragana path</h2><span>{count} / 10 lessons</span></div>
             <ul className="lesson-list" aria-label="Hiragana lessons">
-              {lessonIds.map(id => {
+              {lessonIds.map((id, index) => {
                 const saved = progress[id]
                 const locked = !isLessonUnlocked(id, progress) || Boolean(owner && (loading || storageWarning))
                 const row = lessons[id]
                 return (
                   <li key={id}>
-                    <button disabled={locked} className={id === current ? 'current' : ''} onClick={() => openLesson(id)}>
+                    <button disabled={locked} className={saved?.completed ? 'passed' : id === current ? 'current' : ''} onClick={() => openLesson(id)}>
+                      <LessonScene index={index} />
                       <span className="stamp" lang="ja">{row.cards[0].kana}</span>
-                      <span><strong>{row.label === 'vowels' ? 'Vowels' : row.label}</strong>
+                      <span><em>Lesson {String(index + 1).padStart(2, '0')}</em><strong>{row.label === 'vowels' ? 'Vowels' : row.label}</strong>
                         <small lang="ja">{row.cards.map(card => card.kana).join('  ')}</small></span>
-                      <span className="status">{saved ? Math.round(saved.bestScore) + '%' : locked ? 'Locked' : 'Up next'}</span>
-                      <span aria-hidden="true">{saved?.completed ? '✓' : locked ? '' : '→'}</span>
+                      <span className="status">{locked ? <><i aria-hidden="true" />Locked</> :
+                        saved ? (saved.completed ? '✓ ' : 'Retry · ') + Math.round(saved.bestScore) + '%' : 'Up next →'}</span>
                     </button>
                   </li>
                 )
@@ -433,9 +435,13 @@ function LearningApp({ owner, signedIn, onStudy }: {
           {owner ? <AccountDashboard progress={progress} available={!loading && !storageWarning}
             onLesson={openLesson} onGuest={() => onStudy(null)} /> : <aside>
             <h2>Your progress</h2>
-            <div className="stats">
+            <div className="stats study-journal">
+              <button className="journal-cover" onClick={() => profileDialog.current?.showModal()} aria-haspopup="dialog">
+                <Avatar look={guestLook} />
+                <span><strong>{settings.name || 'Guest'}</strong>View profile →</span>
+              </button>
               <StudyTime active={false} minutes={settings.minutes} />
-              {!storageWarning && <GuestRewards progress={progress} />}
+              {!storageWarning && !loading && <GuestRewards progress={progress} />}
             </div>
           </aside>}
         </div>

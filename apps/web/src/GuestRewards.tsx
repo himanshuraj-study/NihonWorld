@@ -123,9 +123,14 @@ function RewardSummary({ stats, profile, account = false, levelUp = false }: {
       <progress className="level-progress" aria-label="Level progress" value={stats.remaining} max={stats.target} />
       <p>{stats.target - stats.remaining} XP to level {stats.level + 1}</p>
       {account ? <p>Streak history is unavailable for cloud lessons.</p> : <>
-      <p>{!profile && `${stats.streak}-day streak · `}Best streak · {stats.best} days · {stats.freeze ? '1 freeze available' : 'No freeze available'}</p>
-      <p>{stats.activeToday ? 'Daily goal complete' : 'Daily goal · Finish a lesson assessment, practice session or village quest.'}</p>
-      {profile && <WeeklyActivity days={stats.activityDays} />}
+      {profile ? <p>Best streak · {stats.best} days · {stats.freeze ? '1 freeze available' : 'No freeze available'}</p> :
+        <div className="journal-record">
+          <span><b>{stats.streak}</b>Day streak</span>
+          <span><b>{stats.best}</b>Best streak</span>
+          <span><b>{stats.freeze ? 1 : 0}</b>Freezes</span>
+        </div>}
+      <WeeklyActivity days={stats.activityDays} />
+      <p className="journal-goal">{stats.activeToday ? '✓ Daily goal complete' : 'Finish a lesson assessment, practice session or quest to meet today’s goal.'}</p>
       </>}
       <details>
         <summary>Badges and rewards · {stats.badges.length} of {badges.length} earned</summary>
