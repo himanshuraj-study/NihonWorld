@@ -276,6 +276,12 @@ dialog.site-profile { color: var(--text); width: min(94%, 560px); padding: clamp
 .profile-course { margin-block: 16px; padding: 14px; border: 1px solid var(--line); border-radius: 16px; }
 .profile-course h3 { margin: 0; }
 .profile-course button { max-width: 100%; white-space: normal; }
+.kana-summary { border-top: 1px solid var(--line); }
+.kana-summary h4 { margin: 14px 0 6px; color: #ffbad2; }
+.kana-summary ul { list-style: none; padding: 0; margin: 0; }
+.kana-summary li { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: .92rem; }
+.kana-summary b { flex: none; background: #ffffff10; padding: 4px 9px; border-radius: 10px; font-size: 1.3rem; }
+.kana-summary [data-mastered=true] { color: #a7e7cb; }
 .profile-preview .avatar { width: 72px; }
 .profile-preview h2 { margin-bottom: 4px; overflow-wrap: anywhere; }
 .settings-account, .settings-about { margin-top: 14px; }

@@ -2,7 +2,30 @@ import { useEffect, useState } from 'react'
 import { noticeboardQuest, trailQuest } from './noticeboardQuest.ts'
 import { loadQuestReward, loadPracticeHistory, type GuestProgress } from './guestProgress.ts'
 import { guestRewards, outfitRewards } from './rewards.ts'
-import type { LessonId } from './vowels.ts'
+import { lessonIds, lessons, type LessonId } from './vowels.ts'
+import { mastery, type Skill } from './mastery.ts'
+
+const skills: Skill[] = ['recognition', 'typing', 'listening']
+
+function KanaMastery({ evidence, completed }: { evidence: ReturnType<typeof mastery>; completed: LessonId[] }) {
+  const cards = completed.flatMap(id => [...lessons[id].cards])
+  const mastered = cards.filter(card => evidence.get(card.kana)?.mastered).length
+  return <details className="kana-summary">
+    <summary>Kana mastery · {mastered} of {cards.length} mastered</summary>
+    <p>Get recognition, typing and listening right across at least two days. Flashcards don’t count toward mastery.</p>
+    {completed.map(id => <section key={id}>
+      <h4>{lessons[id].title}</h4>
+      <ul>{lessons[id].cards.map(({ kana }) => {
+        const item = evidence.get(kana)
+        const missing = skills.filter(skill => !item?.skills.has(skill))
+        return <li key={kana} data-mastered={item?.mastered}>
+          <b lang="ja">{kana}</b>
+          <span>{item?.mastered ? '✓ Mastered' : missing.length ? 'Practice ' + missing.join(', ') : 'Recall on another day'}</span>
+        </li>
+      })}</ul>
+    </section>)}
+  </details>
+}
 
 const collection = [
   ...outfitRewards.map(item => ({ title: item.badge, icon: '✿', hint: `Pass ${item.required} ${item.required === 1 ? 'lesson' : 'lessons'}` })),
@@ -16,6 +39,7 @@ const collection = [
 export function GuestRewards({ progress, profile = false }: { progress: Partial<Record<LessonId, GuestProgress>>; profile?: boolean }) {
   const [stats, setStats] = useState<ReturnType<typeof guestRewards>>()
   const [levelUp, setLevelUp] = useState(false)
+  const [evidence, setEvidence] = useState<ReturnType<typeof mastery>>()
   const [failed, setFailed] = useState(false)
   useEffect(() => {
     let active = true
@@ -26,6 +50,7 @@ export function GuestRewards({ progress, profile = false }: { progress: Partial<
           loadPracticeHistory(), loadQuestReward(noticeboardQuest), loadQuestReward(trailQuest),
         ])
         if (!active) return
+        if (profile) setEvidence(mastery(history))
         const lessons = Object.values(progress)
         const days = lessons.flatMap(item => item.days ?? []).concat(quest?.days ?? [], trail?.days ?? [])
         const nextStats = guestRewards(lessons.filter(item => item.completed).length, days, history, quest?.xp ?? 0, trail?.xp ?? 0)
@@ -44,11 +69,15 @@ export function GuestRewards({ progress, profile = false }: { progress: Partial<
       active = false
       window.clearTimeout(timer)
     }
-  }, [progress])
+  }, [progress, profile])
 
   if (failed) return <p role="status">Couldn’t load your rewards. Reload to try again.</p>
   if (!stats) return <p>Loading rewards…</p>
-  return <RewardSummary stats={stats} profile={profile} levelUp={levelUp} />
+  const completed = lessonIds.filter(id => progress[id]?.completed)
+  return <>
+    <RewardSummary stats={stats} profile={profile} levelUp={levelUp} />
+    {profile && evidence && completed.length > 0 && <KanaMastery completed={completed} evidence={evidence} />}
+  </>
 }
 
 export function LessonRewards({ count }: { count: number }) {
