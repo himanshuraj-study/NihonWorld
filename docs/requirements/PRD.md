@@ -82,6 +82,8 @@ Proposed checks include a miss on the final question, persistence across reloads
 
 ## MVP scope and acceptance
 
+The home navigation includes Settings. Learners can save learning and text size preferences in the current browser. Guests can also edit their local profile, village appearance and ambience preference there.
+
 The original 26 features and the placement test added in Step 6.1 are confirmed. The checks are proposed for review before implementation. Criteria describe the full MVP unless a development stage is named.
 
 | ID | Feature | Proposed acceptance check |

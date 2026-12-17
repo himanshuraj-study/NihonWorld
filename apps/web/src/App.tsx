@@ -53,6 +53,17 @@ function LearningApp({ owner, onStudy }: { owner: string | null; onStudy: (owner
   const [lessonId, setLessonId] = useState<LessonId>('hiragana-vowels')
   const [storageWarning, setStorageWarning] = useState(false)
   const [settings, setSettings] = useState(loadSettings)
+  const settingsDialog = useRef<HTMLDialogElement>(null)
+  const [settingsSession, setSettingsSession] = useState(0)
+  useEffect(() => {
+    document.documentElement.classList.toggle('large-text', settings.largeText)
+    return () => { document.documentElement.classList.remove('large-text') }
+  }, [settings.largeText])
+
+  function openSettings() {
+    setSettingsSession(session => session + 1)
+    settingsDialog.current?.showModal()
+  }
   const [showRomaji, setShowRomaji] = useState(settings.romaji)
   const [earned, setEarned] = useState(0)
   const [automatic, setAutomatic] = useState(true)
@@ -236,21 +247,26 @@ function LearningApp({ owner, onStudy }: { owner: string | null; onStudy: (owner
             {!owner && <button disabled={!count} title={count ? 'Mixed Hiragana practice' : 'Pass the vowels lesson to unlock practice'} onClick={() => setPage('practice')}>Practice</button>}
             {!owner && <button onClick={() => setPage('village')}>Village</button>}
             <button onClick={() => setPage('tutor')}>Ask Sensei</button>
+            <button aria-haspopup="dialog" onClick={openSettings}>Settings</button>
           </nav>
           <button className="profile" onClick={() => {
             if (owner) setPage('account')
-            else document.querySelector('dialog')?.showModal()
+            else openSettings()
           }}>
             <Avatar look={owner ? settings.look : guestLook} />{owner ? 'Account' : settings.name || 'Guest'} ⌄
           </button>
         </header>
-        <dialog aria-label="Guest settings">
-          <button className="close" aria-label="Close settings" onClick={() => document.querySelector('dialog')?.close()}>×</button>
-          <GuestSettings settings={settings} completed={count} onSave={setSettings} />
-          <p>Guest progress is saved in this browser.</p>
-          <div className="actions">
-            <button onClick={() => setPage('account')}>{auth ? 'Account' : demoHandle ? 'Open demo profile' : 'Try demo accounts'}</button>
-          </div>
+        <dialog ref={settingsDialog} className="site-settings" aria-labelledby="settings-title">
+          <button className="close" aria-label="Close settings" onClick={() => settingsDialog.current?.close()}>×</button>
+          <h2 id="settings-title">Settings</h2>
+          <p className="settings-note">Preferences apply to this browser.</p>
+          <GuestSettings key={settingsSession} settings={settings} completed={count} guest={!owner} onSave={setSettings} />
+          {!owner && <>
+            <p>Guest progress is saved in this browser.</p>
+            <div className="actions">
+              <button onClick={() => setPage('account')}>{auth ? 'Account' : demoHandle ? 'Open demo profile' : 'Try demo accounts'}</button>
+            </div>
+          </>}
         </dialog>
         <section className="panorama">
           <div className="petals" aria-hidden="true">{Array.from({ length: 12 }, (_, i) =>

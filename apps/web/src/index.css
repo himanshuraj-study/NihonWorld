@@ -57,6 +57,8 @@ summary {
   border-radius: var(--radius-control);
 }
 
+html.large-text { font-size: 112.5%; }
+
 body {
   display: grid;
   place-items: center;
@@ -66,7 +68,7 @@ body {
   padding: var(--space-6);
   background: var(--canvas);
   color: var(--text);
-  font: 16px/1.55 var(--font-body);
+  font: 1rem/1.55 var(--font-body);
 }
 
 .welcome {

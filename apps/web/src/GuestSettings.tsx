@@ -5,8 +5,8 @@ import { earnedLook, outfitRewards } from './rewards.ts'
 
 import { goals, saveSettings, type Settings } from './settings.ts'
 
-export function GuestSettings({ settings, completed, onSave }: {
-  settings: Settings; completed: number; onSave: (value: Settings) => void
+export function GuestSettings({ settings, completed, guest, onSave }: {
+  settings: Settings; completed: number; guest: boolean; onSave: (value: Settings) => void
 }) {
   const [draft, setDraft] = useState(settings)
   const preview = earnedLook(draft.look, completed)
@@ -16,8 +16,6 @@ export function GuestSettings({ settings, completed, onSave }: {
     setDraft({ ...draft, ...values })
   }
   return (
-    <details open className="notice">
-      <summary>Guest settings · {settings.name || 'Guest'} · {settings.minutes} min/day</summary>
       <form className="guest-settings" onSubmit={event => {
         event.preventDefault()
         const value = { ...draft, name: draft.name.trim() }
@@ -30,7 +28,10 @@ export function GuestSettings({ settings, completed, onSave }: {
           setMessage('Couldn’t save settings. Check browser storage and try again.')
         }
       }}>
-        <div className="wardrobe">
+        {guest && <section className="wardrobe settings-section">
+          <h3>Guest profile</h3>
+          <label>Display name <input value={draft.name} maxLength={30} placeholder="Guest"
+            onChange={event => change({ name: event.target.value })} /></label>
           <div className="portrait">
             <Avatar look={preview} />
             <strong>{draft.name.trim() || 'Guest'}</strong>
@@ -59,22 +60,26 @@ export function GuestSettings({ settings, completed, onSave }: {
                 item.required === 1 ? 'Pass your first lesson' : `${completed}/${item.required} lessons passed`}
             </small>)}
           </div>
-        </div>
-        <div className="study-options">
-        <label>Display name <input value={draft.name} maxLength={30} placeholder="Guest"
-          onChange={event => change({ name: event.target.value })} /></label>
-        <strong>Daily goal in minutes</strong>
-        <div role="group" aria-label="Daily goal in minutes">
-          {goals.map(goal => <button key={goal} type="button" aria-pressed={draft.minutes === goal}
-            onClick={() => change({ minutes: goal })}>{goal}</button>)}
-        </div>
-        <label><input type="checkbox" checked={draft.romaji} onChange={event => change({ romaji: event.target.checked })} /> Show Romaji when opening a lesson</label>
-        <label><input type="checkbox" checked={draft.audio} onChange={event => change({ audio: event.target.checked })} /> Play the first kana when opening a lesson</label>
-        <label><input type="checkbox" checked={draft.ambience} onChange={event => change({ ambience: event.target.checked })} /> Play village ambience</label>
+        </section>}
+        <div className="settings-preferences">
+          <section className="study-options settings-section">
+            <h3>Learning</h3>
+            <strong>Daily goal in minutes</strong>
+            <div role="group" aria-label="Daily goal in minutes">
+              {goals.map(goal => <button key={goal} type="button" aria-pressed={draft.minutes === goal}
+                onClick={() => change({ minutes: goal })}>{goal}</button>)}
+            </div>
+            <label><input type="checkbox" checked={draft.romaji} onChange={event => change({ romaji: event.target.checked })} /> Show Romaji when opening a lesson</label>
+            <label><input type="checkbox" checked={draft.audio} onChange={event => change({ audio: event.target.checked })} /> Play the first kana when opening a lesson</label>
+          </section>
+          <section className="study-options settings-section">
+            <h3>{guest ? 'Display and sound' : 'Display'}</h3>
+            <label><input type="checkbox" checked={draft.largeText} onChange={event => change({ largeText: event.target.checked })} /> Use larger text</label>
+            {guest && <label><input type="checkbox" checked={draft.ambience} onChange={event => change({ ambience: event.target.checked })} /> Allow village ambience</label>}
+          </section>
         </div>
         <button className="primary">Save settings</button>
         <p role="status">{message}</p>
       </form>
-    </details>
   )
 }
