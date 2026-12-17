@@ -5,7 +5,7 @@ import { mastery } from './mastery.ts'
 import { usePronunciation } from './usePronunciation.ts'
 import { StrokeOrder, type StrokeKana } from './StrokeOrder.tsx'
 import { MixedPractice } from './MixedPractice.tsx'
-import { GuestRewards } from './GuestRewards.tsx'
+import { GuestRewards, LessonRewards } from './GuestRewards.tsx'
 import { earnedLook } from './rewards.ts'
 import { Avatar } from './AvatarPreview.tsx'
 import { GuestSettings } from './GuestSettings.tsx'
@@ -312,8 +312,7 @@ function LearningApp({ owner, signedIn, onStudy }: {
           <strong className="brand"><SakuraMark /> NihonWorld</strong>
           <div className="header-actions">
             <button className="profile header-icon" aria-label="Profile" aria-haspopup="dialog" onClick={() => {
-              if (hasSession) openAccount()
-              else profileDialog.current?.showModal()
+              profileDialog.current?.showModal()
             }}><Avatar look={owner ? settings.look : guestLook} /></button>
             <button className="header-icon settings-gear" aria-label="Settings" title="Settings" aria-haspopup="dialog"
               onClick={() => openSettings()}><span aria-hidden="true">⚙</span></button>
@@ -322,14 +321,26 @@ function LearningApp({ owner, signedIn, onStudy }: {
         <dialog ref={profileDialog} className="site-profile" aria-labelledby="profile-title">
           <button className="close" aria-label="Close profile" onClick={() => profileDialog.current?.close()}>×</button>
           <div className="profile-preview">
-            <Avatar look={guestLook} />
-            <h2 id="profile-title">{settings.name || 'Guest profile'}</h2>
-            <p>Hiragana lessons passed · {count} of {lessonIds.length}</p>
-            <p>Your guest progress is saved in this browser.</p>
+            <Avatar look={owner ? settings.look : guestLook} />
+            <h2 id="profile-title">{owner ? 'Learner profile' : settings.name || 'Guest profile'}</h2>
+            <p>{owner ? 'Account lessons' : 'Guest progress on this browser'}</p>
           </div>
+          {loading ? <p role="status">Loading progress…</p> : storageWarning ?
+            <button onClick={reloadLessons}>Retry loading progress</button> : <>
+            {owner ? <LessonRewards count={count} /> : <GuestRewards progress={progress} profile />}
+            <section className="profile-course">
+              <h3>Hiragana · {Math.round(count / lessonIds.length * 100)}%</h3>
+              <progress className="level-progress" aria-label="Hiragana completion" value={count} max={lessonIds.length} />
+              <p>{count} of {lessonIds.length} lessons passed · {completedLessons.reduce((sum, id) => sum + lessons[id].cards.length, 0)} kana covered</p>
+              {count === lessonIds.length ? <strong>All lessons passed!</strong> :
+                <button onClick={() => openLesson(current)}>Continue · {lesson.title}</button>}
+            </section>
+          </>}
           <div className="actions">
+            {hasSession ? <button onClick={() => openAccount()}>Open account</button> : <>
             <button onClick={() => openAccount()}>Sign in</button>
             <button onClick={() => openAccount(true)}>Sign up</button>
+            </>}
           </div>
         </dialog>
         <dialog ref={settingsDialog} className="site-settings" aria-labelledby="settings-title">

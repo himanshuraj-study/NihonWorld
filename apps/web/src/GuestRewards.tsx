@@ -13,7 +13,7 @@ const collection = [
   { title: 'Trail cards restored', icon: '✦', hint: 'Complete the north trail quest' },
 ]
 
-export function GuestRewards({ progress }: { progress: Partial<Record<LessonId, GuestProgress>> }) {
+export function GuestRewards({ progress, profile = false }: { progress: Partial<Record<LessonId, GuestProgress>>; profile?: boolean }) {
   const [stats, setStats] = useState<ReturnType<typeof guestRewards>>()
   const [levelUp, setLevelUp] = useState(false)
   const [failed, setFailed] = useState(false)
@@ -47,28 +47,47 @@ export function GuestRewards({ progress }: { progress: Partial<Record<LessonId, 
   }, [progress])
 
   if (failed) return <p role="status">Couldn’t load your rewards. Reload to try again.</p>
-  if (!stats) return null
+  if (!stats) return <p>Loading rewards…</p>
+  return <RewardSummary stats={stats} profile={profile} levelUp={levelUp} />
+}
+
+export function LessonRewards({ count }: { count: number }) {
+  return <RewardSummary stats={guestRewards(count, [], [], 0)} profile account />
+}
+
+function RewardSummary({ stats, profile, account = false, levelUp = false }: {
+  stats: ReturnType<typeof guestRewards>; profile: boolean; account?: boolean; levelUp?: boolean
+}) {
+  const badges = account ? collection.slice(0, outfitRewards.length) : collection
   return (
-    <section className="notice" aria-label="Guest progress">
-      <strong key={stats.xp} className="xp-count">Level {stats.level} · {stats.xp} XP</strong>
+    <section className="notice" aria-label="Rewards">
+      {profile ? <div className="profile-metrics">
+        <span><b>{stats.xp}</b>{account ? 'Lesson XP' : 'Total XP'}</span>
+        <span><b>{stats.level}</b>Level</span>
+        <span><b>{account ? '—' : stats.streak}</b>Day streak</span>
+      </div> : <strong key={stats.xp} className="xp-count">Level {stats.level} · {stats.xp} XP</strong>}
       {levelUp && <p className="level-celebration" role="status">🌟 Level up! You reached level {stats.level}!</p>}
       <progress className="level-progress" aria-label="Level progress" value={stats.remaining} max={stats.target} />
       <p>{stats.target - stats.remaining} XP to level {stats.level + 1}</p>
-      <p>{stats.streak}-day streak · Best {stats.best} · {stats.freeze ? '1 freeze available' : 'No freeze available'}</p>
+      {account ? <p>Streak history is unavailable for cloud lessons.</p> : <>
+      <p>{!profile && `${stats.streak}-day streak · `}Best streak · {stats.best} days · {stats.freeze ? '1 freeze available' : 'No freeze available'}</p>
       <p>{stats.activeToday ? 'Daily goal complete' : 'Daily goal · Finish a lesson assessment, practice session or village quest.'}</p>
+      </>}
       <details>
-        <summary>Badges and rewards · {stats.badges.length} of {collection.length} earned</summary>
-        <ul className="badge-list">{collection.map(({ title, icon, hint }) => {
+        <summary>Badges and rewards · {stats.badges.length} of {badges.length} earned</summary>
+        <ul className="badge-list">{badges.map(({ title, icon, hint }) => {
           const unlocked = stats.badges.includes(title)
           const outfit = outfitRewards.find(item => item.badge === title)
           return <li key={title} data-earned={unlocked}>
             <span aria-hidden="true">{icon}</span>
             <strong>{title}</strong>
-            <small>{unlocked ? outfit ? `Earned · Equip ${outfit.color} in Guest settings` : 'Earned' : hint}</small>
+            <small>{unlocked ? outfit && !account ? `Earned · Equip ${outfit.color} in Guest settings` : 'Earned' : hint}</small>
           </li>
         })}</ul>
+        {account ? <p>Each passed lesson counts for 20 XP.</p> : <>
         <p>Earn 20 XP for each new lesson passed, 10 XP for each new practice mode or session with due reviews, and 30 XP for a new quest.</p>
         <p>Every seven active days in a streak earns a freeze. You can hold one. It automatically protects one missed day.</p>
+        </>}
       </details>
     </section>
   )

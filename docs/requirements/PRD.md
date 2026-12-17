@@ -149,3 +149,6 @@ Test resuming a lesson with dark mode, each daily goal and both audio preference
 | Release | Verify hosting, data retention, free-tier limits, operating budget and performance targets. Defer pricing to future commercial planning. |
 
 See the [roadmap](../ROADMAP.md) for review stages and release checks.
+
+## Learner profile
+Profile shows XP, level, streak, badges and Hiragana completion separately from mastery. Cloud profiles show lesson rewards only until activity history is available.

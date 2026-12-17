@@ -265,7 +265,17 @@ dialog { width: min(92%, 440px); padding: 24px; border: 1px solid var(--line); b
 dialog::backdrop { background: #10091ace; }
 dialog.site-settings { width: min(94%, 800px); padding: clamp(14px, 3vw, 28px); }
 .site-settings h2 { margin: 0; }
-.site-profile { color: var(--text); }
+dialog.site-profile { color: var(--text); width: min(94%, 560px); padding: clamp(14px, 4vw, 26px); }
+.profile-preview { display: flow-root; }
+.profile-preview .avatar { float: left; margin-right: 16px; }
+.profile-preview h2 { margin-top: 0; }
+.profile-metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-block: 16px; }
+.profile-metrics span { text-align: center; padding: 12px 2px; border-radius: 14px; background: #ffffff0d; font-size: .88rem; }
+.profile-metrics b { display: block; font-size: 1.55rem; color: #ffbad2; }
+.site-profile summary { cursor: pointer; color: #ffdba4; padding-block: 10px; }
+.profile-course { margin-block: 16px; padding: 14px; border: 1px solid var(--line); border-radius: 16px; }
+.profile-course h3 { margin: 0; }
+.profile-course button { max-width: 100%; white-space: normal; }
 .profile-preview .avatar { width: 72px; }
 .profile-preview h2 { margin-bottom: 4px; overflow-wrap: anywhere; }
 .settings-account, .settings-about { margin-top: 14px; }
