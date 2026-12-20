@@ -66,6 +66,8 @@ function LearningApp({ owner, signedIn, onStudy }: {
   const [settings, setSettings] = useState(loadSettings)
   const settingsDialog = useRef<HTMLDialogElement>(null)
   const profileDialog = useRef<HTMLDialogElement>(null)
+  const profileEditHeading = useRef<HTMLHeadingElement>(null)
+  const editProfileButton = useRef<HTMLButtonElement>(null)
   const [editingProfile, setEditingProfile] = useState(false)
   const aboutSettings = useRef<HTMLDetailsElement>(null)
   const menu = useRef<HTMLDetailsElement>(null)
@@ -74,6 +76,12 @@ function LearningApp({ owner, signedIn, onStudy }: {
   const [signingOut, setSigningOut] = useState(false)
   const [accountMessage, setAccountMessage] = useState('')
   const hasSession = auth ? signedIn : Boolean(demoHandle)
+  useEffect(() => {
+    if (!profileDialog.current?.open) return
+    const target = editingProfile ? profileEditHeading.current : editProfileButton.current
+    target?.focus()
+  }, [editingProfile])
+
   useEffect(() => {
     document.documentElement.classList.toggle('large-text', settings.largeText)
     return () => { document.documentElement.classList.remove('large-text') }
@@ -323,7 +331,7 @@ function LearningApp({ owner, signedIn, onStudy }: {
         <dialog ref={profileDialog} className="site-profile" aria-labelledby="profile-title" onClose={() => setEditingProfile(false)}>
           <button className="close" aria-label="Close profile" onClick={() => profileDialog.current?.close()}>×</button>
           {editingProfile ? <>
-            <h2 id="profile-title">Edit profile</h2>
+            <h2 id="profile-title" ref={profileEditHeading} tabIndex={-1}>Edit profile</h2>
             <GuestSettings guest settings={settings} completed={count} onCancel={() => setEditingProfile(false)}
               onSave={value => {
                 setSettings(value)
@@ -334,7 +342,7 @@ function LearningApp({ owner, signedIn, onStudy }: {
             <Avatar look={owner ? settings.look : guestLook} />
             <h2 id="profile-title">{owner ? 'Learner profile' : settings.name || 'Guest profile'}</h2>
             <p>{owner ? 'Account lessons' : 'Guest progress on this browser'}</p>
-            {!owner && <button disabled={loading || storageWarning} onClick={() => setEditingProfile(true)}>Edit profile</button>}
+            {!owner && <button ref={editProfileButton} disabled={loading || storageWarning} onClick={() => setEditingProfile(true)}>Edit profile</button>}
           </div>
           {loading ? <p role="status">Loading progress…</p> : storageWarning ?
             <button onClick={reloadLessons}>Retry loading progress</button> : <>
