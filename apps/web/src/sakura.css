@@ -406,7 +406,7 @@ dialog .notice { background: transparent; border: 0; padding: 0; }
 .stats .notice { background: none; padding: 0; border: none; }
 .stats p { margin: 6px 0; }
 .study-journal { padding: 0 16px 18px; overflow: hidden; background: linear-gradient(#38223f, #231b31 60%); }
-.study-journal .journal-cover {
+.study-journal button.journal-cover {
   display: flex; align-items: end; gap: 10px; width: calc(100% + 32px); max-width: none; margin: 0 -16px 16px; padding: 16px;
   min-height: 132px; border: none; border-radius: 0; text-align: left; font-size: .85rem;
   background: linear-gradient(transparent 20%, #180e26ec), url('/dusk.png') 80% center / cover;
@@ -414,7 +414,7 @@ dialog .notice { background: transparent; border: 0; padding: 0; }
 .journal-cover .avatar { width: 62px; background: #341e3b; border: 2px solid #ffcbab; }
 .journal-cover strong { display: block; font: bold 1.4rem Georgia,serif; overflow-wrap: anywhere; }
 .journal-cover span { min-width: 0; }
-.journal-cover:hover span { text-decoration: underline; }
+.journal-cover:is(:hover, :focus-visible) .avatar { box-shadow: 0 0 14px #ffbd9480; }
 .journal-cover:focus-visible { outline-offset: -4px; }
 .journal-record { display: grid; grid-template-columns: repeat(3, 1fr); margin-block: 18px; text-align: center; color: var(--dim); font-size: .78rem; }
 .journal-record span + span { border-left: 1px solid var(--line); }
