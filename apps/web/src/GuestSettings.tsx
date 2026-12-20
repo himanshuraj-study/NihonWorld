@@ -11,9 +11,10 @@ const presets = [
   { name: 'Ren', look: { style: 'Bun', color: 'Jade' } },
 ] as const
 
-export function GuestSettings({ settings, completed, guest, onSave, onCancel }: {
+export function GuestSettings({ settings, completed, guest, onSave, onCancel, syncProfile }: {
   settings: Settings; completed: number; guest: boolean; onSave: (value: Settings) => void
   onCancel?: () => void
+  syncProfile?: (value: Settings) => Promise<void>
 }) {
   const [facing, setFacing] = useState<'down' | 'right' | 'up'>('down')
   const [motion, setMotion] = useState<PreviewMotion>(() =>
@@ -21,21 +22,27 @@ export function GuestSettings({ settings, completed, guest, onSave, onCancel }: 
   const [draft, setDraft] = useState(settings)
   const preview = earnedLook(draft.look, completed)
   const [message, setMessage] = useState('')
+  const [saving, setSaving] = useState(false)
   function change(values: Partial<Settings>) {
     setMessage('')
     setDraft({ ...draft, ...values })
   }
   return (
-      <form className="guest-settings" onSubmit={event => {
+      <form className="guest-settings" onSubmit={async event => {
         event.preventDefault()
+        if (saving) return
         const value = { ...draft, name: draft.name.trim() }
+        setSaving(true)
         try {
-          saveSettings(value)
+          if (syncProfile) await syncProfile(value)
+          else saveSettings(value)
           onSave(value)
           setDraft(value)
-          setMessage('Saved in this browser.')
+          setMessage(syncProfile ? 'Saved to your account.' : 'Saved in this browser.')
         } catch {
-          setMessage('Couldn’t save settings. Check browser storage and try again.')
+          setMessage(syncProfile ? 'Couldn’t sync your profile. Try again.' : 'Couldn’t save settings. Check browser storage and try again.')
+        } finally {
+          setSaving(false)
         }
       }}>
         {guest && <section className="wardrobe settings-section">
@@ -107,8 +114,8 @@ export function GuestSettings({ settings, completed, guest, onSave, onCancel }: 
             {guest && <label><input type="checkbox" checked={draft.ambience} onChange={event => change({ ambience: event.target.checked })} /> Allow village ambience</label>}
           </section>
         </div>}
-        <button className="primary">{onCancel ? 'Save profile' : 'Save settings'}</button>
-        {onCancel && <button type="button" onClick={onCancel}>Cancel</button>}
+        <button className="primary" disabled={saving}>{saving ? 'Saving…' : onCancel ? 'Save profile' : 'Save settings'}</button>
+        {onCancel && <button type="button" disabled={saving} onClick={onCancel}>Cancel</button>}
         <p role="status">{message}</p>
       </form>
   )

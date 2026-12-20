@@ -1,6 +1,7 @@
 import { supabase } from './auth.ts'
 import { loadProgress, type GuestProgress } from './guestProgress.ts'
 import { lessonIds, passMark, type LessonId } from './vowels.ts'
+import { localDay } from './rewards.ts'
 
 export type LessonProgress = Partial<Record<LessonId, GuestProgress>>
 
@@ -25,6 +26,8 @@ export async function uploadLessons(owner: string, payload:
   { lesson_id: LessonId; answers: string[] } | { import_scores: Partial<Record<LessonId, number>> },
 ) {
   if (!supabase) throw new Error('Cloud progress is unavailable.')
-  const { error } = await supabase.rpc('save_hiragana_progress', { owner, payload })
+  const { error } = 'answers' in payload
+    ? await supabase.rpc('save_account_assessment', { owner, payload, study_day: localDay() })
+    : await supabase.rpc('save_hiragana_progress', { owner, payload })
   if (error) throw error
 }

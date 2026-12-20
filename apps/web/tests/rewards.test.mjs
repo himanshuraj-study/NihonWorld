@@ -1,6 +1,22 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { activityWeek, guestRewards, localDay, streakFor } from '../src/rewards.ts'
+import { accountRewardInputs, activityWeek, guestRewards, localDay, streakFor } from '../src/rewards.ts'
+
+test('synced rewards count quest completions once and skip unknown legacy dates', () => {
+  const today = localDay()
+  const { days, questXp, trailXp } = accountRewardInputs([
+    { source: 'lesson', activity_day: today - 1 },
+    { source: 'noticeboard', activity_day: today - 1 },
+    { source: 'noticeboard', activity_day: today },
+    { source: 'trail', activity_day: -1 },
+  ])
+  const rewards = guestRewards(2, days, [], questXp, trailXp)
+  assert.equal(rewards.xp, 100)
+  assert.equal(rewards.streak, 2)
+  assert.deepEqual(rewards.activityDays, [today - 1, today])
+  assert.ok(rewards.badges.includes('Noticeboard restored'))
+  assert.ok(rewards.badges.includes('Trail cards restored'))
+})
 
 test('week ends today, counts unique days and keeps today pending until study', () => {
   const week = activityWeek([9, 9, 8, 11], 10)

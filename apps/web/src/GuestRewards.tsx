@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { noticeboardQuest, trailQuest } from './noticeboardQuest.ts'
 import { loadQuestReward, loadPracticeHistory, type GuestProgress } from './guestProgress.ts'
-import { activityWeek, guestRewards, outfitRewards } from './rewards.ts'
+import { loadAccountActivity, loadAccountPractice } from './accountLearning.ts'
+import { accountRewardInputs, activityWeek, guestRewards, outfitRewards } from './rewards.ts'
 import { lessonIds, lessons, type LessonId } from './vowels.ts'
 import { mastery, type Skill } from './mastery.ts'
 
@@ -60,7 +61,23 @@ const collection = [
   { title: 'Trail cards restored', icon: '✦', hint: 'Complete the north trail quest' },
 ]
 
-export function GuestRewards({ progress, profile = false }: { progress: Partial<Record<LessonId, GuestProgress>>; profile?: boolean }) {
+async function loadRewardInputs(owner?: string) {
+  if (owner) {
+    const [history, activity] = await Promise.all([loadAccountPractice(owner), loadAccountActivity(owner)])
+    return { history, ...accountRewardInputs(activity) }
+  }
+  const [history, quest, trail] = await Promise.all([
+    loadPracticeHistory(), loadQuestReward(noticeboardQuest), loadQuestReward(trailQuest),
+  ])
+  return {
+    history, days: [...(quest?.days ?? []), ...(trail?.days ?? [])],
+    questXp: quest?.xp ?? 0, trailXp: trail?.xp ?? 0,
+  }
+}
+
+export function GuestRewards({ progress, profile = false, owner }: {
+  progress: Partial<Record<LessonId, GuestProgress>>; profile?: boolean; owner?: string
+}) {
   const [stats, setStats] = useState<ReturnType<typeof guestRewards>>()
   const [levelUp, setLevelUp] = useState(false)
   const [evidence, setEvidence] = useState<ReturnType<typeof mastery>>()
@@ -70,14 +87,13 @@ export function GuestRewards({ progress, profile = false }: { progress: Partial<
     let timer: number
     async function refresh() {
       try {
-        const [history, quest, trail] = await Promise.all([
-          loadPracticeHistory(), loadQuestReward(noticeboardQuest), loadQuestReward(trailQuest),
-        ])
-        if (!active) return
-        if (profile) setEvidence(mastery(history))
         const lessons = Object.values(progress)
-        const days = lessons.flatMap(item => item.days ?? []).concat(quest?.days ?? [], trail?.days ?? [])
-        const nextStats = guestRewards(lessons.filter(item => item.completed).length, days, history, quest?.xp ?? 0, trail?.xp ?? 0)
+        const days = lessons.flatMap(item => item.days ?? [])
+        const inputs = await loadRewardInputs(owner)
+        if (!active) return
+        if (profile) setEvidence(mastery(inputs.history))
+        const nextStats = guestRewards(lessons.filter(item => item.completed).length,
+          days.concat(inputs.days), inputs.history, inputs.questXp, inputs.trailXp)
         setStats(previous => {
           if (previous && nextStats.level > previous.level) setLevelUp(true)
           return nextStats
@@ -93,36 +109,31 @@ export function GuestRewards({ progress, profile = false }: { progress: Partial<
       active = false
       window.clearTimeout(timer)
     }
-  }, [progress, profile])
+  }, [progress, profile, owner])
 
   if (failed) return <p role="status">Couldn’t load your rewards. Reload to try again.</p>
   if (!stats) return <p>Loading rewards…</p>
   const completed = lessonIds.filter(id => progress[id]?.completed)
   return <>
-    <RewardSummary stats={stats} profile={profile} levelUp={levelUp} />
+    <RewardSummary stats={stats} profile={profile} levelUp={levelUp} account={Boolean(owner)} />
     {profile && evidence && completed.length > 0 && <KanaMastery completed={completed} evidence={evidence} />}
   </>
-}
-
-export function LessonRewards({ count }: { count: number }) {
-  return <RewardSummary stats={guestRewards(count, [], [], 0)} profile account />
 }
 
 function RewardSummary({ stats, profile, account = false, levelUp = false }: {
   stats: ReturnType<typeof guestRewards>; profile: boolean; account?: boolean; levelUp?: boolean
 }) {
-  const badges = account ? collection.slice(0, outfitRewards.length) : collection
+  const badges = collection
   return (
     <section className="notice" aria-label="Rewards">
       {profile ? <div className="profile-metrics">
-        <span><b>{stats.xp}</b>{account ? 'Lesson XP' : 'Total XP'}</span>
+        <span><b>{stats.xp}</b>Total XP</span>
         <span><b>{stats.level}</b>Level</span>
-        <span><b>{account ? '—' : stats.streak}</b>Day streak</span>
+        <span><b>{stats.streak}</b>Day streak</span>
       </div> : <strong key={stats.xp} className="xp-count">Level {stats.level} · {stats.xp} XP</strong>}
       {levelUp && <p className="level-celebration" role="status">🌟 Level up! You reached level {stats.level}!</p>}
       <progress className="level-progress" aria-label="Level progress" value={stats.remaining} max={stats.target} />
       <p>{stats.target - stats.remaining} XP to level {stats.level + 1}</p>
-      {account ? <p>Streak history is unavailable for cloud lessons.</p> : <>
       {profile ? <p>Best streak · {stats.best} days · {stats.freeze ? '1 freeze available' : 'No freeze available'}</p> :
         <div className="journal-record">
           <span><b>{stats.streak}</b>Day streak</span>
@@ -131,7 +142,6 @@ function RewardSummary({ stats, profile, account = false, levelUp = false }: {
         </div>}
       <WeeklyActivity days={stats.activityDays} />
       <p className="journal-goal">{stats.activeToday ? '✓ Daily goal complete' : 'Finish a lesson assessment, practice session or quest to meet today’s goal.'}</p>
-      </>}
       <details>
         <summary>Badges and rewards · {stats.badges.length} of {badges.length} earned</summary>
         <ul className="badge-list">{badges.map(({ title, icon, hint }) => {
@@ -140,13 +150,11 @@ function RewardSummary({ stats, profile, account = false, levelUp = false }: {
           return <li key={title} data-earned={unlocked}>
             <span aria-hidden="true">{icon}</span>
             <strong>{title}</strong>
-            <small>{unlocked ? outfit && !account ? `Earned · Equip ${outfit.color} in Guest settings` : 'Earned' : hint}</small>
+            <small>{unlocked ? outfit ? `Earned · Equip ${outfit.color} in ${account ? 'Edit profile' : 'Guest settings'}` : 'Earned' : hint}</small>
           </li>
         })}</ul>
-        {account ? <p>Each passed lesson counts for 20 XP.</p> : <>
         <p>Earn 20 XP for each new lesson passed, 10 XP for each new practice mode or session with due reviews, and 30 XP for a new quest.</p>
         <p>Every seven active days in a streak earns a freeze. You can hold one. It automatically protects one missed day.</p>
-        </>}
       </details>
     </section>
   )

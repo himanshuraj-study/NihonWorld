@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
 import { loadPracticeHistory, saveProgress } from './guestProgress.ts'
 import { loadAccountLessons, loadGuestLessons, uploadLessons, type LessonProgress } from './accountProgress.ts'
+import { loadAccountAvatar, loadAccountPractice, saveAccountAvatar, type AccountAvatar } from './accountLearning.ts'
 import { mastery } from './mastery.ts'
 import { usePronunciation } from './usePronunciation.ts'
 import { StrokeOrder, type StrokeKana } from './StrokeOrder.tsx'
 import { MixedPractice } from './MixedPractice.tsx'
-import { GuestRewards, LessonRewards } from './GuestRewards.tsx'
+import { GuestRewards } from './GuestRewards.tsx'
 import { earnedLook } from './rewards.ts'
 import { Avatar } from './AvatarPreview.tsx'
+import { defaultLook } from './avatar.ts'
 import { GuestSettings } from './GuestSettings.tsx'
 import { DemoAccount } from './DemoAccount.tsx'
 import { AccountDashboard } from './AccountDashboard.tsx'
@@ -64,6 +66,8 @@ function LearningApp({ owner, signedIn, onStudy }: {
   const [lessonId, setLessonId] = useState<LessonId>('hiragana-vowels')
   const [storageWarning, setStorageWarning] = useState(false)
   const [settings, setSettings] = useState(loadSettings)
+  const [accountAvatar, setAccountAvatar] = useState<AccountAvatar>()
+  const [avatarFailed, setAvatarFailed] = useState(false)
   const settingsDialog = useRef<HTMLDialogElement>(null)
   const profileDialog = useRef<HTMLDialogElement>(null)
   const profileEditHeading = useRef<HTMLHeadingElement>(null)
@@ -134,9 +138,9 @@ function LearningApp({ owner, signedIn, onStudy }: {
   const [automatic, setAutomatic] = useState(true)
   const [evidence, setEvidence] = useState<ReturnType<typeof mastery>>(new Map())
   useEffect(() => {
-    if (owner || page !== 'lesson') return
+    if (page !== 'lesson') return
     let active = true
-    void loadPracticeHistory().then(history => {
+    void (owner ? loadAccountPractice(owner) : loadPracticeHistory()).then(history => {
       if (active) setEvidence(mastery(history))
     }).catch(() => {
       if (active) setEvidence(new Map())
@@ -155,6 +159,22 @@ function LearningApp({ owner, signedIn, onStudy }: {
   const basicKanaComplete = lessonIds.every(id => progress[id]?.completed)
   const completedLessons = lessonIds.filter(id => progress[id]?.completed)
   const guestLook = earnedLook(settings.look, completedLessons.length)
+  const profileLook = owner ? earnedLook(accountAvatar?.look ?? defaultLook, completedLessons.length) : guestLook
+  const profileName = owner ? accountAvatar?.name || 'Learner profile' : settings.name || 'Guest profile'
+
+  useEffect(() => {
+    if (!owner) return
+    let active = true
+    void loadAccountAvatar(owner).then(saved => {
+      if (active) {
+        setAccountAvatar(saved)
+        setAvatarFailed(false)
+      }
+    }).catch(() => {
+      if (active) setAvatarFailed(true)
+    })
+    return () => { active = false }
+  }, [owner, loadAttempt])
 
   useEffect(() => {
     let active = true
@@ -171,6 +191,7 @@ function LearningApp({ owner, signedIn, onStudy }: {
   function reloadLessons() {
     setLoading(true)
     setStorageWarning(false)
+    setAvatarFailed(false)
     setLoadAttempt(value => value + 1)
   }
 
@@ -273,7 +294,7 @@ function LearningApp({ owner, signedIn, onStudy }: {
     return <DemoAccount handle={demoHandle} initialCreate={createAccount} onSessionChange={setDemoHandle} onGuest={() => setPage('welcome')} />
   }
   if (page === 'practice') {
-    return <MixedPractice completed={completedLessons} onClose={() => setPage('welcome')} />
+    return <MixedPractice completed={completedLessons} owner={owner} onClose={() => setPage('welcome')} />
   }
   if (page === 'journal') {
     return <QuestJournal completed={completedLessons} onVisit={() => setPage('village')}
@@ -314,7 +335,7 @@ function LearningApp({ owner, signedIn, onStudy }: {
             <summary className="header-icon" aria-label="Menu"><span className="menu-lines" aria-hidden="true" /></summary>
             <nav aria-label="Main">
               <button onClick={() => navigateHome('learn')}>Learn</button>
-              {!owner && <button disabled={!count} onClick={() => navigateHome('practice')}>Practice</button>}
+              <button disabled={!count || loading || storageWarning} onClick={() => navigateHome('practice')}>Practice</button>
               {!owner && <button onClick={() => navigateHome('village')}>Village</button>}
               <button onClick={() => navigateHome('tutor')}>Ask Sensei</button>
             </nav>
@@ -323,7 +344,7 @@ function LearningApp({ owner, signedIn, onStudy }: {
           <div className="header-actions">
             <button className="profile header-icon" aria-label="Profile" aria-haspopup="dialog" onClick={() => {
               profileDialog.current?.showModal()
-            }}><Avatar look={owner ? settings.look : guestLook} /></button>
+            }}><Avatar look={profileLook} /></button>
             <button className="header-icon settings-gear" aria-label="Settings" title="Settings" aria-haspopup="dialog"
               onClick={() => openSettings()}><span aria-hidden="true">⚙</span></button>
           </div>
@@ -332,21 +353,26 @@ function LearningApp({ owner, signedIn, onStudy }: {
           <button className="close" aria-label="Close profile" onClick={() => profileDialog.current?.close()}>×</button>
           {editingProfile ? <>
             <h2 id="profile-title" ref={profileEditHeading} tabIndex={-1}>Edit profile</h2>
-            <GuestSettings guest settings={settings} completed={count} onCancel={() => setEditingProfile(false)}
+            <GuestSettings guest settings={owner && accountAvatar ? { ...settings, ...accountAvatar } : settings}
+              completed={count} onCancel={() => setEditingProfile(false)}
+              syncProfile={owner ? value => saveAccountAvatar(owner, value) : undefined}
               onSave={value => {
-                setSettings(value)
+                if (owner) setAccountAvatar({ name: value.name, look: value.look })
+                else setSettings(value)
                 setEditingProfile(false)
               }} />
           </> : <>
           <div className="profile-preview">
-            <Avatar look={owner ? settings.look : guestLook} />
-            <h2 id="profile-title">{owner ? 'Learner profile' : settings.name || 'Guest profile'}</h2>
-            <p>{owner ? 'Account lessons' : 'Guest progress on this browser'}</p>
-            {!owner && <button ref={editProfileButton} disabled={loading || storageWarning} onClick={() => setEditingProfile(true)}>Edit profile</button>}
+            <Avatar look={profileLook} />
+            <h2 id="profile-title">{profileName}</h2>
+            <p>{owner ? 'Progress and avatar sync to your account' : 'Guest progress on this browser'}</p>
+            {avatarFailed ? <button onClick={reloadLessons}>Retry loading avatar</button> :
+              <button ref={editProfileButton} disabled={loading || storageWarning || Boolean(owner && !accountAvatar)}
+                onClick={() => setEditingProfile(true)}>Edit profile</button>}
           </div>
           {loading ? <p role="status">Loading progress…</p> : storageWarning ?
             <button onClick={reloadLessons}>Retry loading progress</button> : <>
-            {owner ? <LessonRewards count={count} /> : <GuestRewards progress={progress} profile />}
+            <GuestRewards progress={progress} owner={owner ?? undefined} profile />
             <section className="profile-course">
               <h3>Hiragana · {Math.round(count / lessonIds.length * 100)}%</h3>
               <progress className="level-progress" aria-label="Hiragana completion" value={count} max={lessonIds.length} />
@@ -591,7 +617,7 @@ function LearningApp({ owner, signedIn, onStudy }: {
               <button className="primary" onClick={() => openLesson(followingLesson)}>Start {lessons[followingLesson].label}</button>
             )}
             <button disabled={saveStatus === 'saving'} onClick={startAssessment}>Try again</button>
-            {!owner && completedLessons.length > 0 && (
+            {completedLessons.length > 0 && (
               <button disabled={saveStatus === 'saving'} onClick={() => setPage('practice')}>Mixed Hiragana practice</button>
             )}
             <button disabled={saveStatus === 'saving'} onClick={() => setPage('welcome')}>View progress</button>

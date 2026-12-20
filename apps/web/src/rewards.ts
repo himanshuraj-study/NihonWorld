@@ -1,6 +1,17 @@
 import { practiceTimeline, type PracticeSession } from './practice.ts'
 import { lessonIds } from './vowels.ts'
 import { defaultLook, type Look } from './avatar.ts'
+import { noticeboardQuest, trailQuest } from './noticeboardQuest.ts'
+
+export type ActivityDay = { source: 'lesson' | 'noticeboard' | 'trail'; activity_day: number }
+
+export function accountRewardInputs(activity: ActivityDay[]) {
+  return {
+    days: activity.map(day => day.activity_day).filter(day => day >= 0),
+    questXp: activity.some(day => day.source === 'noticeboard') ? noticeboardQuest.xp : 0,
+    trailXp: activity.some(day => day.source === 'trail') ? trailQuest.xp : 0,
+  }
+}
 
 export const outfitRewards = [
   { color: 'Amber', badge: 'First lesson', required: 1 },
