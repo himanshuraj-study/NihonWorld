@@ -14,6 +14,7 @@ import { GuestSettings } from './GuestSettings.tsx'
 import { DemoAccount } from './DemoAccount.tsx'
 import { AccountDashboard } from './AccountDashboard.tsx'
 import { EmailAccount } from './EmailAccount.tsx'
+import { ChangePassword } from './ChangePassword.tsx'
 import { auth } from './auth.ts'
 import { closeDemoSession, readDemoSession } from './demoAccounts.ts'
 import { StudyTime } from './StudyTime.tsx'
@@ -69,6 +70,8 @@ function LearningApp({ owner, signedIn, onStudy }: {
   const [accountAvatar, setAccountAvatar] = useState<AccountAvatar>()
   const [avatarFailed, setAvatarFailed] = useState(false)
   const settingsDialog = useRef<HTMLDialogElement>(null)
+  const changePasswordButton = useRef<HTMLButtonElement>(null)
+  const [changingPassword, setChangingPassword] = useState(false)
   const profileDialog = useRef<HTMLDialogElement>(null)
   const profileEditHeading = useRef<HTMLHeadingElement>(null)
   const editProfileButton = useRef<HTMLButtonElement>(null)
@@ -92,6 +95,7 @@ function LearningApp({ owner, signedIn, onStudy }: {
   }, [settings.largeText])
 
   function openSettings(showAbout = false) {
+    setChangingPassword(false)
     setSettingsSession(session => session + 1)
     if (aboutSettings.current) aboutSettings.current.open = showAbout
     settingsDialog.current?.showModal()
@@ -389,7 +393,7 @@ function LearningApp({ owner, signedIn, onStudy }: {
           </div>
           </>}
         </dialog>
-        <dialog ref={settingsDialog} className="site-settings" aria-labelledby="settings-title">
+        <dialog ref={settingsDialog} className="site-settings" aria-labelledby="settings-title" onClose={() => setChangingPassword(false)}>
           <button className="close" aria-label="Close settings" onClick={() => settingsDialog.current?.close()}>×</button>
           <h2 id="settings-title">Settings</h2>
           <p className="settings-note">Preferences apply to this browser.</p>
@@ -401,12 +405,18 @@ function LearningApp({ owner, signedIn, onStudy }: {
             <div className="actions">
               {hasSession ? <>
                 <button disabled={signingOut} onClick={() => openAccount()}>Open account</button>
+                {auth && <button type="button" ref={changePasswordButton} disabled={signingOut}
+                  aria-expanded={changingPassword} onClick={() => setChangingPassword(value => !value)}>Change password</button>}
                 <button disabled={signingOut} onClick={() => void signOutFromSettings()}>{signingOut ? 'Signing out…' : 'Sign out'}</button>
               </> : <>
                 <button onClick={() => openAccount()}>Sign in</button>
                 <button onClick={() => openAccount(true)}>Sign up</button>
               </>}
             </div>
+            {auth && hasSession && changingPassword && <ChangePassword auth={auth} onCancel={() => {
+              setChangingPassword(false)
+              changePasswordButton.current?.focus()
+            }} />}
             <p role="status">{accountMessage}</p>
           </section>
           <details className="settings-section settings-about" ref={aboutSettings}>

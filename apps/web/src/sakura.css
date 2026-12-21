@@ -319,6 +319,10 @@ dialog.site-profile { color: var(--text); width: min(94%, 560px); padding: clamp
 .profile-preview h2 { margin-bottom: 4px; overflow-wrap: anywhere; }
 .settings-account, .settings-about { margin-top: 14px; }
 .settings-account p:empty { display: none; }
+.password-change { margin-top: 16px; }
+.password-change fieldset { display: grid; gap: 12px; border: 0; padding: 0; margin: 0; min-width: 0; }
+.password-change label { display: grid; gap: 4px; }
+.password-change input { width: 100%; }
 .settings-about summary { font-weight: 700; }
 .home-footer {
   display: grid;
