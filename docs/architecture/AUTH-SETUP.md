@@ -7,6 +7,10 @@
 
 Without both environment values, the guest menu offers demo accounts.
 
+## Check password recovery
+
+Open **Forgot password?** from the NihonWorld sign-in screen. Request a link and open the email in the same browser that requested it. Use the reset form, then sign in with the new password. Check that a stale link shows an error and that the old password fails after the reset. The hosted default mail service delivers only to Supabase organization team addresses. Use a dedicated test inbox when custom SMTP is available.
+
 ## Enable account lesson progress
 
 Apply [the Hiragana progress migration](../../supabase/migrations/20261214000100_hiragana_progress.sql) to the configured development project. The account can read its own scores. Writes go through a function that checks the session and prerequisites, grades online attempts on the server, and keeps the higher score.

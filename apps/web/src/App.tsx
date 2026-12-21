@@ -15,7 +15,9 @@ import { DemoAccount } from './DemoAccount.tsx'
 import { AccountDashboard } from './AccountDashboard.tsx'
 import { EmailAccount } from './EmailAccount.tsx'
 import { ChangePassword } from './ChangePassword.tsx'
-import { auth } from './auth.ts'
+import { auth, initialAuthCallback } from './auth.ts'
+import { invalidAuthLink, readAuthCallback } from './authCallback.ts'
+import { PasswordRecovery } from './PasswordRecovery.tsx'
 import { closeDemoSession, readDemoSession } from './demoAccounts.ts'
 import { StudyTime } from './StudyTime.tsx'
 import { LessonScene } from './LessonScene.tsx'
@@ -35,14 +37,40 @@ type SaveStatus = 'idle' | 'saving' | 'saved' | 'error'
 function App() {
   const [owner, setOwner] = useState<string | null>(null)
   const [signedIn, setSignedIn] = useState(false)
+  const [recoveryOwner, setRecoveryOwner] = useState<string | null>(null)
+  const [accountNotice, setAccountNotice] = useState(initialAuthCallback === 'error' ? invalidAuthLink : '')
   useEffect(() => {
-    const { data } = auth?.onAuthStateChange((_event, session) => {
+    const { data } = auth?.onAuthStateChange((event, session) => {
       setSignedIn(Boolean(session))
       setOwner(previous => previous === session?.user.id ? previous : null)
+      if (event === 'PASSWORD_RECOVERY' && session && initialAuthCallback === 'code') {
+        setRecoveryOwner(session.user.id)
+      }
     }) ?? {}
     return () => data?.subscription.unsubscribe()
   }, [])
-  return <LearningApp key={owner ?? 'guest'} owner={owner} signedIn={signedIn} onStudy={setOwner} />
+
+  useEffect(() => {
+    if (!auth || initialAuthCallback === 'none') return
+    let active = true
+    void auth.initialize().then(() => {
+      if (!active) return
+      const current = new URL(window.location.href)
+      if (readAuthCallback(current) === 'none') return
+      setAccountNotice(invalidAuthLink)
+      for (const key of ['code', 'error', 'error_code', 'error_description', 'sb_flow_id']) current.searchParams.delete(key)
+      const fragment = new URLSearchParams(current.hash.slice(1))
+      if (['error', 'error_code', 'error_description'].some(key => fragment.has(key))) current.hash = ''
+      window.history.replaceState(window.history.state, '', current)
+    })
+    return () => { active = false }
+  }, [])
+
+  if (auth && recoveryOwner) return <PasswordRecovery auth={auth} owner={recoveryOwner} onClose={message => {
+    setAccountNotice(message)
+    setRecoveryOwner(null)
+  }} />
+  return <LearningApp key={owner ?? 'guest'} owner={owner} signedIn={signedIn} onStudy={setOwner} accountNotice={accountNotice} />
 }
 
 function SakuraMark() {
@@ -51,11 +79,11 @@ function SakuraMark() {
   </span>
 }
 
-function LearningApp({ owner, signedIn, onStudy }: {
-  owner: string | null; signedIn: boolean; onStudy: (owner: string | null) => void
+function LearningApp({ owner, signedIn, onStudy, accountNotice }: {
+  owner: string | null; signedIn: boolean; onStudy: (owner: string | null) => void; accountNotice: string
 }) {
   const [page, setPage] = useState<Page>(() =>
-    auth && (new URLSearchParams(window.location.search).has('code') || window.location.hash.includes('error_description='))
+    auth && !owner && initialAuthCallback !== 'none'
       ? 'account' : 'welcome',
   )
   const [demoHandle, setDemoHandle] = useState(readDemoSession)
@@ -285,7 +313,7 @@ function LearningApp({ owner, signedIn, onStudy }: {
 
   if (page === 'tutor') return <SenseiTutor owner={owner} completed={completedLessons} onClose={() => setPage('welcome')} />
   if (page === 'account') {
-    if (auth) return <EmailAccount auth={auth} initialCreate={createAccount} onStudy={id => {
+    if (auth) return <EmailAccount auth={auth} initialCreate={createAccount} accountNotice={accountNotice} onStudy={id => {
       if (id === owner) {
         reloadLessons()
         setPage('welcome')
