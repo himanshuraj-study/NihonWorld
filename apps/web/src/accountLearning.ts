@@ -85,10 +85,10 @@ export async function loadAccountAvatar(owner: string): Promise<AccountAvatar> {
   return { name: data?.display_name ?? '', look: readLook({ style: data?.hairstyle, color: data?.outfit }) }
 }
 
-export async function saveAccountAvatar(owner: string, avatar: AccountAvatar, keepExisting = false) {
+export async function saveAccountAvatar(owner: string, avatar: AccountAvatar) {
   const { error } = await client().from('account_avatars').upsert({
     user_id: owner, display_name: avatar.name, hairstyle: avatar.look.style, outfit: avatar.look.color,
-  }, { onConflict: 'user_id', ignoreDuplicates: keepExisting })
+  }, { onConflict: 'user_id' })
   if (error) throw error
 }
 

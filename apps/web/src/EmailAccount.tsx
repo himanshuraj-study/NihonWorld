@@ -12,6 +12,7 @@ export function EmailAccount({ auth, initialCreate = false, onGuest, onStudy }: 
   const [create, setCreate] = useState(initialCreate)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
+  const [importOwner, setImportOwner] = useState<string | null>(null)
   const heading = useRef<HTMLHeadingElement>(null)
 
   useEffect(() => {
@@ -59,6 +60,7 @@ export function EmailAccount({ auth, initialCreate = false, onGuest, onStudy }: 
     try {
       const { error } = await auth.signOut({ scope: 'local' })
       if (error) setMessage('Couldn’t sign out. Try again.')
+      else setImportOwner(null)
     } catch {
       setMessage('Couldn’t sign out. Try again.')
     } finally {
@@ -76,11 +78,15 @@ export function EmailAccount({ auth, initialCreate = false, onGuest, onStudy }: 
             <span aria-hidden="true">✿</span>
             <div><strong>{session.user.email}</strong><p>Signed in</p></div>
           </section>
-          <GuestLessonImport key={session.user.id} owner={session.user.id} />
           <div className="actions">
             <button className="primary" disabled={busy} onClick={() => onStudy(session.user.id)}>Open account lessons</button>
+            <button type="button" disabled={busy} aria-expanded={importOwner === session.user.id}
+              onClick={() => setImportOwner(current => current === session.user.id ? null : session.user.id)}>
+              {importOwner === session.user.id ? 'Hide import options' : 'Import guest progress…'}
+            </button>
             <button type="button" disabled={busy} onClick={() => void signOut()}>Sign out</button>
           </div>
+          {importOwner === session.user.id && <GuestLessonImport key={session.user.id} owner={session.user.id} />}
         </>
       ) : (
         <>

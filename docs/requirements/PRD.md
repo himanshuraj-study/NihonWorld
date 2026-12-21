@@ -156,6 +156,6 @@ See the [roadmap](../ROADMAP.md) for review stages and release checks.
 
 Guests can edit their display name, select an avatar preset and customize hair and unlocked outfit colors. Preview changes from three angles before saving to this browser or cancel to discard them.
 The editor supports idle breathing, walking and automatic blinking. Pause shows a still pose and is the default for reduced motion.
-Profile shows XP, level, streak, badges and Hiragana completion separately from mastery. Signed-in learners sync practice sessions, study dates, and avatar appearance. Streaks and badges are calculated from that account history. Learners must opt in to copy guest lessons, practice and quest completions, and can separately choose to copy the avatar when an account has none.
+Profile shows XP, level, streak, badges and Hiragana completion separately from mastery. Signed-in learners sync practice sessions, study dates, and avatar appearance. Streaks and badges are calculated from that account history. Learners can explicitly open and confirm the guest learning import from the account screen. Change the account name and avatar separately in the profile editor.
 
 The guest profile shows the last seven local dates through today. Selecting a date reveals its study status and streak. A protected day preserves the streak without counting as a study day.

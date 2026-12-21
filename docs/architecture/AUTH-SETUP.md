@@ -11,7 +11,7 @@ Without both environment values, the guest menu offers demo accounts.
 
 Apply [the Hiragana progress migration](../../supabase/migrations/20261214000100_hiragana_progress.sql) to the configured development project. The account can read its own scores. Writes go through a function that checks the session and prerequisites, grades online attempts on the server, and keeps the higher score.
 
-Open **Account** from the guest menu. If this browser has guest lessons, choose **Import guest lessons** to copy their scores, or **Not now** to continue without copying. Then select **Open account lessons**. Complete an assessment and sign in from a second browser to check that the next lesson and best score match. Guest practice history, streaks and village rewards stay on the original device.
+Sign in and choose **Open account lessons** to continue with existing account data. To copy guest learning activity, open **Import guest progress…** and confirm the import. It copies lesson scores, practice and completed quests along with their activity dates. Check that the account retains its display name and avatar. Edit those through the account profile.
 
 Imported scores come from browser storage and are suitable for personal lesson progress only. Do not use them to award competitive rewards.
 
