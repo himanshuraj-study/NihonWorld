@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { loadPracticeHistory, saveProgress } from './guestProgress.ts'
 import { loadAccountLessons, loadGuestLessons, uploadLessons, type LessonProgress } from './accountProgress.ts'
+import { accountLessonTarget, loadLastAccountLesson, saveLastAccountLesson } from './accountLessonResume.ts'
 import { loadAccountAvatar, loadAccountPractice, saveAccountAvatar, type AccountAvatar } from './accountLearning.ts'
 import { mastery } from './mastery.ts'
 import { usePronunciation } from './usePronunciation.ts'
@@ -93,6 +94,7 @@ function LearningApp({ owner, signedIn, onStudy, accountNotice }: {
   const [loading, setLoading] = useState(true)
   const [loadAttempt, setLoadAttempt] = useState(0)
   const [lessonId, setLessonId] = useState<LessonId>('hiragana-vowels')
+  const [lastAccountLesson, setLastAccountLesson] = useState(() => owner ? loadLastAccountLesson(owner) : undefined)
   const [storageWarning, setStorageWarning] = useState(false)
   const [settings, setSettings] = useState(loadSettings)
   const [accountAvatar, setAccountAvatar] = useState<AccountAvatar>()
@@ -234,6 +236,10 @@ function LearningApp({ owner, signedIn, onStudy, accountNotice }: {
   function openLesson(id: LessonId) {
     if (owner && (loading || storageWarning)) return
     if (!isLessonUnlocked(id, progress)) return
+    if (owner && !progress[id]?.completed) {
+      setLastAccountLesson(id)
+      saveLastAccountLesson(owner, id)
+    }
     pronunciation.stop()
     setShowRomaji(settings.romaji)
     setAutomatic(true)
@@ -353,9 +359,13 @@ function LearningApp({ owner, signedIn, onStudy, accountNotice }: {
   }
 
   if (page === 'welcome') {
-    const current = lessonIds.find(id => !progress[id]?.completed) ?? lessonIds[0]
+    const accountTarget = owner ? accountLessonTarget(progress, lastAccountLesson) : undefined
+    const current = accountTarget?.id ?? lessonIds.find(id => !progress[id]?.completed) ?? lessonIds[0]
     const lesson = lessons[current]
     const count = completedLessons.length
+    const lessonNumber = lessonIds.indexOf(current) + 1
+    const lessonAction = basicKanaComplete ? 'Review vowels' : accountTarget?.resume ? 'Resume lesson' :
+      owner && progress[current] ? 'Retry lesson' : count || progress[current] ? 'Continue learning' : 'Start learning'
     return (
       <main className={owner ? 'dashboard' : 'dashboard guest-dashboard'}>
         <header className="mast">
@@ -456,11 +466,12 @@ function LearningApp({ owner, signedIn, onStudy, accountNotice }: {
         <section className="panorama">
           <div className="petals" aria-hidden="true">{Array.from({ length: 12 }, (_, i) =>
             <i key={i} style={{ left: (i * 37 % 100) + '%', animationDelay: -i * 1.7 + 's' }} />)}</div>
-          <p className="chapter">{basicKanaComplete ? 'Course review' : `Lesson ${String(count + 1).padStart(2, '0')} of 10`}</p>
+          <p className="chapter">{basicKanaComplete ? 'Course review' :
+            `Lesson ${String(owner ? lessonNumber : count + 1).padStart(2, '0')} of ${lessonIds.length}`}</p>
           <h1>{current === 'hiragana-final-kana' ? 'Final Hiragana' : lesson.title}</h1>
           <p className="sample" lang="ja">{lesson.cards.map(card => card.kana).join('　')}</p>
           <button className="primary" disabled={Boolean(owner && (loading || storageWarning))} onClick={() => openLesson(current)}>
-            {basicKanaComplete ? 'Review vowels' : owner && progress[current] ? 'Retry lesson' : count || progress[current] ? 'Continue learning' : 'Start learning'} <span aria-hidden="true">→</span>
+            {lessonAction} <span aria-hidden="true">→</span>
           </button>
         </section>
         {!owner && (
