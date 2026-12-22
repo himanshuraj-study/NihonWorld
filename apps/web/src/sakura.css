@@ -425,19 +425,19 @@ dialog .notice { background: transparent; border: 0; padding: 0; }
 .chapter { font-size: 12px; text-transform: uppercase; letter-spacing: .19em; font-weight: 700; color: #ffc3d9; }
 .panorama h1 { font-size: clamp(38px, 5.4vw, 72px); margin: 12px 0; color: #fff6f1; }
 .sample { color: #ffe2ea; font-size: 20px; text-shadow: 0 1px 6px #18091e; }
-.script-selector { max-width: 36rem; margin-top: 22px; }
-.script-selector > p { margin: 0 0 8px; font-weight: 700; color: #fff6f1; }
+.script-selector { margin-top: 18px; }
+.script-selector h2 { margin: 0 0 10px; font-size: 1.1rem; color: #fff6f1; }
 .script-options {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
-  gap: 8px;
+  gap: 12px;
 }
 .script-options button {
   display: flex;
   align-items: center;
   gap: 9px;
-  min-height: 58px;
-  padding: 9px 12px;
+  min-height: 64px;
+  padding: 10px 14px;
   text-align: start;
   text-shadow: none;
 }
