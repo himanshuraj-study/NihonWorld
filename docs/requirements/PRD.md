@@ -127,7 +127,7 @@ The original 26 features and the placement test added in Step 6.1 are confirmed.
 
 **Accounts and multiplayer.** Use dummy identities during development. Before public launch, require real authentication, persistent profiles, cross-device sync and server-side access checks. Keep guests out of multiplayer pending secure identity design. Validate answers and rewards on the server. Test expired invitations, reconnects, ties and duplicate submissions. Ordinary duels remain free and use no AI tokens.
 
-Signed-in learners receive a shareable Player ID when first opening the player directory. An exact-ID search returns the player’s display name and Player ID. It exposes no email, sign-in identifier, or learning data. Player lookup is separate from friend requests and duels.
+Signed-in learners receive a shareable eight-digit Player ID when first opening the player directory. Search accepts the short ID or a previously shared long Player ID. An exact-ID search returns the player’s display name and short Player ID. It exposes no email, sign-in identifier, or learning data. Player lookup is separate from friend requests and duels.
 
 **AI and costs.** Start with mocks. Keep provider credentials on the server. Share the daily allowance across chat, generation and voice. Test that a sixth request is blocked and that guest demos consume no quota. Enforce per-user and global limits and count requests and input/output tokens separately. Send only relevant context on request. Test exhausted quota with lessons, scripted NPCs, quests and ordinary duels still available. Verify service terms and costs before integration.
 

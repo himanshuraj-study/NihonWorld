@@ -36,6 +36,8 @@ The [account sync SQL test](../../supabase/tests/account_learning_sync.sql) chec
 
 Apply the [Player ID migration](../../supabase/migrations/20261222000100_player_ids.sql) after account learning sync. Sign in and open **Find players** to receive an ID. Copy it and search for it from a second test account. Verify the result only shows the Player ID and learner display name. The [Player ID SQL test](../../supabase/tests/player_ids.sql) checks ID stability, exact lookup and permissions in a disposable database with two test users.
 
+Apply the [eight-digit Player ID migration](../../supabase/migrations/20261222000200_short_player_ids.sql) before serving the short-ID interface. It preserves existing long IDs as lookup aliases. Run the [short-ID SQL test](../../supabase/tests/short_player_ids.sql) to check both formats and the signed-in access rules.
+
 ## Sensei preview
 
 Apply the [allowance migration](../../supabase/migrations/20261217000100_sensei_allowance.sql) after the progress migration. Test with the same account in two browsers. Alternate chat replies, generated quizzes and explicit phrase checks. The fifth should succeed and the sixth should be blocked. Refocus the other window to refresh its counter. Guest samples, the free vowel quiz, retries, microphone capture and local summaries remain free.

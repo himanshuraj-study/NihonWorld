@@ -39,7 +39,7 @@ export function Players({ onClose }: { onClose: () => void }) {
     setMatch(null)
     const target = parsePlayerId(query)
     if (!target) {
-      setSearchMessage('Enter the full Player ID, including the hyphens.')
+      setSearchMessage('Enter an 8-digit Player ID or a previously shared long ID.')
       return
     }
     setSearching(true)
@@ -63,7 +63,7 @@ export function Players({ onClose }: { onClose: () => void }) {
         <p role="status">Couldn’t load your Player ID.</p>
         <button onClick={() => { setLoadError(false); setAttempt(value => value + 1) }}>Try again</button>
       </> : id ? <>
-        <p>Share this ID so another signed-in learner can find your display name.</p>
+        <p>Share your 8-digit ID so another signed-in learner can find you.</p>
         <div className="actions player-id-actions">
           <input aria-label="Your Player ID" readOnly value={id} />
           <button onClick={() => void copyId()}>Copy ID</button>
@@ -76,6 +76,7 @@ export function Players({ onClose }: { onClose: () => void }) {
       <form className="guest-settings" onSubmit={event => void search(event)}>
         <label>Player ID
           <input value={query} onChange={event => setQuery(event.target.value)} autoComplete="off"
+            placeholder="8-digit Player ID"
             spellCheck={false} maxLength={80} readOnly={searching} required />
         </label>
         <button className="primary" disabled={searching}>{searching ? 'Searching…' : 'Find player'}</button>
