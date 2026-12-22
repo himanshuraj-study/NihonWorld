@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { KanjiStarter } from './KanjiStarter.tsx'
 import { jlptCourses, searchVocabulary, vocabulary, type CourseLevel } from './learningLibrary.ts'
 
 export type LibraryView = 'guide' | 'vocabulary' | 'courses' | 'katakana' | 'kanji' | CourseLevel
@@ -13,13 +14,6 @@ const tabs = [
   ['guide', 'Japanese guide'],
   ['vocabulary', 'Vocabulary'],
   ['courses', 'Course catalog'],
-] as const
-
-const kanjiSampler = [
-  { word: '山', kana: 'やま', meaning: 'mountain' },
-  { word: '川', kana: 'かわ', meaning: 'river' },
-  { word: '木', kana: 'き', meaning: 'tree' },
-  { word: '水', kana: 'みず', meaning: 'water' },
 ] as const
 
 export function LearningLibrary({ view, onNavigate, onReturn, onHiragana }: {
@@ -47,7 +41,7 @@ export function LearningLibrary({ view, onNavigate, onReturn, onHiragana }: {
       </nav>
     </header>
     <section className="library-hero">
-      {(course || script) && <p className="library-badge">Coming soon</p>}
+      {(course || view === 'katakana') && <p className="library-badge">Coming soon</p>}
       <h1 ref={heading} tabIndex={-1}>{title}</h1>
       <p>{course?.description ?? script?.explanation ??
         (view === 'guide' ? 'Pick a reason to learn, then practise with Japanese you can use.' :
@@ -68,7 +62,8 @@ export function LearningLibrary({ view, onNavigate, onReturn, onHiragana }: {
             <p><strong lang="ja">{item.example}</strong> · {item.reading} · {item.meaning}</p>
             {item.id === 'hiragana'
               ? <button className="primary" onClick={onHiragana}>Open Hiragana lessons</button>
-              : <button onClick={() => onNavigate(item.id)}>{item.name} lessons <span className="library-badge">Coming soon</span></button>}
+              : item.id === 'kanji' ? <button onClick={() => onNavigate('kanji')}>Open Kanji starter</button>
+                : <button onClick={() => onNavigate('katakana')}>Katakana lessons <span className="library-badge">Coming soon</span></button>}
           </article>)}
         </div>
         <p className="library-source"><a href="https://www.irodori.jpf.go.jp/en/starter/pdf.html">The Japan Foundation’s Irodori beginner resources</a></p>
@@ -112,18 +107,14 @@ export function LearningLibrary({ view, onNavigate, onReturn, onHiragana }: {
       <button onClick={() => onNavigate('courses')}>Back to the course catalog</button>
     </section>}
 
-    {script && <section className="library-section" aria-labelledby="script-preview">
-      <h2 id="script-preview">{script.id === 'kanji' ? 'Try four kanji' : 'Try reading an example'}</h2>
-      {script.id === 'kanji' ? <>
-        <p>Look at each character, then say its reading before checking the line underneath.</p>
-        <ul className="library-grid word-list">
-          {kanjiSampler.map(item => <li className="library-card" key={item.word}>
-            <strong lang="ja">{item.word}</strong>
-            <span><span lang="ja">{item.kana}</span> · {item.meaning}</span>
-          </li>)}
-        </ul>
-      </> : <p><strong lang="ja">{script.example}</strong> · {script.reading} · {script.meaning}</p>}
-      <p>{script.name} lessons are coming soon.</p>
+    {view === 'kanji' && <>
+      <KanjiStarter />
+      <p className="library-source"><a href="https://www.irodori.jpf.go.jp/assets/data/Kanji_all.pdf">The Japan Foundation’s Irodori Kanji reference</a></p>
+    </>}
+    {view === 'katakana' && script && <section className="library-section" aria-labelledby="script-preview">
+      <h2 id="script-preview">Try reading an example</h2>
+      <p><strong lang="ja">{script.example}</strong> · {script.reading} · {script.meaning}</p>
+      <p>Katakana lessons are coming soon.</p>
       <button onClick={() => onNavigate('guide')}>Back to the Japanese guide</button>
     </section>}
   </main>

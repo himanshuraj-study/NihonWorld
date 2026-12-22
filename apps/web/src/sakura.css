@@ -410,6 +410,21 @@ dialog.site-profile { color: var(--text); width: min(94%, 560px); padding: clamp
 .library-search input { min-width: 0; width: 100%; font: inherit; }
 .word-list { list-style: none; padding: 0; }
 .word-list strong { color: var(--pink); font-size: 1.4rem; }
+.kanji-cards .kanji-character, .kanji-practice .kanji-character {
+  font-size: clamp(2.8rem, 7vw, 4.25rem);
+  line-height: 1.15;
+  color: var(--pink);
+}
+.kanji-practice { max-width: 44rem; }
+.kanji-practice .actions { flex-wrap: wrap; }
+.kanji-choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.5rem), 1fr));
+  width: 100%;
+  gap: 8px;
+}
+.kanji-choices button { min-height: 44px; }
+.kanji-choices .kanji-answer-correct:disabled { border-color: var(--pink); color: var(--pink); opacity: 1; }
 dialog .guest-settings { clear: both; column-gap: 24px; padding-top: 8px; }
 dialog .close { float: right; font-size: 20px; }
 dialog .notice { background: transparent; border: 0; padding: 0; }

@@ -509,7 +509,7 @@ function LearningApp({ owner, signedIn, onStudy, accountNotice }: {
             </button>
             <button onClick={() => openLibrary('kanji')}>
               <span className="script-symbol" lang="ja" aria-hidden="true">山</span>
-              <span><strong>Kanji</strong><small>Coming soon</small></span>
+              <span><strong>Kanji</strong><small>Start Kanji</small></span>
             </button>
           </div>
         </section>
