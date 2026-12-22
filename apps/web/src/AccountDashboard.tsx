@@ -4,13 +4,12 @@ import type { LessonProgress } from './accountProgress.ts'
 import { practiceReview, type PracticeSession } from './practice.ts'
 import { isLessonUnlocked, lessonIds, lessons, passMark, type LessonId } from './vowels.ts'
 
-export function AccountDashboard({ owner, progress, available, onLesson, onPractice, onGuest }: {
+export function AccountDashboard({ owner, progress, available, onLesson, onPractice }: {
   owner: string
   progress: LessonProgress
   available: boolean
   onLesson: (id: LessonId) => void
   onPractice: () => void
-  onGuest: () => void
 }) {
   const completed = lessonIds.filter(id => progress[id]?.completed)
   const kanaCovered = completed.reduce((count, id) => count + lessons[id].cards.length, 0)
@@ -56,7 +55,6 @@ export function AccountDashboard({ owner, progress, available, onLesson, onPract
           )}
         </>
       )}
-      <button onClick={onGuest}>Back to guest learning</button>
     </aside>
   )
 }

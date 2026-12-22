@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import type { User } from '@supabase/supabase-js'
 import { loadPracticeHistory, saveProgress } from './guestProgress.ts'
 import { loadAccountLessons, loadGuestLessons, uploadLessons, type LessonProgress } from './accountProgress.ts'
 import { accountLessonTarget, loadLastAccountLesson, saveLastAccountLesson } from './accountLessonResume.ts'
@@ -17,6 +18,7 @@ import { AccountDashboard } from './AccountDashboard.tsx'
 import { LearningLibrary, type LibraryView } from './LearningLibrary.tsx'
 import { Players } from './Players.tsx'
 import { EmailAccount } from './EmailAccount.tsx'
+import { accountDisplayName, accountHome, applyAccountSession, type AccountSession } from './accountSession.ts'
 import { ChangePassword } from './ChangePassword.tsx'
 import { auth, initialAuthCallback } from './auth.ts'
 import { invalidAuthLink, readAuthCallback } from './authCallback.ts'
@@ -38,17 +40,15 @@ type Page = 'welcome' | 'lesson' | 'assessment' | 'result' | 'practice' | 'villa
 type SaveStatus = 'idle' | 'saving' | 'saved' | 'error'
 
 function App() {
-  const [owner, setOwner] = useState<string | null>(null)
-  const [signedIn, setSignedIn] = useState(false)
-  const [recoveryOwner, setRecoveryOwner] = useState<string | null>(null)
+  const [account, setAccount] = useState<AccountSession>(() => ({
+    session: auth ? undefined : null,
+    awaitingCallback: Boolean(auth && initialAuthCallback === 'code'),
+    recoveryOwner: null,
+  }))
   const [accountNotice, setAccountNotice] = useState(initialAuthCallback === 'error' ? invalidAuthLink : '')
   useEffect(() => {
     const { data } = auth?.onAuthStateChange((event, session) => {
-      setSignedIn(Boolean(session))
-      setOwner(previous => previous === session?.user.id ? previous : null)
-      if (event === 'PASSWORD_RECOVERY' && session && initialAuthCallback === 'code') {
-        setRecoveryOwner(session.user.id)
-      }
+      setAccount(previous => applyAccountSession(previous, event, session))
     }) ?? {}
     return () => data?.subscription.unsubscribe()
   }, [])
@@ -56,10 +56,11 @@ function App() {
   useEffect(() => {
     if (!auth || initialAuthCallback === 'none') return
     let active = true
-    void auth.initialize().then(() => {
+    void auth.initialize().then(({ error }) => {
       if (!active) return
       const current = new URL(window.location.href)
-      if (readAuthCallback(current) === 'none') return
+      if (!error && readAuthCallback(current) === 'none') return
+      setAccount(previous => ({ ...previous, awaitingCallback: false }))
       setAccountNotice(invalidAuthLink)
       for (const key of ['code', 'error', 'error_code', 'error_description', 'sb_flow_id']) current.searchParams.delete(key)
       const fragment = new URLSearchParams(current.hash.slice(1))
@@ -69,11 +70,16 @@ function App() {
     return () => { active = false }
   }, [])
 
-  if (auth && recoveryOwner) return <PasswordRecovery auth={auth} owner={recoveryOwner} onClose={message => {
+  const home = accountHome(account)
+  if (auth && home.kind === 'recovery') return <PasswordRecovery auth={auth} owner={home.owner} onClose={message => {
     setAccountNotice(message)
-    setRecoveryOwner(null)
+    setAccount(previous => ({ ...previous, recoveryOwner: null }))
   }} />
-  return <LearningApp key={owner ?? 'guest'} owner={owner} signedIn={signedIn} onStudy={setOwner} accountNotice={accountNotice} />
+  if (home.kind === 'checking') return <main className="welcome study">
+    <h1>NihonWorld</h1><p role="status">Checking your account…</p>
+  </main>
+  const user = home.kind === 'account' ? home.user : null
+  return <LearningApp key={user?.id ?? 'guest'} user={user} accountNotice={accountNotice} />
 }
 
 function SakuraMark() {
@@ -82,9 +88,10 @@ function SakuraMark() {
   </span>
 }
 
-function LearningApp({ owner, signedIn, onStudy, accountNotice }: {
-  owner: string | null; signedIn: boolean; onStudy: (owner: string | null) => void; accountNotice: string
+function LearningApp({ user, accountNotice }: {
+  user: User | null; accountNotice: string
 }) {
+  const owner = user?.id ?? null
   const [page, setPage] = useState<Page>(() =>
     auth && !owner && initialAuthCallback !== 'none'
       ? 'account' : 'welcome',
@@ -115,7 +122,7 @@ function LearningApp({ owner, signedIn, onStudy, accountNotice }: {
   const [createAccount, setCreateAccount] = useState(false)
   const [signingOut, setSigningOut] = useState(false)
   const [accountMessage, setAccountMessage] = useState('')
-  const hasSession = auth ? signedIn : Boolean(demoHandle)
+  const hasSession = auth ? Boolean(user) : Boolean(demoHandle)
   useEffect(() => {
     if (!profileDialog.current?.open) return
     const target = editingProfile ? profileEditHeading.current : editProfileButton.current
@@ -203,7 +210,7 @@ function LearningApp({ owner, signedIn, onStudy, accountNotice }: {
   const completedLessons = lessonIds.filter(id => progress[id]?.completed)
   const guestLook = earnedLook(settings.look, completedLessons.length)
   const profileLook = owner ? earnedLook(accountAvatar?.look ?? defaultLook, completedLessons.length) : guestLook
-  const profileName = owner ? accountAvatar?.name || 'Learner profile' : settings.name || 'Guest profile'
+  const profileName = user ? accountDisplayName(accountAvatar?.name, user.user_metadata?.display_name) : settings.name || 'Guest profile'
 
   useEffect(() => {
     if (!owner) return
@@ -336,16 +343,11 @@ function LearningApp({ owner, signedIn, onStudy, accountNotice }: {
     }} />
   if (page === 'tutor') return <SenseiTutor owner={owner} completed={completedLessons} onClose={() => setPage('welcome')} />
   if (page === 'account') {
-    if (auth) return <EmailAccount auth={auth} initialCreate={createAccount} accountNotice={accountNotice} onStudy={id => {
-      if (id === owner) {
-        reloadLessons()
+    if (auth) return <EmailAccount auth={auth} user={user} profileName={profileName}
+      initialCreate={createAccount} accountNotice={accountNotice} onClose={() => {
+        if (owner) reloadLessons()
         setPage('welcome')
-      }
-      else onStudy(id)
-    }} onGuest={() => {
-      if (owner) onStudy(null)
-      else setPage('welcome')
-    }} />
+      }} />
     return <DemoAccount handle={demoHandle} initialCreate={createAccount} onSessionChange={setDemoHandle} onGuest={() => setPage('welcome')} />
   }
   if (page === 'practice') {
@@ -416,7 +418,7 @@ function LearningApp({ owner, signedIn, onStudy, accountNotice }: {
           <button className="close" aria-label="Close profile" onClick={() => profileDialog.current?.close()}>×</button>
           {editingProfile ? <>
             <h2 id="profile-title" ref={profileEditHeading} tabIndex={-1}>Edit profile</h2>
-            <GuestSettings guest settings={owner && accountAvatar ? { ...settings, ...accountAvatar } : settings}
+            <GuestSettings guest settings={owner && accountAvatar ? { ...settings, ...accountAvatar, name: profileName } : settings}
               completed={count} onCancel={() => setEditingProfile(false)}
               syncProfile={owner ? value => saveAccountAvatar(owner, value) : undefined}
               onSave={value => {
@@ -569,7 +571,7 @@ function LearningApp({ owner, signedIn, onStudy, accountNotice }: {
             </ul>
           </section>
           {owner ? <AccountDashboard owner={owner} progress={progress} available={!loading && !storageWarning}
-            onLesson={openLesson} onPractice={() => navigateHome('practice')} onGuest={() => onStudy(null)} /> : <aside>
+            onLesson={openLesson} onPractice={() => navigateHome('practice')} /> : <aside>
             <h2>Your progress</h2>
             <div className="stats study-journal">
               <button className="journal-cover" onClick={() => profileDialog.current?.showModal()} aria-haspopup="dialog">
