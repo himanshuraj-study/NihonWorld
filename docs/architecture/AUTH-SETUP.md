@@ -19,6 +19,19 @@ Sign in and choose **Open account lessons** to continue with existing account da
 
 Imported scores come from browser storage and are suitable for personal lesson progress only. Do not use them to award competitive rewards.
 
+## Verify account sync before release
+
+Apply the [account learning sync migration](../../supabase/migrations/20261220000100_account_learning_sync.sql) after the progress and Sensei allowance migrations. It adds storage for practice, activity dates and avatar settings. The app derives streaks and badges from saved activity.
+
+Use a test account on a desktop and a physical phone that can both reach the development deployment. For email callbacks, use a URL reachable from the device and add it to Supabase’s redirect allowlist. A desktop loopback address such as `127.0.0.1` points to the phone itself when opened there.
+
+1. On desktop, pass the vowels assessment, record a practice session and save an avatar change. Record the lesson score, practice history, streak and earned badges.
+2. Sign in with the same account on the phone. Open account lessons and Profile. Verify the lesson score, practice history, streak, badges and avatar match. Check that the account and profile controls work on the smaller screen.
+3. On the phone, request a password reset and open the email in the browser that requested it. Sign in with the new password and verify that the same progress and avatar still appear.
+4. Open the guest import preview with local guest progress and cancel. Verify the account still shows the same score, activity and avatar.
+
+The [account sync SQL test](../../supabase/tests/account_learning_sync.sql) checks duplicate practice writes and access across accounts. Run it after all migrations on a disposable development database with at least two test users. Record the device, browser and outcome for each manual check in the release pull request.
+
 ## Sensei preview
 
 Apply the [allowance migration](../../supabase/migrations/20261217000100_sensei_allowance.sql) after the progress migration. Test with the same account in two browsers. Alternate chat replies, generated quizzes and explicit phrase checks. The fifth should succeed and the sixth should be blocked. Refocus the other window to refresh its counter. Guest samples, the free vowel quiz, retries, microphone capture and local summaries remain free.
