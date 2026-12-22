@@ -32,9 +32,9 @@ export function practiceTimeline(history: readonly PracticeSession[]) {
   return { schedule, rewardedSessions }
 }
 
-export function scheduledReviews(history: readonly PracticeSession[], now = Date.now()) {
+export function scheduledReviews(history: readonly PracticeSession[], now = Date.now(), eligibleKana?: ReadonlySet<string>) {
   const { schedule } = practiceTimeline(history)
-  const pending = [...schedule].filter(([, item]) => Number.isFinite(item.dueAt))
+  const pending = [...schedule].filter(([kana, item]) => Number.isFinite(item.dueAt) && (!eligibleKana || eligibleKana.has(kana)))
     .sort((a, b) => a[1].dueAt - b[1].dueAt)
   return {
     due: pending.filter(([, item]) => item.dueAt <= now).map(([kana]) => kana),
@@ -110,5 +110,15 @@ export function summarizePractice(sessions: readonly PracticeSession[]) {
   return {
     recent: newest.slice(0, 5),
     review: [...latest.values()].filter(answer => !recalled(answer)),
+  }
+}
+
+export function practiceReview(history: readonly PracticeSession[], completed: readonly LessonId[], now = Date.now()) {
+  const eligibleKana = new Set<string>(completed.flatMap(id => lessons[id].cards.map(card => card.kana)))
+  const { recent, review } = summarizePractice(history)
+  return {
+    ...scheduledReviews(history, now, eligibleKana),
+    recent,
+    review: review.filter(item => eligibleKana.has(item.kana)),
   }
 }

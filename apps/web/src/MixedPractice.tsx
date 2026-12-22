@@ -7,7 +7,7 @@ import { ListeningPrompt, Matching, TypingPrompt } from './PracticePrompts.tsx'
 import { ratings } from './practice.ts'
 import { loadPracticeHistory, savePracticeSession } from './guestProgress.ts'
 import { loadAccountPractice, practiceEarned, saveAccountPractice } from './accountLearning.ts'
-import { buildPractice, missedQuestions, scheduledReviews, summarizePractice, type PracticeQuestion, type PracticeSession } from './practice.ts'
+import { buildPractice, missedQuestions, practiceReview, type PracticeQuestion, type PracticeSession } from './practice.ts'
 import type { LessonId } from './vowels.ts'
 
 type Mode = NonNullable<PracticeSession['mode']>
@@ -33,13 +33,12 @@ export function MixedPractice({ completed, owner, onClose }: {
   const [historyFailed, setHistoryFailed] = useState(false)
   const [finished, setFinished] = useState<PracticeSession>()
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'failed'>('idle')
-  const { recent, review } = summarizePractice(history)
   const evidence = mastery(history)
   const mastered = [...evidence].filter(([, item]) => item.mastered).map(([kana]) => kana)
   const [loaded, setLoaded] = useState(false)
   const [earned, setEarned] = useState(0)
   const [now, setNow] = useState(Date.now)
-  const { due, next: nextDue } = scheduledReviews(history, now)
+  const { due, next: nextDue, recent, review } = practiceReview(history, completed, now)
   const suggestion = recommend(completed, evidence, due, review.map(item => item.kana))
   useEffect(() => {
     if (!nextDue) return
@@ -70,7 +69,7 @@ export function MixedPractice({ completed, owner, onClose }: {
     return () => { active = false }
   }, [owner])
 
-  function start(mode: Mode, priority = [...scheduledReviews(history).due, ...review.map(item => item.kana)]) {
+  function start(mode: Mode, priority = [...practiceReview(history, completed).due, ...review.map(item => item.kana)]) {
     const session = buildPractice(completed, Math.random, [...new Set(priority)].slice(0, 10), mode === 'listening')
     if (session.length === 0) return
     setQuestions(session)

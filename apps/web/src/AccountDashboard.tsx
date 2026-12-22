@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { loadAccountPractice } from './accountLearning.ts'
 import type { LessonProgress } from './accountProgress.ts'
-import { scheduledReviews, summarizePractice, type PracticeSession } from './practice.ts'
+import { practiceReview, type PracticeSession } from './practice.ts'
 import { isLessonUnlocked, lessonIds, lessons, passMark, type LessonId } from './vowels.ts'
 
 export function AccountDashboard({ owner, progress, available, onLesson, onPractice, onGuest }: {
@@ -85,12 +85,8 @@ function ReviewDashboard({ owner, completed, onPractice }: {
     return () => { active = false }
   }, [owner, attempt])
 
-  const kana = new Set<string>(completed.flatMap(id => lessons[id].cards.map(card => card.kana)))
   const sessions = load.status === 'ready' ? load.sessions : []
-  const { due, next } = scheduledReviews(sessions, now)
-  const { review, recent } = summarizePractice(sessions)
-  const availableDue = due.filter(character => kana.has(character))
-  const weak = review.filter(item => kana.has(item.kana))
+  const { due, next, recent, review } = practiceReview(sessions, completed, now)
   const lastSession = recent[0]
 
   useEffect(() => {
@@ -111,12 +107,12 @@ function ReviewDashboard({ owner, completed, onPractice }: {
         }}>Retry history</button>
       </>}
       {load.status === 'ready' && (lastSession ? <>
-        <p><strong>{availableDue.length}</strong> kana due for review</p>
-        {availableDue.length > 0 && <p lang="ja">{availableDue.slice(0, 10).join('、')}</p>}
-        {weak.length > 0 && <p>Needs practice <span lang="ja">{weak.slice(0, 10).map(item => item.kana).join('、')}</span></p>}
+        <p><strong>{due.length}</strong> kana due for review</p>
+        {due.length > 0 && <p lang="ja">{due.slice(0, 10).join('、')}</p>}
+        {review.length > 0 && <p>Needs practice <span lang="ja">{review.slice(0, 10).map(item => item.kana).join('、')}</span></p>}
         <p>Last practiced {new Date(lastSession.finishedAt).toLocaleDateString(undefined, { dateStyle: 'medium' })}</p>
       </> : <p>Finish a practice session to start scheduling reviews.</p>)}
-      <button className="primary" onClick={onPractice}>{availableDue.length ? 'Open review practice' : 'Open practice'}</button>
+      <button className="primary" onClick={onPractice}>{due.length ? 'Open review practice' : 'Open practice'}</button>
     </section>
   )
 }
