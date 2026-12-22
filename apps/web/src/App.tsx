@@ -487,9 +487,23 @@ function LearningApp({ owner, signedIn, onStudy, accountNotice }: {
             `Lesson ${String(owner ? lessonNumber : count + 1).padStart(2, '0')} of ${lessonIds.length}`}</p>
           <h1>{current === 'hiragana-final-kana' ? 'Final Hiragana' : lesson.title}</h1>
           <p className="sample" lang="ja">{lesson.cards.map(card => card.kana).join('　')}</p>
-          <button className="primary" disabled={Boolean(owner && (loading || storageWarning))} onClick={() => openLesson(current)}>
-            {lessonAction} <span aria-hidden="true">→</span>
-          </button>
+          <div className="script-selector" role="group" aria-labelledby="script-selector-label">
+            <p id="script-selector-label">Choose a writing system</p>
+            <div className="script-options">
+              <button className="primary" disabled={Boolean(owner && (loading || storageWarning))} onClick={() => openLesson(current)}>
+                <span className="script-symbol" lang="ja" aria-hidden="true">あ</span>
+                <span><strong>Hiragana</strong><small>{lessonAction}</small></span>
+              </button>
+              <button onClick={() => openLibrary('katakana')}>
+                <span className="script-symbol" lang="ja" aria-hidden="true">ア</span>
+                <span><strong>Katakana</strong><small>Coming soon</small></span>
+              </button>
+              <button onClick={() => openLibrary('kanji')}>
+                <span className="script-symbol" lang="ja" aria-hidden="true">山</span>
+                <span><strong>Kanji</strong><small>Coming soon</small></span>
+              </button>
+            </div>
+          </div>
         </section>
         {!owner && (
           <section className="guest-village-card" aria-labelledby="guest-village-title">

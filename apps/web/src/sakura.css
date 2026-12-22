@@ -425,8 +425,27 @@ dialog .notice { background: transparent; border: 0; padding: 0; }
 .chapter { font-size: 12px; text-transform: uppercase; letter-spacing: .19em; font-weight: 700; color: #ffc3d9; }
 .panorama h1 { font-size: clamp(38px, 5.4vw, 72px); margin: 12px 0; color: #fff6f1; }
 .sample { color: #ffe2ea; font-size: 20px; text-shadow: 0 1px 6px #18091e; }
-.panorama button { margin-top: 28px; padding: 11px 22px; }
-.panorama button span { padding-left: 16px; font-size: 19px; }
+.script-selector { max-width: 36rem; margin-top: 22px; }
+.script-selector > p { margin: 0 0 8px; font-weight: 700; color: #fff6f1; }
+.script-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
+  gap: 8px;
+}
+.script-options button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 58px;
+  padding: 9px 12px;
+  text-align: start;
+  text-shadow: none;
+}
+.script-options button:not(.primary) { background: #251a32; color: #fff6f1; border-color: #ae829f; }
+.script-options button:not(.primary):hover { background: #42304c; }
+.script-options strong, .script-options small { display: block; }
+.script-options small { margin-top: 2px; }
+.script-symbol { font-size: 1.45rem; }
 .petals { position: absolute; inset: 0; pointer-events: none; z-index: -1; }
 .petals i { position: absolute; top: -14px; width: 6px; height: 10px; border-radius: 80% 0; background: #ffd4e1cc; animation: fall 11s linear infinite; }
 @keyframes fall {
