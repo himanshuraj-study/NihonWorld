@@ -337,6 +337,79 @@ dialog.site-profile { color: var(--text); width: min(94%, 560px); padding: clamp
 .home-footer h2 { font-size: 1rem; margin: 0 0 6px; }
 .home-footer p { color: var(--dim); margin: 8px 0 0; }
 .home-footer button { display: block; min-height: 44px; border: none; background: transparent; padding: 5px 0; text-align: start; }
+.library-shortcuts, .library-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 215px), 1fr));
+  gap: 14px;
+}
+.library-shortcuts { margin-top: 18px; }
+.library-shortcuts button {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 76px;
+  padding: 14px;
+  text-align: start;
+  background: var(--plum);
+}
+.library-shortcuts small { display: block; margin-top: 3px; color: var(--dim); }
+.library-glyph {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 2.4em;
+  aspect-ratio: 1;
+  margin: 0;
+  border-radius: 12px;
+  background: #493047;
+  color: #ffd8e7;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+.library-header, .library-header nav { display: flex; flex-wrap: wrap; gap: 8px; }
+.library-header { align-items: center; justify-content: space-between; margin-bottom: 16px; }
+.library-header button, .library-card button, .library-search input { min-height: 44px; }
+.library-header [aria-current="page"] { border-color: var(--pink); color: var(--pink); }
+.library-hero {
+  padding: clamp(24px, 5vw, 58px);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: linear-gradient(90deg, #180f27f5, #281831db 62%, #2818317a),
+    url('/dusk.png') center 54% / cover;
+}
+.library-hero h1 { margin: 0.2em 0; font-size: clamp(2rem, 5vw, 3.5rem); }
+.library-hero > p:not(.library-badge) { max-width: 59ch; margin: 0; }
+.library-section { margin-top: 24px; }
+.library-section > p, .library-steps { max-width: 70ch; }
+.library-card {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 10px;
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--plum);
+}
+.library-card :is(h2, h3, p) { margin: 0; }
+.library-badge {
+  display: inline-block;
+  padding: 3px 8px;
+  border-radius: 8px;
+  background: #493047;
+  color: #ffd8e7;
+  font-size: .8rem;
+  font-weight: 700;
+}
+.library-card button .library-badge { margin-inline-start: 4px; }
+.library-steps { padding-inline-start: 1.35em; }
+.library-steps li + li { margin-top: 6px; }
+.library-source a { color: var(--pink); }
+.library-search { display: grid; gap: 6px; max-width: 36ch; }
+.library-search input { min-width: 0; width: 100%; font: inherit; }
+.word-list { list-style: none; padding: 0; }
+.word-list strong { color: var(--pink); font-size: 1.4rem; }
 dialog .guest-settings { clear: both; column-gap: 24px; padding-top: 8px; }
 dialog .close { float: right; font-size: 20px; }
 dialog .notice { background: transparent; border: 0; padding: 0; }

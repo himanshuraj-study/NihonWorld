@@ -14,6 +14,7 @@ import { defaultLook } from './avatar.ts'
 import { GuestSettings } from './GuestSettings.tsx'
 import { DemoAccount } from './DemoAccount.tsx'
 import { AccountDashboard } from './AccountDashboard.tsx'
+import { LearningLibrary, type LibraryView } from './LearningLibrary.tsx'
 import { EmailAccount } from './EmailAccount.tsx'
 import { ChangePassword } from './ChangePassword.tsx'
 import { auth, initialAuthCallback } from './auth.ts'
@@ -32,7 +33,7 @@ import { GuestVillage } from './GuestVillage.tsx'
 import { villageStart } from './villageMap.ts'
 import { isLessonUnlocked, lessonIds, lessons, nextLesson, passMark, scoreAssessment, type AssessmentResult, type LessonId } from './vowels.ts'
 
-type Page = 'welcome' | 'lesson' | 'assessment' | 'result' | 'practice' | 'village' | 'journal' | 'quest' | 'trailQuest' | 'account' | 'tutor'
+type Page = 'welcome' | 'lesson' | 'assessment' | 'result' | 'practice' | 'village' | 'journal' | 'quest' | 'trailQuest' | 'account' | 'tutor' | 'library'
 type SaveStatus = 'idle' | 'saving' | 'saved' | 'error'
 
 function App() {
@@ -87,6 +88,7 @@ function LearningApp({ owner, signedIn, onStudy, accountNotice }: {
     auth && !owner && initialAuthCallback !== 'none'
       ? 'account' : 'welcome',
   )
+  const [libraryView, setLibraryView] = useState<LibraryView>('guide')
   const [demoHandle, setDemoHandle] = useState(readDemoSession)
   const [villagePosition, setVillagePosition] = useState(villageStart)
   const pronunciation = usePronunciation(page === 'lesson')
@@ -166,6 +168,12 @@ function LearningApp({ owner, signedIn, onStudy, accountNotice }: {
     } else {
       setPage(destination)
     }
+  }
+
+  function openLibrary(view: LibraryView) {
+    if (menu.current) menu.current.open = false
+    setLibraryView(view)
+    setPage('library')
   }
   const [showRomaji, setShowRomaji] = useState(settings.romaji)
   const [earned, setEarned] = useState(0)
@@ -315,8 +323,14 @@ function LearningApp({ owner, signedIn, onStudy, accountNotice }: {
     trailQuest: trailQuest.title,
     account: 'Demo account',
     tutor: 'Ask Sensei',
+    library: 'Learning library',
   }[page]
 
+  if (page === 'library') return <LearningLibrary view={libraryView} onNavigate={setLibraryView}
+    onReturn={() => setPage('welcome')} onHiragana={() => {
+      if (owner && (loading || storageWarning)) setPage('welcome')
+      else openLesson(lessonIds[0])
+    }} />
   if (page === 'tutor') return <SenseiTutor owner={owner} completed={completedLessons} onClose={() => setPage('welcome')} />
   if (page === 'account') {
     if (auth) return <EmailAccount auth={auth} initialCreate={createAccount} accountNotice={accountNotice} onStudy={id => {
@@ -377,6 +391,9 @@ function LearningApp({ owner, signedIn, onStudy, accountNotice }: {
             <summary className="header-icon" aria-label="Menu"><span className="menu-lines" aria-hidden="true" /></summary>
             <nav aria-label="Main">
               <button onClick={() => navigateHome('learn')}>Learn</button>
+              <button onClick={() => openLibrary('guide')}>Japanese guide</button>
+              <button onClick={() => openLibrary('vocabulary')}>Vocabulary</button>
+              <button onClick={() => openLibrary('courses')}>Course catalog</button>
               <button disabled={!count || loading || storageWarning} onClick={() => navigateHome('practice')}>Practice</button>
               {!owner && <button onClick={() => navigateHome('village')}>Village</button>}
               <button onClick={() => navigateHome('tutor')}>Ask Sensei</button>
@@ -486,6 +503,20 @@ function LearningApp({ owner, signedIn, onStudy, accountNotice }: {
             </div>
           </section>
         )}
+        <nav className="library-shortcuts" aria-label="Explore Japanese learning">
+          <button onClick={() => openLibrary('guide')}>
+            <span className="library-glyph" lang="ja" aria-hidden="true">あ</span>
+            <span><strong>Japanese guide</strong><small>Hiragana, Katakana, Kanji, and how to start</small></span>
+          </button>
+          <button onClick={() => openLibrary('vocabulary')}>
+            <span className="library-glyph" lang="ja" aria-hidden="true">語</span>
+            <span><strong>Vocabulary</strong><small>Look up words from your lessons</small></span>
+          </button>
+          <button onClick={() => openLibrary('courses')}>
+            <span className="library-glyph" aria-hidden="true">N5</span>
+            <span><strong>JLPT prep courses</strong><small>N5 to N1 · Coming soon</small></span>
+          </button>
+        </nav>
         {owner && loading && <p role="status">Loading account lessons…</p>}
         {storageWarning && (owner ? (
           <div className="notice"><p role="status">Couldn’t load your account lessons.</p>
@@ -536,6 +567,9 @@ function LearningApp({ owner, signedIn, onStudy, accountNotice }: {
           <section aria-labelledby="footer-learn">
             <h2 id="footer-learn">Learn</h2>
             <button onClick={() => navigateHome('learn')}>Hiragana lessons</button>
+            <button onClick={() => openLibrary('guide')}>Japanese guide</button>
+            <button onClick={() => openLibrary('vocabulary')}>Vocabulary</button>
+            <button onClick={() => openLibrary('courses')}>Course catalog</button>
             <button onClick={() => navigateHome('tutor')}>Ask Sensei</button>
           </section>
           {!owner && <section aria-labelledby="footer-explore">

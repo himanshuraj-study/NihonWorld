@@ -133,7 +133,9 @@ The original 26 features and the placement test added in Step 6.1 are confirmed.
 
 ## Boundaries
 
-Show Kanji and JLPT N5, N4, N3, N2 and N1 as disabled Coming Soon entries. Verify that direct navigation cannot start those courses. Defer subscriptions, billing, premium enforcement, additional villages, ranked tournaments and PWA work. Use original village art and no copied game assets.
+The public learning library explains why to learn Japanese, how to study it, and how Hiragana, Katakana and Kanji work together. Its starter vocabulary list reuses words from the current Hiragana lessons. The full 100-word curriculum remains separate.
+
+Katakana, Kanji and JLPT N5, N4, N3, N2 and N1 have clickable Coming Soon previews. The JLPT course previews describe planned videos, PDF guides, PowerPoint slides and NihonWorld completion certificates. They do not offer enrollment, course delivery or official JLPT credentials. The university pitch is a preview of the proposed courses. Pricing, sales and certificate criteria remain open. Defer subscriptions, billing, premium enforcement, additional villages, ranked tournaments and PWA work. Use original village art and no copied game assets.
 
 ## Proposed interface checks
 
