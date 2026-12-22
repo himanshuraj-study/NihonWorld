@@ -15,6 +15,7 @@ import { GuestSettings } from './GuestSettings.tsx'
 import { DemoAccount } from './DemoAccount.tsx'
 import { AccountDashboard } from './AccountDashboard.tsx'
 import { LearningLibrary, type LibraryView } from './LearningLibrary.tsx'
+import { Players } from './Players.tsx'
 import { EmailAccount } from './EmailAccount.tsx'
 import { ChangePassword } from './ChangePassword.tsx'
 import { auth, initialAuthCallback } from './auth.ts'
@@ -33,7 +34,7 @@ import { GuestVillage } from './GuestVillage.tsx'
 import { villageStart } from './villageMap.ts'
 import { isLessonUnlocked, lessonIds, lessons, nextLesson, passMark, scoreAssessment, type AssessmentResult, type LessonId } from './vowels.ts'
 
-type Page = 'welcome' | 'lesson' | 'assessment' | 'result' | 'practice' | 'village' | 'journal' | 'quest' | 'trailQuest' | 'account' | 'tutor' | 'library'
+type Page = 'welcome' | 'lesson' | 'assessment' | 'result' | 'practice' | 'village' | 'journal' | 'quest' | 'trailQuest' | 'account' | 'tutor' | 'library' | 'players'
 type SaveStatus = 'idle' | 'saving' | 'saved' | 'error'
 
 function App() {
@@ -159,7 +160,7 @@ function LearningApp({ owner, signedIn, onStudy, accountNotice }: {
     }
   }
 
-  function navigateHome(destination: 'learn' | 'practice' | 'village' | 'tutor' | 'journal') {
+  function navigateHome(destination: 'learn' | 'practice' | 'village' | 'tutor' | 'journal' | 'players') {
     if (menu.current) menu.current.open = false
     if (destination === 'learn') {
       const path = document.getElementById('path')
@@ -324,8 +325,10 @@ function LearningApp({ owner, signedIn, onStudy, accountNotice }: {
     account: 'Demo account',
     tutor: 'Ask Sensei',
     library: 'Learning library',
+    players: 'Find players',
   }[page]
 
+  if (page === 'players' && owner) return <Players onClose={() => setPage('welcome')} />
   if (page === 'library') return <LearningLibrary view={libraryView} onNavigate={setLibraryView}
     onReturn={() => setPage('welcome')} onHiragana={() => {
       if (owner && (loading || storageWarning)) setPage('welcome')
@@ -396,6 +399,7 @@ function LearningApp({ owner, signedIn, onStudy, accountNotice }: {
               <button onClick={() => openLibrary('courses')}>Course catalog</button>
               <button disabled={!count || loading || storageWarning} onClick={() => navigateHome('practice')}>Practice</button>
               {!owner && <button onClick={() => navigateHome('village')}>Village</button>}
+              {owner && <button onClick={() => navigateHome('players')}>Find players</button>}
               <button onClick={() => navigateHome('tutor')}>Ask Sensei</button>
             </nav>
           </details>
@@ -428,6 +432,10 @@ function LearningApp({ owner, signedIn, onStudy, accountNotice }: {
             {avatarFailed ? <button onClick={reloadLessons}>Retry loading avatar</button> :
               <button ref={editProfileButton} disabled={loading || storageWarning || Boolean(owner && !accountAvatar)}
                 onClick={() => setEditingProfile(true)}>Edit profile</button>}
+            {owner && <button onClick={() => {
+              profileDialog.current?.close()
+              navigateHome('players')
+            }}>Player ID and search</button>}
           </div>
           {loading ? <p role="status">Loading progress…</p> : storageWarning ?
             <button onClick={reloadLessons}>Retry loading progress</button> : <>

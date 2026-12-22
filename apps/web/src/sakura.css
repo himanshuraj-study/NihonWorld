@@ -446,6 +446,10 @@ dialog .notice { background: transparent; border: 0; padding: 0; }
 .script-options strong, .script-options small { display: block; }
 .script-options small { margin-top: 2px; }
 .script-symbol { font-size: 1.45rem; }
+.players .player-id-actions input { flex: 1 1 17rem; min-width: 0; }
+.players .actions { flex-wrap: wrap; }
+.players .player-match { overflow-wrap: anywhere; }
+.players [role="status"]:empty { display: none; }
 .petals { position: absolute; inset: 0; pointer-events: none; z-index: -1; }
 .petals i { position: absolute; top: -14px; width: 6px; height: 10px; border-radius: 80% 0; background: #ffd4e1cc; animation: fall 11s linear infinite; }
 @keyframes fall {

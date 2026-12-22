@@ -32,6 +32,10 @@ Use a test account on a desktop and a physical phone that can both reach the dev
 
 The [account sync SQL test](../../supabase/tests/account_learning_sync.sql) checks duplicate practice writes and access across accounts. Run it after all migrations on a disposable development database with at least two test users. Record the device, browser and outcome for each manual check in the release pull request.
 
+## Enable Player IDs
+
+Apply the [Player ID migration](../../supabase/migrations/20261222000100_player_ids.sql) after account learning sync. Sign in and open **Find players** to receive an ID. Copy it and search for it from a second test account. Verify the result only shows the Player ID and learner display name. The [Player ID SQL test](../../supabase/tests/player_ids.sql) checks ID stability, exact lookup and permissions in a disposable database with two test users.
+
 ## Sensei preview
 
 Apply the [allowance migration](../../supabase/migrations/20261217000100_sensei_allowance.sql) after the progress migration. Test with the same account in two browsers. Alternate chat replies, generated quizzes and explicit phrase checks. The fifth should succeed and the sixth should be blocked. Refocus the other window to refresh its counter. Guest samples, the free vowel quiz, retries, microphone capture and local summaries remain free.
