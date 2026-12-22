@@ -504,8 +504,8 @@ function LearningApp({ owner, signedIn, onStudy, accountNotice }: {
               })}
             </ul>
           </section>
-          {owner ? <AccountDashboard progress={progress} available={!loading && !storageWarning}
-            onLesson={openLesson} onGuest={() => onStudy(null)} /> : <aside>
+          {owner ? <AccountDashboard owner={owner} progress={progress} available={!loading && !storageWarning}
+            onLesson={openLesson} onPractice={() => navigateHome('practice')} onGuest={() => onStudy(null)} /> : <aside>
             <h2>Your progress</h2>
             <div className="stats study-journal">
               <button className="journal-cover" onClick={() => profileDialog.current?.showModal()} aria-haspopup="dialog">
