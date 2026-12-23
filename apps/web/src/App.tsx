@@ -343,7 +343,7 @@ function LearningApp({ user, accountNotice }: {
     }} />
   if (page === 'tutor') return <SenseiTutor owner={owner} completed={completedLessons} onClose={() => setPage('welcome')} />
   if (page === 'account') {
-    if (auth) return <EmailAccount auth={auth} user={user} profileName={profileName}
+    if (auth) return <EmailAccount auth={auth} user={user} profileName={profileName} look={profileLook}
       initialCreate={createAccount} accountNotice={accountNotice} onClose={() => {
         if (owner) reloadLessons()
         setPage('welcome')

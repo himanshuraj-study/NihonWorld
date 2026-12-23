@@ -814,3 +814,52 @@ dialog .notice { background: transparent; border: 0; padding: 0; }
   color: var(--pink);
   font-size: 28px;
 }
+
+.welcome.email-account {
+  --inset: clamp(16px, 5vw, 32px);
+  padding: var(--inset);
+  overflow-wrap: anywhere;
+}
+.account-sunset {
+  margin: calc(-1 * var(--inset)) calc(-1 * var(--inset)) 0;
+  padding: 44px var(--inset) 24px;
+  border-radius: var(--radius-shell) var(--radius-shell) 0 0;
+  background: linear-gradient(90deg, #170f28ed, #1b102976 68%, transparent),
+    linear-gradient(transparent 35%, var(--plum)), url('/dusk.png') 76% 50% / cover;
+}
+.email-account .account-sunset h1 { margin: 8px 0 0; font-size: clamp(2rem, 7vw, 3rem); line-height: 1.1; }
+.email-account form { max-width: none; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.email-account form input:not([type="checkbox"]) {
+  margin-top: 6px;
+  padding: 12px;
+  background: #181122;
+  border: 1px solid #80617f;
+  color: var(--text);
+}
+.email-account input:focus-visible { outline: 2px solid var(--pink); outline-offset: 2px; }
+.account-identity {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+  margin: 12px 0 20px;
+}
+.account-identity .avatar { width: clamp(52px, 14vw, 72px); border: 2px solid #ffcfad; }
+.account-identity small { color: #a4e6c4; }
+.account-identity strong { display: block; font-size: 1.25rem; }
+.account-identity p, .account-import > p, .account-exit { color: #d4c4db; font-size: .94rem; margin: 0; }
+.account-return { display: flex; justify-content: space-between; align-items: center; width: 100%; }
+.account-import { margin: 24px 0 16px; border-top: 1px solid var(--line); padding-top: 20px; }
+.account-import > p { margin: 6px 0 12px; }
+.account-import > .notice { margin-top: 12px; }
+.account-exit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+.account-exit button { color: var(--pink); }
+.email-account > [role="status"]:empty { margin: 0; }

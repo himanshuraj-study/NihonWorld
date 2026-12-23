@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import type { SupabaseClient, User } from '@supabase/supabase-js'
 import { GuestLessonImport } from './GuestLessonImport.tsx'
+import { Avatar } from './AvatarPreview.tsx'
+import type { Look } from './avatar.ts'
 
-export function EmailAccount({ auth, user, profileName, initialCreate = false, accountNotice, onClose }: {
+export function EmailAccount({ auth, user, profileName, look, initialCreate = false, accountNotice, onClose }: {
+  look: Look
   auth: SupabaseClient['auth']
   user: User | null
   profileName: string
@@ -99,24 +102,31 @@ export function EmailAccount({ auth, user, profileName, initialCreate = false, a
   }
 
   return (
-    <main className="welcome study demo-account">
-      <p className="eyebrow">NihonWorld / Account</p>
-      <h1 ref={heading} tabIndex={-1}>{user ? 'Your account' : forgot ? 'Reset your password' : create ? 'Create an account' : 'Sign in'}</h1>
+    <main className="welcome study demo-account email-account">
+      <header className="account-sunset">
+        <p className="eyebrow">NihonWorld / Account</p>
+        <h1 ref={heading} tabIndex={-1}>{user ? 'Your account' : forgot ? 'Reset your password' : create ? 'Create an account' : 'Sign in'}</h1>
+      </header>
       {user ? (
         <>
-          <section className="demo-profile" aria-label="Account details">
-            <span aria-hidden="true">✿</span>
-            <div><strong>{profileName}</strong><p>{user.email} · Signed in</p></div>
+          <section className="account-identity" aria-label="Account details">
+            <Avatar look={look} />
+            <div><small>● Signed in</small><strong>{profileName}</strong><p>{user.email}</p></div>
           </section>
-          <div className="actions">
-            <button className="primary" disabled={busy} onClick={onClose}>Back to learning</button>
+          <button className="primary account-return" disabled={busy} onClick={onClose}>Back to learning <span aria-hidden="true">→</span></button>
+          <section className="account-import" aria-label="Guest progress">
+            <strong>Guest progress on this browser</strong>
+            <p>Preview what you can add. Your account name and avatar stay the same.</p>
             <button type="button" disabled={busy} aria-expanded={importOwner === user.id}
               onClick={() => setImportOwner(current => current === user.id ? null : user.id)}>
-              {importOwner === user.id ? 'Hide import options' : 'Import guest progress…'}
+              {importOwner === user.id ? 'Hide import options' : 'Preview guest import'}
             </button>
-            <button type="button" disabled={busy} onClick={() => void signOut()}>Sign out</button>
+            {importOwner === user.id && <GuestLessonImport key={user.id} owner={user.id} />}
+          </section>
+          <div className="account-exit">
+            <span>End this browser session</span>
+            <button type="button" disabled={busy} onClick={() => void signOut()}>{busy ? 'Signing out…' : 'Sign out'}</button>
           </div>
-          {importOwner === user.id && <GuestLessonImport key={user.id} owner={user.id} />}
         </>
       ) : forgot ? (
         <>
@@ -135,6 +145,7 @@ export function EmailAccount({ auth, user, profileName, initialCreate = false, a
             <label>Email <input name="email" type="email" autoComplete="email" required /></label>
             <label>Password <input key={String(create)} name="password" type="password"
               autoComplete={create ? 'new-password' : 'current-password'} minLength={create ? 8 : undefined} required /></label>
+            {create && <small>Use at least 8 characters for your password.</small>}
             <button className="primary" disabled={busy}>{busy ? 'Please wait…' : create ? 'Create account' : 'Sign in'}</button>
           </form>
           <div className="actions">
