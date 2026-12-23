@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { KanaChoices } from './KanaChoices.tsx'
+import { Avatar } from './AvatarPreview.tsx'
+import { defaultLook } from './avatar.ts'
 import { claimQuestReward, loadQuestReward } from './guestProgress.ts'
 import { trailQuest, type Quest } from './noticeboardQuest.ts'
 import { checkpointKey, greeting, readCheckpoint } from './npcMemory.ts'
@@ -9,6 +11,8 @@ export function VillageQuest({ quest, name, passed, onClose }: {
   quest: Quest; name: string; passed: LessonId[]; onClose: () => void
 }) {
   const guide = quest.id === trailQuest.id
+  const speaker = guide ? 'Aoi' : 'Sensei'
+  const location = guide ? 'North trail' : 'School square'
   const [topic, setTopic] = useState<'welcome' | 'story' | 'hint'>('welcome')
   const [memory, setMemory] = useState<'loading' | 'ready' | 'failed'>('loading')
   const [checkpointFailed, setCheckpointFailed] = useState(false)
@@ -89,18 +93,21 @@ export function VillageQuest({ quest, name, passed, onClose }: {
   }
 
   return (
-    <main className="welcome">
+    <main className="welcome village-quest" data-quest={guide ? 'trail' : 'noticeboard'}>
       {phase === 'puzzle' && <StudyTime active />}
-      <p className="eyebrow">Village / Language quest</p>
+      <p className="eyebrow">{location} / Language quest</p>
       <h1 ref={title} tabIndex={-1}>{phase === 'result' ? quest.result : quest.title}</h1>
 
       {memory === 'loading' && <p role="status">Checking quest progress…</p>}
       {checkpointFailed && phase !== 'result' && <p role="status">This browser couldn’t access your checkpoint. Finish in one visit to keep your progress.</p>}
       {phase === 'intro' && memory !== 'loading' && (
         <>
-          <section className="dialogue-card">
-            <span className="sensei-avatar" aria-hidden="true">{guide ? 'あ' : '師'}</span>
-            <div><strong>{guide ? 'Aoi' : 'Sensei'}</strong>
+          <section className="dialogue-card village-dialogue">
+            <div aria-hidden="true">
+              <Avatar sensei={!guide} look={guide ? { style: 'Bun', color: 'Jade' } : defaultLook} />
+            </div>
+            <div><strong>{speaker}</strong>
+              <small>{location}</small>
               <p className="sensei-line" aria-live="polite">
                 {topic === 'welcome' && <>{name && `Hi, ${name}! `}{memory === 'failed' ? quest.intro : greeting(quest, passed, savedXp !== undefined, index)}</>}
                 {topic === 'story' && (guide ? 'On the trail we call out and listen for an echo. Can you hear your own voice coming back?' : 'We meet at the station in the morning. Then we take the train to the sea!')}
@@ -120,11 +127,16 @@ export function VillageQuest({ quest, name, passed, onClose }: {
 
       {phase === 'puzzle' && (
         <>
-          <p>Word {index + 1} of {quest.prompts.length} · {prompt.meaning}</p>
+          <div className="quest-progress">
+            <p>{guide ? 'Card' : 'Word'} {index + 1} of {quest.prompts.length} · {index + Number(correct)} restored</p>
+            <progress className="level-progress" aria-label={guide ? 'Trail cards restored' : 'Noticeboard words restored'}
+              value={index + Number(correct)} max={quest.prompts.length} />
+          </div>
           <div className="quest-notice quest-word kana" lang="ja">
             <span className="quest-gap">{correct ? prompt.kana : '□'}</span>{prompt.word.slice(1)}
           </div>
-          <KanaChoices options={prompt.choices} answer={answer} onSelect={choose} />
+          <p className="quest-clue">Which kana starts the word for <strong>{prompt.meaning}</strong>?</p>
+          <KanaChoices options={prompt.choices} answer={answer} correctAnswer={prompt.kana} onSelect={choose} />
           {answer !== undefined && (
             <p className="notice" role="status">
               {correct ? (
@@ -145,7 +157,9 @@ export function VillageQuest({ quest, name, passed, onClose }: {
 
       {phase === 'result' && (
         <>
-          <p>“{quest.thanks}”</p>
+          <p className="quest-farewell">
+            “{quest.thanks}”<small>— {speaker}</small>
+          </p>
           <p className="notice" role="status">
             {saveState === 'saving' && 'Saving your quest reward…'}
             {saveState === 'failed' && 'Your reward could not be saved in this browser.'}

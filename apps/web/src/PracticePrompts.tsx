@@ -21,7 +21,7 @@ export function ListeningPrompt({ item, answer, onSelect }: PromptProps) {
         audio.play(item.kana, `${import.meta.env.BASE_URL}audio/ja/${recording}.ogg`, () => setHeard(true))
       }>{audio.playing ? 'Playing…' : heard ? 'Replay' : 'Hear kana'}</button>
       {audio.message && <p role="alert">{audio.message}</p>}
-      {heard && <KanaChoices options={item.options} answer={answer} onSelect={onSelect} />}
+      {heard && <KanaChoices options={item.options} answer={answer} correctAnswer={item.reading} onSelect={onSelect} />}
     </>
   )
 }

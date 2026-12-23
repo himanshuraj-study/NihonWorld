@@ -38,6 +38,16 @@ export function GuestVillage({ look, position, onMove, questUnlocked, trailOpen,
   const ambienceNodes = useRef<AudioNode[]>([])
   const atGuide = nearGuide(position)
   const nearby = canTalkToTeacher(position)
+  const interaction = word ? (stop === 0 ? 'lower-sign' : 'upper-sign')
+    : atGuide ? (trailOpen ? 'aoi' : null)
+      : nearby && questUnlocked ? 'sensei' : null
+  const currentInteraction = useRef<Parameters<ReturnType<typeof mountVillage>['markInteraction']>[0]>(interaction)
+
+  useEffect(() => {
+    currentInteraction.current = interaction
+    renderer.current?.markInteraction(interaction)
+  }, [interaction])
+
   useEffect(() => () => {
     ambienceNodes.current.forEach(node => { try { (node as AudioScheduledSourceNode).stop() } catch {} })
     void audioContext.current?.close()
@@ -88,7 +98,9 @@ export function GuestVillage({ look, position, onMove, questUnlocked, trailOpen,
     void import('./villageScene.ts').then(({ mountVillage: mount }) => {
       if (!active || !parent.current) return
       renderer.current = mount(parent.current, currentPosition.current, look, trailOpen, () => {
-        if (active) setMapState('ready')
+        if (!active) return
+        renderer.current?.markInteraction(currentInteraction.current)
+        setMapState('ready')
       })
     }).catch(() => {
       if (active) setMapState('error')
@@ -164,10 +176,10 @@ export function GuestVillage({ look, position, onMove, questUnlocked, trailOpen,
     if (event.key === 'Enter' && word) {
       event.preventDefault()
       setRevealed(true)
-    } else if (event.key === 'Enter' && atGuide && trailOpen) {
+    } else if (event.key === 'Enter' && interaction === 'aoi') {
       event.preventDefault()
       onGuide()
-    } else if (event.key === 'Enter' && nearby && questUnlocked) {
+    } else if (event.key === 'Enter' && interaction === 'sensei') {
       event.preventDefault()
       onTalk()
     }
@@ -175,9 +187,14 @@ export function GuestVillage({ look, position, onMove, questUnlocked, trailOpen,
 
   return (
     <main className="welcome village-screen">
-      <p className="eyebrow">Village</p>
-      <h1 ref={heading} tabIndex={-1}>School square</h1>
-      <p id="village-help">Use the arrow keys, WASD, or tap and hold a direction on the pad.</p>
+      <header className="village-header">
+        <div>
+          <p className="eyebrow">Village</p>
+          <h1 ref={heading} tabIndex={-1}>School square</h1>
+        </div>
+        <button onClick={onClose}>Back to lessons</button>
+      </header>
+      <p id="village-help">Move with the arrow keys, WASD, or the pad. Press Enter on the map to use a highlighted interaction.</p>
       <button className="ambience-toggle" disabled={!ambienceEnabled} aria-pressed={playingAmbience} onClick={() => void toggleAmbience()}>
         {playingAmbience ? '♫ Village ambience on · turn off' : ambienceEnabled ? '♫ Play village ambience' : 'Village ambience is off in settings'}
       </button>
@@ -192,36 +209,48 @@ export function GuestVillage({ look, position, onMove, questUnlocked, trailOpen,
       />
       {mapState === 'loading' && <p role="status">Loading the village map…</p>}
       {mapState === 'error' && <p role="status">The map could not load. You can still navigate using the move buttons and tile positions below.</p>}
-      <div className="village-controls" role="group" aria-label="Move through village">
-        {controls.map(([direction, arrow]) => (
-          <button key={direction} className={`move-${direction}`} aria-label={`Move ${direction}`}
-            data-held={heldDirection === direction}
-            onPointerDown={event => startWalking(event, direction)} onPointerUp={stopWalking}
-            onPointerCancel={stopWalking} onLostPointerCapture={stopWalking}
-            onContextMenu={event => event.preventDefault()}
-            onClick={event => { if (event.detail === 0) move(direction) }}>{arrow}</button>
-        ))}
-        {word ? <button className="village-talk" aria-expanded={revealed} onClick={() => setRevealed(!revealed)}>
-          {revealed ? 'Hide reading' : 'Reveal reading'}
-        </button> : atGuide ? (
-          <button className="village-talk" disabled={!trailOpen} onClick={onGuide}>Talk to Aoi</button>
-        ) : <button className="village-talk" disabled={!nearby || !questUnlocked} onClick={onTalk}>Talk to teacher</button>}
+      <div className="village-dock">
+        <div className="village-controls" role="group" aria-label="Move through village">
+          {controls.map(([direction, arrow]) => (
+            <button key={direction} className={`move-${direction}`} aria-label={`Move ${direction}`}
+              data-held={heldDirection === direction}
+              onPointerDown={event => startWalking(event, direction)} onPointerUp={stopWalking}
+              onPointerCancel={stopWalking} onLostPointerCapture={stopWalking}
+              onContextMenu={event => event.preventDefault()}
+              onClick={event => { if (event.detail === 0) move(direction) }}>{arrow}</button>
+          ))}
+        </div>
+        <section className="village-interaction" aria-label="Nearby activity">
+          {word ? (
+            <div className="trail-reading">
+              <p className="trail-stop-label">North trail · Stop {stop === 0 ? '1' : '2'} of 2</p>
+              <p className="trail-reading-word" lang="ja">{word.word}</p>
+              <div id="trail-reading-answer" className="trail-reading-answer" role="status">
+                {revealed && <><span>{word.wordReading}</span> <strong>{word.meaning}</strong></>}
+              </div>
+              <p className="trail-direction">{stop === 0 ? '↑ Walk north to the next sign' : '↓ Walk south to the square'}</p>
+            </div>
+          ) : <p role="status">
+            {!word && atGuide && (trailOpen ? 'Aoi has a word game for you.' : 'Aoi says “Come back when you’ve passed the K-row!”')}
+            {!word && !atGuide && nearby && (questUnlocked
+              ? 'Sensei is ready to talk.'
+              : 'Pass the vowels assessment to unlock Sensei’s quest.')}
+            {!word && !atGuide && !nearby && (trailOpen
+              ? 'Follow the north path to meet Aoi, or walk up to Sensei.'
+              : 'Walk up to Sensei in front of the school. Pass the K-row assessment to open the north trail.')}
+          </p>}
+          {word ? <button className="village-talk" aria-controls="trail-reading-answer" aria-expanded={revealed} onClick={() => setRevealed(!revealed)}>
+            {revealed ? 'Hide reading' : 'Reveal reading'}
+          </button> : interaction === 'aoi' ? (
+            <button className="village-talk" onClick={onGuide}>Talk to Aoi</button>
+          ) : interaction === 'sensei' ? (
+            <button className="village-talk" onClick={onTalk}>Talk to Sensei</button>
+          ) : null}
+        </section>
       </div>
       <p id="village-position" className="village-position">
         Your tile · Column {position.x + 1}, row {position.y + 1}. Teacher · Column {teacher.x + 1}, row {teacher.y + 1}.
       </p>
-      <p className="notice" role="status">
-        {word && <>Reading trail · <strong lang="ja">{word.word}</strong>
-          {revealed && <> · {word.wordReading} — {word.meaning}</>}
-          <br />{stop === 0 ? 'Walk north for the next word.' : 'Walk south to return to the square.'}</>}
-        {atGuide && (trailOpen ? 'Aoi has a word game. Choose Talk to Aoi or press Enter.' : 'Aoi says “Come back when you’ve passed the K-row!”')}
-        {!nearby && !atGuide && !word && (trailOpen ? 'Walk north along column 11 to meet Aoi and read two signs.' : 'Pass the Hiragana K-row assessment to open the north reading trail.')}
-        {nearby && questUnlocked && 'The schoolteacher is ready to talk. Choose Talk to teacher or press Enter on the map.'}
-        {nearby && !questUnlocked && '“Finish the vowels assessment and I’ll have a task for you.”'}
-      </p>
-      <div className="actions">
-        <button onClick={onClose}>Back to lessons</button>
-      </div>
     </main>
   )
 }

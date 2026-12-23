@@ -82,6 +82,11 @@ Proposed checks include a miss on the final question, persistence across reloads
 
 ## MVP scope and acceptance
 
+The home header provides a learning menu on the left and separate Profile and Settings controls on the right. Settings includes About and account actions for the current session. Learners can save learning and text size preferences in the current browser. Guests can also edit their local profile, village appearance and ambience preference there. The home footer links to available learning, village and project information.
+
+Signed-in email accounts can change their password under Settings → Account by entering their current password and confirming the new one.
+Learners can request a password reset from sign-in. An invalid or expired link offers a route back to request a new link. A verified recovery link lets the learner set a new password and return to sign-in.
+
 The original 26 features and the placement test added in Step 6.1 are confirmed. The checks are proposed for review before implementation. Criteria describe the full MVP unless a development stage is named.
 
 | ID | Feature | Proposed acceptance check |
@@ -147,3 +152,11 @@ Test resuming a lesson with dark mode, each daily goal and both audio preference
 | Release | Verify hosting, data retention, free-tier limits, operating budget and performance targets. Defer pricing to future commercial planning. |
 
 See the [roadmap](../ROADMAP.md) for review stages and release checks.
+
+## Learner profile
+
+Guests can edit their display name, select an avatar preset and customize hair and unlocked outfit colors. Preview changes from three angles before saving to this browser or cancel to discard them.
+The editor supports idle breathing, walking and automatic blinking. Pause shows a still pose and is the default for reduced motion.
+Profile shows XP, level, streak, badges and Hiragana completion separately from mastery. Signed-in learners sync practice sessions, study dates, and avatar appearance. Streaks and badges are calculated from that account history. Learners can explicitly open the guest learning import from the account screen, review proposed score changes, new records and projected rewards, and confirm before anything is copied. Change the account name and avatar separately in the profile editor.
+
+The guest profile shows the last seven local dates through today. Selecting a date reveals its study status and streak. A protected day preserves the streak without counting as a study day.

@@ -6,6 +6,7 @@ import { mastery, recommend } from './mastery.ts'
 import { ListeningPrompt, Matching, TypingPrompt } from './PracticePrompts.tsx'
 import { ratings } from './practice.ts'
 import { loadPracticeHistory, savePracticeSession } from './guestProgress.ts'
+import { loadAccountPractice, practiceEarned, saveAccountPractice } from './accountLearning.ts'
 import { buildPractice, missedQuestions, scheduledReviews, summarizePractice, type PracticeQuestion, type PracticeSession } from './practice.ts'
 import type { LessonId } from './vowels.ts'
 
@@ -19,7 +20,9 @@ const modes = [
   ['matching', '↔', 'Pair kana and readings'],
 ] as const
 
-export function MixedPractice({ completed, onClose }: { completed: readonly LessonId[]; onClose: () => void }) {
+export function MixedPractice({ completed, owner, onClose }: {
+  completed: readonly LessonId[]; owner: string | null; onClose: () => void
+}) {
   const [questions, setQuestions] = useState<PracticeQuestion[]>([])
   const [firstAnswers, setFirstAnswers] = useState<string[]>([])
   const [retryAnswers, setRetryAnswers] = useState<string[]>([])
@@ -57,7 +60,7 @@ export function MixedPractice({ completed, onClose }: { completed: readonly Less
   }, [phase, answer])
   useEffect(() => {
     let active = true
-    void loadPracticeHistory().then(saved => {
+    void (owner ? loadAccountPractice(owner) : loadPracticeHistory()).then(saved => {
       if (active) setHistory(current => [...saved.filter(session => !current.some(item => item.id === session.id)), ...current])
     }).catch(() => {
       if (active) setHistoryFailed(true)
@@ -65,7 +68,7 @@ export function MixedPractice({ completed, onClose }: { completed: readonly Less
       if (active) setLoaded(true)
     })
     return () => { active = false }
-  }, [])
+  }, [owner])
 
   function start(mode: Mode, priority = [...scheduledReviews(history).due, ...review.map(item => item.kana)]) {
     const session = buildPractice(completed, Math.random, [...new Set(priority)].slice(0, 10), mode === 'listening')
@@ -90,9 +93,16 @@ export function MixedPractice({ completed, onClose }: { completed: readonly Less
   async function persist(session: PracticeSession) {
     setSaveState('saving')
     try {
-      setEarned(await savePracticeSession(session))
+      if (owner) {
+        const inserted = await saveAccountPractice(owner, session)
+        const saved = await loadAccountPractice(owner)
+        setEarned(inserted ? practiceEarned(saved, session.id) : 0)
+        setHistory(saved)
+      } else {
+        setEarned(await savePracticeSession(session))
+        setHistory(current => [...current.filter(item => item.id !== session.id), session])
+      }
       setNow(Date.now())
-      setHistory(current => [...current.filter(item => item.id !== session.id), session])
       setSaveState('saved')
     } catch {
       setSaveState('failed')
@@ -130,7 +140,7 @@ export function MixedPractice({ completed, onClose }: { completed: readonly Less
 
   return (
     <main className={`welcome study practice ${phase}`}>
-      {phase !== 'ready' && phase !== 'results' && <StudyTime active />}
+      {!owner && phase !== 'ready' && phase !== 'results' && <StudyTime active />}
       <p className="eyebrow">Practice / Hiragana</p>
       <h1 tabIndex={-1} ref={heading}>{title}</h1>
       {(phase === 'first' || retry) && <progress className="level-progress" aria-label="Round progress" value={index + 1} max={round.length} />}
@@ -213,11 +223,11 @@ export function MixedPractice({ completed, onClose }: { completed: readonly Less
           ) : (
             <>
               <div className="prompt kana" lang="ja">{item.kana}</div>
-              <KanaChoices options={item.options} answer={answer} onSelect={select} />
+              <KanaChoices options={item.options} answer={answer} correctAnswer={item.reading} onSelect={select} />
             </>
           )}
           {answer !== undefined && (
-            <p className="notice" role="status">
+            <p className="notice study-feedback" data-correct={answer === item.reading} role="status">
               {answer === item.reading ? 'Correct.' : `Your answer was ${answer}.`}{' '}
               <span lang="ja">{item.kana}</span> is labeled <strong>{item.reading}</strong>.
               {item.kana === 'を' && ' As a particle, it usually sounds like o.'}
@@ -260,8 +270,8 @@ export function MixedPractice({ completed, onClose }: { completed: readonly Less
           )}
           <p className="notice" role="status">
             {saveState === 'saving' && 'Saving practice results…'}
-            {saveState === 'saved' && 'Practice results saved in this browser.'}
-            {saveState === 'failed' && 'Practice results could not be saved in this browser.'}
+            {saveState === 'saved' && (owner ? 'Practice results synced to your account.' : 'Practice results saved in this browser.')}
+            {saveState === 'failed' && (owner ? 'Couldn’t confirm account sync. Try saving again.' : 'Practice results could not be saved in this browser.')}
           </p>
           <div className="actions">
             {saveState === 'failed' && finished && <button onClick={() => void persist(finished)}>Retry save</button>}

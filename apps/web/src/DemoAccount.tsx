@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { closeDemoSession, openDemoSession } from './demoAccounts.ts'
 
-export function DemoAccount({ handle, onSessionChange, onGuest }: {
+export function DemoAccount({ handle, initialCreate = false, onSessionChange, onGuest }: {
   handle: string | null
+  initialCreate?: boolean
   onSessionChange: (handle: string | null) => void
   onGuest: () => void
 }) {
-  const [create, setCreate] = useState(false)
+  const [create, setCreate] = useState(initialCreate)
   const [nickname, setNickname] = useState('')
   const [error, setError] = useState('')
   const heading = useRef<HTMLHeadingElement>(null)

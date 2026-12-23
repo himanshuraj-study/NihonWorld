@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
+import { readAuthCallback } from './authCallback.ts'
 
 const url = import.meta.env.VITE_SUPABASE_URL?.trim()
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim()
@@ -13,5 +14,6 @@ function configuredAuth() {
   }
 }
 
+export const initialAuthCallback = readAuthCallback(new URL(window.location.href))
 export const supabase = configuredAuth()
 export const auth = supabase?.auth

@@ -1,10 +1,64 @@
 import { paintPerson, type Look } from './avatar.ts'
 import Phaser from 'phaser'
-import { guide, stepDuration, teacher, villageSize, type VillagePosition, type Direction } from './villageMap.ts'
+import { guide, stepDuration, teacher, trailStop, villageSize, type VillagePosition, type Direction } from './villageMap.ts'
 
 const tile = villageSize.tile * 2
 const width = villageSize.columns * tile
 const height = villageSize.rows * tile
+const openTrailSign = { x: 535, width: 30 }
+type InteractionTarget = 'sensei' | 'aoi' | 'lower-sign' | 'upper-sign'
+
+function drawTrailSigns(scene: Phaser.Scene, open: boolean) {
+  const art = scene.add.graphics()
+  for (const row of open ? [0, 1] : [1]) {
+    const x = open ? openTrailSign.x : 497
+    const y = row * tile + 4
+    const size = open ? openTrailSign.width : 42
+    art.fillStyle(0x321c32, .4).fillEllipse(x + size / 2 + 3, y + 34, size + 8, 8)
+    art.fillStyle(0x44293a).fillRect(x + 4, y + 9, 5, 27).fillRect(x + size - 9, y + 9, 5, 27)
+    art.fillStyle(0x47283b).fillRect(x, y, size, 26)
+    art.fillStyle(0x946047).fillRect(x + 2, y + 2, size - 4, 20)
+    art.fillStyle(open ? 0xffdc9a : 0xbe755f).fillRect(x + 5, y + 4, size - 10, 15)
+    art.fillStyle(0x60394a).fillRect(x + 3, y + 4, 2, 2).fillRect(x + size - 5, y + 4, 2, 2)
+    const stop = trailStop({ x: 10, y: row })
+    scene.add.text(x + size / 2, y + 11, open ? (stop === 0 ? 'き' : 'こ') : '×', {
+      fontSize: '15px', fontFamily: 'sans-serif', color: '#382035',
+    }).setOrigin(.5)
+  }
+}
+
+function nameMarker(scene: Phaser.Scene, position: VillagePosition, name: string) {
+  return scene.add.text(position.x * tile + 24, position.y * tile - 4, name, {
+    fontSize: '14px', fontStyle: 'bold', color: '#fff4db', backgroundColor: '#352237',
+    padding: { x: 5, y: 2 },
+  }).setOrigin(.5, 1).setDepth(3)
+}
+
+function drawPlanters(scene: Phaser.Scene) {
+  const g = scene.add.graphics()
+  for (const [col, row] of [[0, 6], [15, 6], [8, 1]]) {
+    const x = col * tile + 24
+    const y = row * tile + 36
+    g.fillStyle(0x341934, .38).fillEllipse(x + 3, y, 44, 10)
+    g.fillStyle(0x422339).fillRect(x - 18, y - 16, 36, 17)
+    g.fillStyle(0x934b42).fillRect(x - 16, y - 14, 32, 12)
+    for (let i = -14; i <= 14; i += 7) {
+      g.fillStyle(0xd58557).fillRect(x + i, y - 13, 2, 10)
+    }
+    g.fillStyle(0x512636).fillRect(x - 21, y - 18, 42, 6)
+    g.fillStyle(0xffbc77).fillRect(x - 20, y - 17, 40, 2)
+    for (let i = 0; i < 12; i++) {
+      const cx = x - 17 + (i * 13) % 35
+      const cy = y - 18 - (i * 7) % 13
+      g.fillStyle(0x173544).fillRect(cx - 5, cy - 3, 10, 8)
+      g.fillStyle(i % 2 ? 0x508754 : 0x97af46).fillRect(cx - 4, cy - 3, 5, 3)
+      if (i % 3) {
+        g.fillStyle(i % 2 ? 0xff849e : 0xffcad4).fillRect(cx - 3, cy - 1, 6, 3).fillRect(cx - 1, cy - 3, 3, 6)
+        g.fillStyle(0xffdb76).fillRect(cx, cy, 2, 2)
+      }
+    }
+  }
+}
 
 function animateCourtyard(scene: Phaser.Scene) {
   const lights = [[148, 151], [181, 122], [268, 122], [356, 151], [491, 57], [548, 57], [594, 186], [333, 436], [434, 436]]
@@ -15,6 +69,16 @@ function animateCourtyard(scene: Phaser.Scene) {
     callback: () => {
       const seconds = scene.time.now / 1000
       glow.clear()
+      for (const [cx, cy] of [[92, 169], [690, 186], [729, 290], [39, 290]]) {
+        for (let i = 0; i < 4; i++) {
+          const phase = seconds * .8 + i * 4 + cx
+          const x = Math.round(cx + 33 * Math.sin(phase))
+          const y = Math.round(cy + 15 * Math.cos(phase * 1.7))
+          const light = (.5 + .5 * Math.sin(phase * 2)) ** 2
+          glow.fillStyle(0xffdf65, light * .18).fillCircle(x, y, 5)
+          glow.fillStyle(0xfff8ad, light).fillRect(x - 1, y - 1, 2, 2)
+        }
+      }
       lights.forEach(([x, y], index) => {
         const pulse = 1 + .3 * Math.sin(seconds * 3 + index) + .13 * Math.sin(seconds * 9 + index * 5)
         for (let radius = 5; radius <= 26; radius += 3) {
@@ -49,7 +113,9 @@ function drawPerson(g: Phaser.GameObjects.Graphics, direction: Direction, stride
 export function mountVillage(parent: HTMLElement, initial: VillagePosition, look: Look, trailOpen: boolean, onReady: () => void) {
   let position = initial
   let avatar: Phaser.GameObjects.Graphics | undefined
+  let cues: Record<InteractionTarget, Phaser.GameObjects.Graphics> | undefined
   let facing: Direction = 'down'
+  let lead = 1
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   const xAt = (column: number) => column * tile + (facing === 'left' ? 38 : 10)
   const game = new Phaser.Game({
@@ -61,26 +127,26 @@ export function mountVillage(parent: HTMLElement, initial: VillagePosition, look
       },
       create(this: Phaser.Scene) {
         this.add.image(0, 0, 'school').setOrigin(0).setDisplaySize(width, height)
-        const signs = this.add.graphics()
-        for (const row of trailOpen ? [0, 1] : [1]) {
-          const x = (trailOpen ? 11 : 10) * tile
-          const y = row * tile
-          signs.fillStyle(0x482338).fillRect(x + 20, y + 20, 8, 26).fillRect(x, y + 4, tile, 32)
-          signs.fillStyle(trailOpen ? 0xffdf98 : 0xff99b4).fillRect(x + 3, y + 7, tile - 6, 26)
-          this.add.text(x + 24, y + 20, trailOpen ? (row ? 'き' : 'こ') : '×',
-            { fontSize: '22px', fontFamily: 'sans-serif', color: '#482338' }).setOrigin(0.5)
-        }
+        drawTrailSigns(this, trailOpen)
+        drawPlanters(this)
         if (!reduced) animateCourtyard(this)
         const npc = this.add.graphics().setPosition(teacher.x * tile + 10, teacher.y * tile)
         drawPerson(npc, 'down', 0, look, true)
         const aoi = this.add.graphics().setPosition(guide.x * tile + 10, guide.y * tile)
         drawPerson(aoi, 'down', 0, { style: 'Bun', color: 'Jade' }, false)
-        this.add.text(guide.x * tile + 24, guide.y * tile - 8, 'Aoi', {
-          fontSize: '18px', color: '#fff6df', stroke: '#301e38', strokeThickness: 4,
-        }).setOrigin(0.5, 1)
-        this.add.text(teacher.x * tile + 24, teacher.y * tile - 3, '!', {
-          font: 'bold 24px Arial', color: '#ffdf70', stroke: '#321a39', strokeThickness: 5,
-        }).setOrigin(.5, 1)
+        const npcCue = (label: Phaser.GameObjects.Text) => {
+          const bounds = label.getBounds()
+          return this.add.graphics().setDepth(2).setVisible(false)
+            .lineStyle(3, 0xffdf9f).strokeRoundedRect(bounds.x - 4, bounds.y - 3, bounds.width + 8, bounds.height + 6, 6)
+        }
+        const signCue = (row: number) => this.add.graphics().setDepth(3).setVisible(false)
+          .lineStyle(3, 0xffdf9f).strokeRoundedRect(openTrailSign.x - 3, row * tile + 1, openTrailSign.width + 6, 32, 5)
+        cues = {
+          sensei: npcCue(nameMarker(this, teacher, 'Sensei')),
+          aoi: npcCue(nameMarker(this, guide, 'Aoi')),
+          'lower-sign': signCue(1),
+          'upper-sign': signCue(0),
+        }
         avatar = this.add.graphics().setPosition(xAt(position.x), position.y * tile)
         drawPerson(avatar, facing, 0, look)
         if (!reduced) {
@@ -102,6 +168,10 @@ export function mountVillage(parent: HTMLElement, initial: VillagePosition, look
     },
   })
   return {
+    markInteraction(target: InteractionTarget | null) {
+      if (!cues) return
+      for (const [name, cue] of Object.entries(cues)) cue.setVisible(name === target)
+    },
     move(next: VillagePosition) {
       const dx = next.x - position.x
       const dy = next.y - position.y
@@ -116,20 +186,30 @@ export function mountVillage(parent: HTMLElement, initial: VillagePosition, look
         drawPerson(sprite, facing, 0, look)
         return
       }
+      // Turning flips around the sprite's centre without shifting its feet.
       sprite.setPosition(xAt(next.x - dx), (next.y - dy) * tile)
+      const startX = sprite.x
+      const startY = sprite.y
+      const foot = lead
+      lead *= -1
+      drawPerson(sprite, facing, 0, look)
       const trail = scene.add.graphics().setPosition((next.x - dx) * tile + 24, (next.y - dy) * tile + 39)
       sprite.setDepth(1)
       trail.fillStyle(0x54273e, .42)
-      for (const foot of [-1, 1]) {
-        const distance = (foot + 1) * 12
-        trail.fillEllipse(dx * distance + dy * foot * 4, dy * distance + dx * foot * 4, dx ? 8 : 5, dx ? 5 : 8)
-      }
+      let contacts = 0
       scene.tweens.add({ targets: trail, alpha: 0, duration: 850, onComplete: () => trail.destroy() })
       scene.tweens.add({
         targets: sprite, x: xAt(next.x), y: next.y * tile, duration: stepDuration,
-        onUpdate: (tween: Phaser.Tweens.Tween) => {
-          const frame = Math.min(7, Math.floor(tween.progress * 8))
-          drawPerson(sprite, facing, [0, 1, 1, 0, 0, -1, -1, 0][frame], look)
+        onUpdate: () => {
+          // Phaser updates each axis separately. Use the moving axis as the stride clock.
+          const pixels = Math.round((dx ? (sprite.x - startX) * dx : (sprite.y - startY) * dy) / 2)
+          sprite.setPosition(startX + dx * pixels * 2, startY + dy * pixels * 2)
+          drawPerson(sprite, facing, foot * pixels, look)
+          while (contacts < 3 && pixels >= 4 + contacts * 8) {
+            const distance = ++contacts * 16
+            const side = contacts % 2 ? -foot : foot
+            trail.fillEllipse(dx * distance + (dy ? side * 4 : 0), dy * distance, dx ? 8 : 5, dx ? 5 : 8)
+          }
         },
         onComplete: () => drawPerson(sprite, facing, 0, look),
       })

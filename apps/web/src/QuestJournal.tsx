@@ -29,20 +29,26 @@ export function QuestJournal({ completed, onVisit, onLesson, onClose }: {
 
   const progress = Object.fromEntries(completed.map(id => [id, { completed: true }]))
   return (
-    <main className="welcome">
+    <main className="welcome quest-book">
+      <header>
       <p className="eyebrow">Village</p>
       <h1 ref={title} tabIndex={-1}>Quest journal</h1>
+      </header>
       {failed ? <p role="alert">Couldn’t read your quest history. <button onClick={() => {
         setFailed(false)
         setAttempt(attempt + 1)
       }}>Retry</button></p>
         : !earned ? <p role="status">Loading quests…</p> : <>
           <p>{earned.length} of {journal.length} quests completed</p>
+          <progress className="level-progress" aria-label="Quests completed" max={journal.length} value={earned.length} />
+          <div className="quest-pages">
           {journal.map(({ quest, area, npc, lesson }) => {
             const status = questStatus(quest, completed, earned)
             return (
-              <section key={quest.id} className="notice tutor-reply">
-                <p className="eyebrow">{status} · {quest.xp} XP {status === 'Completed' ? 'earned' : 'on first completion'}</p>
+              <section key={quest.id} data-state={status}>
+                <div className="quest-stamp"><strong>{status}</strong>
+                  <small>{quest.xp} XP {status === 'Completed' ? 'earned' : 'on first completion'}</small>
+                </div>
                 <h2>{quest.title}</h2>
                 <p>{quest.speaker} · {area} · Column {npc.x + 1}, row {npc.y + 1}</p>
                 {status === 'Locked' ? <>
@@ -52,6 +58,7 @@ export function QuestJournal({ completed, onVisit, onLesson, onClose }: {
               </section>
             )
           })}
+          </div>
         </>}
       <div className="actions">
         <button className="primary" onClick={onVisit}>Enter village</button>
