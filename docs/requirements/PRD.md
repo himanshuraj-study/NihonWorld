@@ -86,6 +86,8 @@ The home header provides a learning menu on the left and separate Profile and Se
 
 Signed-in email accounts can change their password under Settings → Account by entering their current password and confirming the new one.
 Email sign-in and session restoration open the account dashboard automatically. The dashboard uses the saved account profile or the display name provided at signup. Learners sign out or use an unsigned-in browser session to access guest learning. Guest progress is copied only through the explicit import preview and confirmation.
+
+Signed-in learners enter School square with their account avatar. Sensei and Aoi remember restored words and completions across devices. Each quest awards XP once per account, including imported completions. Replays count toward study days. Guest checkpoints stay local.
 Learners can request a password reset from sign-in. An invalid or expired link offers a route back to request a new link. A verified recovery link lets the learner set a new password and return to sign-in.
 
 The original 26 features and the placement test added in Step 6.1 are confirmed. The checks are proposed for review before implementation. Criteria describe the full MVP unless a development stage is named.

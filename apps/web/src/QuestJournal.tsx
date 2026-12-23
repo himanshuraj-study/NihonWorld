@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { loadQuestReward } from './guestProgress.ts'
+import { accountQuest } from './accountVillage.ts'
 import { journal, questStatus } from './questJournal.ts'
 import { isLessonUnlocked, lessons, type LessonId } from './vowels.ts'
 
-export function QuestJournal({ completed, onVisit, onLesson, onClose }: {
+export function QuestJournal({ owner, completed, onVisit, onLesson, onClose }: {
+  owner: string | null
   completed: LessonId[]
   onVisit: () => void
   onLesson: (lesson: LessonId) => void
@@ -17,15 +19,15 @@ export function QuestJournal({ completed, onVisit, onLesson, onClose }: {
     title.current?.focus()
     let active = true
     void Promise.all(journal.map(async ({ quest }) => {
-      const reward = await loadQuestReward(quest)
-      return reward ? [quest.id] : []
+      const reward = owner ? await accountQuest(owner, quest) : await loadQuestReward(quest)
+      return reward?.xp ? [quest.id] : []
     })).then(ids => {
       if (active) setEarned(ids.flat())
     }).catch(() => {
       if (active) setFailed(true)
     })
     return () => { active = false }
-  }, [attempt])
+  }, [attempt, owner])
 
   const progress = Object.fromEntries(completed.map(id => [id, { completed: true }]))
   return (

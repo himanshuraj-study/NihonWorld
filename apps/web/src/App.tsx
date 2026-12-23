@@ -354,13 +354,13 @@ function LearningApp({ user, accountNotice }: {
     return <MixedPractice completed={completedLessons} owner={owner} onClose={() => setPage('welcome')} />
   }
   if (page === 'journal') {
-    return <QuestJournal completed={completedLessons} onVisit={() => setPage('village')}
+    return <QuestJournal owner={owner} completed={completedLessons} onVisit={() => setPage('village')}
       onLesson={openLesson} onClose={() => setPage('welcome')} />
   }
   if (page === 'village') {
     return (
       <GuestVillage
-        look={guestLook}
+        look={profileLook}
         position={villagePosition}
         onMove={setVillagePosition}
         questUnlocked={progress['hiragana-vowels']?.completed === true}
@@ -373,7 +373,7 @@ function LearningApp({ user, accountNotice }: {
     )
   }
   if (page === 'quest' || page === 'trailQuest') {
-    return <VillageQuest name={settings.name} passed={completedLessons}
+    return <VillageQuest owner={owner} name={owner ? profileName : settings.name} passed={completedLessons}
       quest={page === 'quest' ? noticeboardQuest : trailQuest} onClose={() => setPage('village')} />
   }
 
@@ -400,7 +400,7 @@ function LearningApp({ user, accountNotice }: {
               <button onClick={() => openLibrary('vocabulary')}>Vocabulary</button>
               <button onClick={() => openLibrary('courses')}>Course catalog</button>
               <button disabled={!count || loading || storageWarning} onClick={() => navigateHome('practice')}>Practice</button>
-              {!owner && <button onClick={() => navigateHome('village')}>Village</button>}
+              <button onClick={() => navigateHome('village')}>Village</button>
               {owner && <button onClick={() => navigateHome('players')}>Find players</button>}
               <button onClick={() => navigateHome('tutor')}>Ask Sensei</button>
             </nav>
@@ -515,18 +515,17 @@ function LearningApp({ user, accountNotice }: {
             </button>
           </div>
         </section>
-        {!owner && (
-          <section className="guest-village-card" aria-labelledby="guest-village-title">
+        <section className="guest-village-card" aria-labelledby="guest-village-title">
             <div>
               <h2 id="guest-village-title">School square</h2>
               <p>{count ? 'Meet Sensei in the courtyard or check your village quests.' : 'Explore the courtyard. Pass Vowels to unlock Sensei’s first quest.'}</p>
+              {owner && <small>Quest progress and rewards sync to your account.</small>}
             </div>
             <div className="actions">
               <button onClick={() => setPage('village')}>Explore the village <span aria-hidden="true">→</span></button>
               <button disabled={loading || storageWarning} onClick={() => setPage('journal')}>Quest journal</button>
             </div>
-          </section>
-        )}
+        </section>
         <nav className="library-shortcuts" aria-label="Explore Japanese learning">
           <button onClick={() => openLibrary('guide')}>
             <span className="library-glyph" lang="ja" aria-hidden="true">あ</span>
@@ -596,11 +595,11 @@ function LearningApp({ user, accountNotice }: {
             <button onClick={() => openLibrary('courses')}>Course catalog</button>
             <button onClick={() => navigateHome('tutor')}>Ask Sensei</button>
           </section>
-          {!owner && <section aria-labelledby="footer-explore">
+          <section aria-labelledby="footer-explore">
             <h2 id="footer-explore">Explore</h2>
             <button onClick={() => navigateHome('village')}>School square</button>
             <button disabled={loading || storageWarning} onClick={() => navigateHome('journal')}>Quest journal</button>
-          </section>}
+          </section>
           <section aria-labelledby="footer-nihonworld">
             <h2 id="footer-nihonworld">NihonWorld</h2>
             <button onClick={() => openSettings(true)}>About</button>
