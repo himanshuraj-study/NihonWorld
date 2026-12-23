@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { parsePlayerId } from './playerId.ts'
+import { HiraganaDuel } from './HiraganaDuel.tsx'
 import { inviteToDuel, loadDuelInvites, respondToDuel, type DuelInvite, type DuelResponse } from './duelInvitations.ts'
 import { changeFriendship, findPlayerById, loadFriendships, loadMyPlayerId,
   type FriendAction, type Friendship, type PlayerMatch } from './playerDirectory.ts'
@@ -32,6 +33,7 @@ export function Players({ onClose }: { onClose: () => void }) {
   const [duelSaving, setDuelSaving] = useState(false)
   const [duelMessage, setDuelMessage] = useState('')
   const [duelTime, setDuelTime] = useState(Date.now)
+  const [activeDuel, setActiveDuel] = useState<{ id: string; opponent: string }>()
   const friendship = friends.find(friend => friend.player_id === match?.player_id)
   const friendsBusy = friendsLoading || savingFriend
 
@@ -94,6 +96,7 @@ export function Players({ onClose }: { onClose: () => void }) {
       if (response) {
         const changed = await respondToDuel(response.id, response.action)
         if (!changed) setDuelMessage('This invitation is no longer pending.')
+        if (changed && response.action === 'accept') setActiveDuel({ id: response.id, opponent: player.display_name })
       } else {
         await inviteToDuel(player.player_id)
       }
@@ -149,6 +152,11 @@ export function Players({ onClose }: { onClose: () => void }) {
       setSearching(false)
     }
   }
+
+  if (activeDuel) return <HiraganaDuel key={activeDuel.id} {...activeDuel} onClose={() => {
+    setActiveDuel(undefined)
+    refreshFriends()
+  }} />
 
   return <main className="welcome study players">
     <h1 ref={heading} tabIndex={-1}>Find players</h1>
@@ -218,7 +226,7 @@ export function Players({ onClose }: { onClose: () => void }) {
     </section>
     <section className="stats" aria-labelledby="duel-invites-heading">
       <h2 id="duel-invites-heading">Hiragana duel invitations</h2>
-      <p>Invitations expire after 15 minutes. Playable matches are coming soon.</p>
+      <p>Invitations expire after 15 minutes. Both players need to join to start the duel.</p>
       <p role="status">{duelLoading ? 'Loading duel invitations…' :
         duelError ? 'Couldn’t load duel invitations.' : duelMessage}</p>
       {!duelError && duelInvites.map(invite => {
@@ -228,6 +236,9 @@ export function Players({ onClose }: { onClose: () => void }) {
           <h3>{incoming ? 'From' : 'To'} {invite.display_name}</h3>
           <p>{invite.accepted ? 'Accepted' : expired ? 'Expired' :
             incoming ? 'Awaiting your response' : 'Invitation sent'}</p>
+          {invite.accepted && <button onClick={() => setActiveDuel({ id: invite.id, opponent: invite.display_name })}>
+            Open Hiragana duel
+          </button>}
           {!invite.accepted && !expired && <div className="actions">
             {incoming && <button disabled={duelLoading || duelSaving}
               onClick={() => void updateDuel(invite, { id: invite.id, action: 'accept' })}>Accept duel invitation</button>}

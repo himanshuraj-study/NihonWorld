@@ -134,7 +134,7 @@ Signed-in learners receive a shareable eight-digit Player ID when first opening 
 
 Signed-in learners can send a friend request from a Player ID search result. The recipient can accept or decline, the sender can cancel, and either friend can remove the connection. The friends list shows display names and Player IDs.
 
-Accepted friends can send Hiragana duel invitations from the friends list. Each pair can have one pending invitation at a time, valid for 15 minutes. The recipient can accept or decline, and the sender can cancel. Removing the friendship clears its invitations. Timed match play and rewards are a separate milestone.
+Accepted friends can send Hiragana duel invitations from the friends list. Each pair can have one pending invitation at a time, valid for 15 minutes. The recipient can accept or decline, and the sender can cancel. Removing the friendship clears its invitations. Both players join the accepted duel to start ten shared questions using the Vowels and K-row. Each question stays open for ten seconds. Both scores are shown at the end. Equal scores and equal correct-answer times are a draw. Duel rewards remain a separate milestone.
 
 **AI and costs.** Start with mocks. Keep provider credentials on the server. Share the daily allowance across chat, generation and voice. Test that a sixth request is blocked and that guest demos consume no quota. Enforce per-user and global limits and count requests and input/output tokens separately. Send only relevant context on request. Test exhausted quota with lessons, scripted NPCs, quests and ordinary duels still available. Verify service terms and costs before integration.
 
