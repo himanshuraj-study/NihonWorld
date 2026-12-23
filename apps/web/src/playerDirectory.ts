@@ -1,6 +1,21 @@
 import { supabase } from './auth.ts'
 
 export type PlayerMatch = { player_id: string; display_name: string }
+export type Friendship = PlayerMatch & { status: 'incoming' | 'outgoing' | 'friend' }
+export type FriendAction = 'send' | 'accept' | 'decline' | 'cancel' | 'remove'
+
+export async function loadFriendships(): Promise<Friendship[]> {
+  if (!supabase) throw new Error('Friends are unavailable.')
+  const { data, error } = await supabase.rpc('list_my_friends')
+  if (error) throw error
+  return data as Friendship[]
+}
+
+export async function changeFriendship(playerId: string, action: FriendAction) {
+  if (!supabase) throw new Error('Friends are unavailable.')
+  const { error } = await supabase.rpc('change_friendship', { target_code: playerId, action })
+  if (error) throw error
+}
 
 export async function loadMyPlayerId(): Promise<string> {
   if (!supabase) throw new Error('Player IDs are unavailable.')

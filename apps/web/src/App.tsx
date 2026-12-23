@@ -401,7 +401,7 @@ function LearningApp({ user, accountNotice }: {
               <button onClick={() => openLibrary('courses')}>Course catalog</button>
               <button disabled={!count || loading || storageWarning} onClick={() => navigateHome('practice')}>Practice</button>
               <button onClick={() => navigateHome('village')}>Village</button>
-              {owner && <button onClick={() => navigateHome('players')}>Find players</button>}
+              {owner && <button onClick={() => navigateHome('players')}>Find players and friends</button>}
               <button onClick={() => navigateHome('tutor')}>Ask Sensei</button>
             </nav>
           </details>
