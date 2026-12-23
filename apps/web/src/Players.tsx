@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { parsePlayerId } from './playerId.ts'
+import { inviteToDuel, loadDuelInvites, respondToDuel, type DuelInvite, type DuelResponse } from './duelInvitations.ts'
 import { changeFriendship, findPlayerById, loadFriendships, loadMyPlayerId,
   type FriendAction, type Friendship, type PlayerMatch } from './playerDirectory.ts'
 
@@ -25,6 +26,12 @@ export function Players({ onClose }: { onClose: () => void }) {
   const [friendsError, setFriendsError] = useState(false)
   const [savingFriend, setSavingFriend] = useState(false)
   const [friendsMessage, setFriendsMessage] = useState('')
+  const [duelInvites, setDuelInvites] = useState<DuelInvite[]>([])
+  const [duelLoading, setDuelLoading] = useState(true)
+  const [duelError, setDuelError] = useState(false)
+  const [duelSaving, setDuelSaving] = useState(false)
+  const [duelMessage, setDuelMessage] = useState('')
+  const [duelTime, setDuelTime] = useState(Date.now)
   const friendship = friends.find(friend => friend.player_id === match?.player_id)
   const friendsBusy = friendsLoading || savingFriend
 
@@ -51,10 +58,51 @@ export function Players({ onClose }: { onClose: () => void }) {
     return () => { active = false }
   }, [refresh])
 
+  useEffect(() => {
+    let active = true
+    void loadDuelInvites().then(rows => {
+      if (active) setDuelInvites(rows)
+    }).catch(() => {
+      if (active) setDuelError(true)
+    }).finally(() => {
+      if (active) setDuelLoading(false)
+    })
+    return () => { active = false }
+  }, [refresh])
+
+  useEffect(() => {
+    const nextExpiry = Math.min(...duelInvites.filter(invite => !invite.accepted)
+      .map(invite => Date.parse(invite.expires_at)).filter(expiry => expiry > duelTime))
+    if (!Number.isFinite(nextExpiry)) return
+    const timer = window.setTimeout(() => setDuelTime(Date.now()), Math.max(0, nextExpiry - Date.now()))
+    return () => window.clearTimeout(timer)
+  }, [duelInvites, duelTime])
+
   function refreshFriends() {
     setFriendsError(false)
     setFriendsLoading(true)
+    setDuelError(false)
+    setDuelLoading(true)
     setRefresh(value => value + 1)
+  }
+
+  async function updateDuel(player: PlayerMatch, response?: { id: string; action: DuelResponse }) {
+    if (duelSaving || duelLoading) return
+    setDuelSaving(true)
+    setDuelMessage('')
+    try {
+      if (response) {
+        const changed = await respondToDuel(response.id, response.action)
+        if (!changed) setDuelMessage('This invitation is no longer pending.')
+      } else {
+        await inviteToDuel(player.player_id)
+      }
+      refreshFriends()
+    } catch {
+      setDuelMessage('Couldn’t update the duel invitation. Refresh the list and try again.')
+    } finally {
+      setDuelSaving(false)
+    }
   }
 
   async function updateFriend(player: PlayerMatch, action: FriendAction) {
@@ -141,7 +189,9 @@ export function Players({ onClose }: { onClose: () => void }) {
     </section>
     <section className="stats" aria-labelledby="friendships-heading">
       <h2 id="friendships-heading">Friends and requests</h2>
-      <button disabled={friendsBusy} onClick={refreshFriends}>{friendsError ? 'Try again' : 'Refresh list'}</button>
+      <button disabled={friendsBusy || duelSaving || duelLoading} onClick={refreshFriends}>
+        {friendsError || duelError ? 'Try again' : 'Refresh friends and invitations'}
+      </button>
       <p role="status">{friendsLoading ? 'Loading friends and requests…' :
         friendsError ? 'Couldn’t load friends and requests.' : friendsMessage}</p>
       {!friendsError && (friends.length ? friendGroups.map(group => {
@@ -153,6 +203,11 @@ export function Players({ onClose }: { onClose: () => void }) {
             <h4>{player.display_name}</h4>
             <p>Player ID {player.player_id}</p>
             <div className="actions">
+              {group.status === 'friend' && <button
+                disabled={duelError || duelLoading || duelSaving || duelInvites.some(invite =>
+                  invite.player_id === player.player_id && !invite.accepted && Date.parse(invite.expires_at) > duelTime)}
+                aria-label={`Invite ${player.display_name} to a Hiragana duel`}
+                onClick={() => void updateDuel(player)}>Invite to Hiragana duel</button>}
               {group.actions.map(([action, label]) => <button key={action} disabled={friendsBusy}
                 aria-label={`${label} · ${player.display_name}`}
                 onClick={() => void updateFriend(player, action)}>{label}</button>)}
@@ -160,6 +215,30 @@ export function Players({ onClose }: { onClose: () => void }) {
           </article>)}
         </div>
       }) : !friendsLoading && <p>Find a learner by Player ID to send your first friend request.</p>)}
+    </section>
+    <section className="stats" aria-labelledby="duel-invites-heading">
+      <h2 id="duel-invites-heading">Hiragana duel invitations</h2>
+      <p>Invitations expire after 15 minutes. Playable matches are coming soon.</p>
+      <p role="status">{duelLoading ? 'Loading duel invitations…' :
+        duelError ? 'Couldn’t load duel invitations.' : duelMessage}</p>
+      {!duelError && duelInvites.map(invite => {
+        const incoming = invite.direction === 'incoming'
+        const expired = Date.parse(invite.expires_at) <= duelTime
+        return <article className="player-match" key={invite.id}>
+          <h3>{incoming ? 'From' : 'To'} {invite.display_name}</h3>
+          <p>{invite.accepted ? 'Accepted' : expired ? 'Expired' :
+            incoming ? 'Awaiting your response' : 'Invitation sent'}</p>
+          {!invite.accepted && !expired && <div className="actions">
+            {incoming && <button disabled={duelLoading || duelSaving}
+              onClick={() => void updateDuel(invite, { id: invite.id, action: 'accept' })}>Accept duel invitation</button>}
+            <button disabled={duelLoading || duelSaving}
+              onClick={() => void updateDuel(invite, { id: invite.id, action: incoming ? 'decline' : 'cancel' })}>
+              {incoming ? 'Decline duel invitation' : 'Cancel duel invitation'}
+            </button>
+          </div>}
+        </article>
+      })}
+      {!duelLoading && !duelError && !duelInvites.length && <p>No duel invitations.</p>}
     </section>
     <button onClick={onClose}>Back to learning</button>
   </main>
