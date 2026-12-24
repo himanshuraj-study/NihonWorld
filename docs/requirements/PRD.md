@@ -68,6 +68,8 @@ Proposed checks include a miss on the final question, persistence across reloads
 10. Allow 30 seconds to reconnect after a disconnect. If the player does not return in time, cancel the duel without XP for either player.
 11. When scores tie, the player with the lowest total time spent on correctly answered questions wins.
 
+School square shows up to 30 other signed-in players with their village avatar and display name. Players appear while their village view is active and drop out after eight seconds without an update. Guest visits remain local.
+
 ## Step 6.6 — Confirmed interface and preference decisions
 
 1. Return learners to their last lesson.

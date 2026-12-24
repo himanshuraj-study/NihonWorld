@@ -360,6 +360,7 @@ function LearningApp({ user, accountNotice }: {
   if (page === 'village') {
     return (
       <GuestVillage
+        shared={Boolean(owner)}
         look={profileLook}
         position={villagePosition}
         onMove={setVillagePosition}

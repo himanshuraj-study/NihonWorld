@@ -1,4 +1,5 @@
-import { paintPerson, type Look } from './avatar.ts'
+import { paintPerson, readLook, type Look } from './avatar.ts'
+import type { VillagePeer } from './villagePresence.ts'
 import Phaser from 'phaser'
 import { guide, stepDuration, teacher, trailStop, villageSize, type VillagePosition, type Direction } from './villageMap.ts'
 
@@ -116,6 +117,12 @@ export function mountVillage(parent: HTMLElement, initial: VillagePosition, look
   let cues: Record<InteractionTarget, Phaser.GameObjects.Graphics> | undefined
   let facing: Direction = 'down'
   let lead = 1
+  const peers = new Map<string, {
+    sprite: Phaser.GameObjects.Graphics
+    label: Phaser.GameObjects.Text
+    target: VillagePosition
+    facing: Direction
+  }>()
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   const xAt = (column: number) => column * tile + (facing === 'left' ? 38 : 10)
   const game = new Phaser.Game({
@@ -168,6 +175,60 @@ export function mountVillage(parent: HTMLElement, initial: VillagePosition, look
     },
   })
   return {
+    showPeers(players: VillagePeer[]) {
+      if (!avatar) return
+      const scene = avatar.scene
+      const present = new Set(players.map(player => player.marker))
+      for (const [id, peer] of peers) {
+        if (present.has(id)) continue
+        scene.tweens.killTweensOf(peer.sprite)
+        peer.sprite.destroy()
+        peer.label.destroy()
+        peers.delete(id)
+      }
+      for (const player of players) {
+        const appearance = readLook({ style: player.style, color: player.color } as Partial<Look>)
+        let peer = peers.get(player.marker)
+        if (!peer) {
+          const sprite = scene.add.graphics().setPosition(player.x * tile + 10, player.y * tile).setDepth(1)
+          peer = { sprite, label: nameMarker(scene, player, player.display_name), target: player, facing: 'down' }
+          drawPerson(sprite, peer.facing, 0, appearance)
+          peers.set(player.marker, peer)
+          continue
+        }
+        const { sprite, label, target } = peer
+        label.setText(player.display_name)
+        if (target.x === player.x && target.y === player.y) {
+          if (!scene.tweens.isTweening(sprite)) drawPerson(sprite, peer.facing, 0, appearance)
+          continue
+        }
+        const dx = player.x - target.x
+        const dy = player.y - target.y
+        const direction = dx ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'up' : 'down')
+        peer.facing = direction
+        peer.target = player
+        const offset = direction === 'left' ? 38 : 10
+        const previousOffset = sprite.scaleX < 0 ? 38 : 10
+        scene.tweens.killTweensOf(sprite)
+        sprite.x += offset - previousOffset
+        const draw = (stride: number) => {
+          drawPerson(sprite, direction, stride, appearance)
+          label.setPosition(sprite.x - offset + 24, Math.max(20, sprite.y - 4))
+        }
+        if (reduced) {
+          sprite.setPosition(player.x * tile + offset, player.y * tile)
+          draw(0)
+        } else {
+          draw(0)
+          const started = scene.time.now
+          scene.tweens.add({ targets: sprite, x: player.x * tile + offset, y: player.y * tile,
+            duration: stepDuration,
+            onUpdate: () => draw(Math.round((scene.time.now - started) / stepDuration * 24)),
+            onComplete: () => draw(0),
+          })
+        }
+      }
+    },
     markInteraction(target: InteractionTarget | null) {
       if (!cues) return
       for (const [name, cue] of Object.entries(cues)) cue.setVisible(name === target)

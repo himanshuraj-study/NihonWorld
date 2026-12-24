@@ -3,6 +3,7 @@ import type { Look } from './avatar.ts'
 import type { mountVillage } from './villageScene.ts'
 import { canTalkToTeacher, moveInVillage, nearGuide, stepDuration, teacher, trailStop, type Direction, type VillagePosition } from './villageMap.ts'
 import { lessons } from './vowels.ts'
+import { syncVillagePresence, type VillagePeer } from './villagePresence.ts'
 
 const keyDirections: Record<string, Direction | undefined> = {
   ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right',
@@ -13,6 +14,7 @@ const controls = [
 ] as const
 
 type GuestVillageProps = {
+  shared: boolean
   look: Look
   position: VillagePosition
   onMove: (position: VillagePosition) => void
@@ -24,13 +26,16 @@ type GuestVillageProps = {
   onClose: () => void
 }
 
-export function GuestVillage({ look, position, onMove, questUnlocked, trailOpen, ambienceEnabled, onGuide, onTalk, onClose }: GuestVillageProps) {
+export function GuestVillage({ shared, look, position, onMove, questUnlocked, trailOpen, ambienceEnabled, onGuide, onTalk, onClose }: GuestVillageProps) {
   const [revealed, setRevealed] = useState(false)
   const stop = trailOpen ? trailStop(position) : null
   const word = stop === null ? null : lessons['hiragana-k-row'].cards[stop === 0 ? 1 : 4]
   const parent = useRef<HTMLDivElement>(null)
   const renderer = useRef<ReturnType<typeof mountVillage> | null>(null)
   const currentPosition = useRef(position)
+  const peers = useRef<VillagePeer[]>([])
+  const [peerCount, setPeerCount] = useState(0)
+  const [presenceFailed, setPresenceFailed] = useState(false)
   const heading = useRef<HTMLHeadingElement>(null)
   const [mapState, setMapState] = useState<'loading' | 'ready' | 'error'>('loading')
   const [playingAmbience, setPlayingAmbience] = useState(false)
@@ -47,6 +52,30 @@ export function GuestVillage({ look, position, onMove, questUnlocked, trailOpen,
     currentInteraction.current = interaction
     renderer.current?.markInteraction(interaction)
   }, [interaction])
+
+  useEffect(() => {
+    if (!shared) return
+    let active = true
+    let timer: number
+    async function sync() {
+      try {
+        const players = await syncVillagePresence(currentPosition.current)
+        if (!active) return
+        peers.current = players
+        renderer.current?.showPeers(players)
+        setPeerCount(players.length)
+        setPresenceFailed(false)
+      } catch {
+        if (!active) return
+        peers.current = []
+        renderer.current?.showPeers([])
+        setPresenceFailed(true)
+      }
+      if (active) timer = window.setTimeout(() => void sync(), 700)
+    }
+    void sync()
+    return () => { active = false; window.clearTimeout(timer) }
+  }, [shared])
 
   useEffect(() => () => {
     ambienceNodes.current.forEach(node => { try { (node as AudioScheduledSourceNode).stop() } catch {} })
@@ -100,6 +129,7 @@ export function GuestVillage({ look, position, onMove, questUnlocked, trailOpen,
       renderer.current = mount(parent.current, currentPosition.current, look, trailOpen, () => {
         if (!active) return
         renderer.current?.markInteraction(currentInteraction.current)
+        renderer.current?.showPeers(peers.current)
         setMapState('ready')
       })
     }).catch(() => {
@@ -251,6 +281,8 @@ export function GuestVillage({ look, position, onMove, questUnlocked, trailOpen,
       <p id="village-position" className="village-position">
         Your tile · Column {position.x + 1}, row {position.y + 1}. Teacher · Column {teacher.x + 1}, row {teacher.y + 1}.
       </p>
+      {shared && <p>{presenceFailed ? 'Shared presence unavailable. Reconnecting…' :
+        `${peerCount} other ${peerCount === 1 ? 'player' : 'players'} nearby`}</p>}
     </main>
   )
 }
