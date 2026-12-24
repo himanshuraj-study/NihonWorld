@@ -1,16 +1,58 @@
 import { useEffect, useRef, useState } from 'react'
 import { buildKanjiPractice, kanjiLessons, scoreKanjiPractice, type KanjiQuestion } from './kanjiStarter.ts'
+import { supabase } from './auth.ts'
+import { passMark } from './vowels.ts'
 
-export function KanjiStarter() {
+export function KanjiStarter({ owner }: { owner: string | null }) {
   const [questions, setQuestions] = useState<KanjiQuestion[]>([])
   const [lessonIndex, setLessonIndex] = useState(0)
   const [answers, setAnswers] = useState<string[]>([])
   const [selected, setSelected] = useState<string>()
+  const [scores, setScores] = useState<Record<string, number>>({})
+  const [loadState, setLoadState] = useState<'loading' | 'ready' | 'failed'>(owner ? 'loading' : 'ready')
+  const [attempt, setAttempt] = useState(0)
+  const [saving, setSaving] = useState(false)
+  const [saveError, setSaveError] = useState(false)
   const heading = useRef<HTMLHeadingElement>(null)
   const nextButton = useRef<HTMLButtonElement>(null)
   const question = questions[answers.length]
   const result = questions.length ? scoreKanjiPractice(questions, answers) : null
   const lesson = kanjiLessons[lessonIndex]
+
+  useEffect(() => {
+    if (!owner) return
+    let active = true
+    async function load() {
+      try {
+        if (!supabase) throw new Error('Kanji progress unavailable.')
+        const { data, error } = await supabase.from('kanji_progress')
+          .select('lesson_id, question_ids, answers, best_scores').eq('player', owner).maybeSingle()
+        if (error) throw error
+        if (!active) return
+        if (data) {
+          const index = kanjiLessons.findIndex(item => item.id === data.lesson_id)
+          setScores(data.best_scores)
+          if (index >= 0) {
+            setLessonIndex(index)
+            const pool = new Map(buildKanjiPractice(Math.random, kanjiLessons[index].cards).map(item => [item.id, item]))
+            const round = (data.question_ids as string[]).flatMap(id => {
+              const item = pool.get(id)
+              return item ? [item] : []
+            })
+            if (round.length === data.question_ids.length && data.answers.length <= round.length) {
+              setQuestions(round)
+              setAnswers(data.answers)
+            }
+          }
+        }
+        setLoadState('ready')
+      } catch {
+        if (active) setLoadState('failed')
+      }
+    }
+    void load()
+    return () => { active = false }
+  }, [owner, attempt])
 
   useEffect(() => {
     if (questions.length) heading.current?.focus()
@@ -19,31 +61,59 @@ export function KanjiStarter() {
     if (selected !== undefined) nextButton.current?.focus()
   }, [selected])
 
-  function start(round: KanjiQuestion[]) {
+  async function save(index: number, round: KanjiQuestion[], submitted: string[] = []) {
+    if (saving) return
+    setSaveError(false)
+    if (owner) {
+      const target = kanjiLessons[index]
+      const summary = round.length === target.cards.length * 2 ? scoreKanjiPractice(round, submitted) : null
+      setSaving(true)
+      try {
+        if (!supabase) throw new Error('Kanji progress unavailable.')
+        const { data, error } = await supabase.rpc('save_kanji_progress', {
+          target_lesson: target.id, ordered_questions: round.map(item => item.id), submitted,
+          score: summary ? Math.round(summary.correct * 100 / summary.total) : null,
+        })
+        if (error) throw error
+        setScores(data)
+      } catch {
+        setSaveError(true)
+        return
+      } finally {
+        setSaving(false)
+      }
+    }
+    setLessonIndex(index)
     setQuestions(round)
-    setAnswers([])
+    setAnswers(submitted)
     setSelected(undefined)
   }
+
+  if (loadState !== 'ready') return <section className="library-section">
+    <p role="status">{loadState === 'loading' ? 'Loading your Kanji progress…' : 'Couldn’t load your Kanji progress.'}</p>
+    {loadState === 'failed' && <button onClick={() => {
+      setLoadState('loading')
+      setAttempt(value => value + 1)
+    }}>Try again</button>}
+  </section>
+
+  const completed = (id: string) => (scores[id] ?? 0) >= passMark
+  const saveStatus = saving || saveError ? <p role="status">{saving ? 'Saving progress…' : 'Couldn’t save progress. Try again.'}</p> : null
 
   if (result) return <section className="library-section library-card kanji-practice" aria-labelledby="kanji-result">
     <h2 id="kanji-result" ref={heading} tabIndex={-1}>Practice complete</h2>
     <p><strong>{result.correct} of {result.total}</strong> correct</p>
+    {owner && <p>{completed(lesson.id) ? 'Lesson completed' : `Score at least ${passMark}% on a full quiz to complete this lesson.`}</p>}
     {result.misses.length > 0 && <p>Review <span lang="ja">
       {[...new Set(result.misses.map(item => item.card.character))].join('、')}
     </span></p>}
     <div className="actions">
-      {result.misses.length > 0 && <button className="primary" onClick={() => start(result.misses)}>Retry missed questions</button>}
-      <button onClick={() => start(buildKanjiPractice(Math.random, lesson.cards))}>Retry this lesson</button>
-      <button onClick={() => {
-        start([])
-        requestAnimationFrame(() => heading.current?.focus())
-      }}>Back to study cards</button>
-      {lessonIndex < kanjiLessons.length - 1 && <button onClick={() => {
-        setLessonIndex(lessonIndex + 1)
-        start([])
-        requestAnimationFrame(() => heading.current?.focus())
-      }}>Next lesson →</button>}
+      {result.misses.length > 0 && <button className="primary" disabled={saving} onClick={() => void save(lessonIndex, result.misses)}>Retry missed questions</button>}
+      <button disabled={saving} onClick={() => void save(lessonIndex, buildKanjiPractice(Math.random, lesson.cards))}>Retry this lesson</button>
+      <button disabled={saving} onClick={() => void save(lessonIndex, [])}>Back to study cards</button>
+      {lessonIndex < kanjiLessons.length - 1 && <button disabled={saving} onClick={() => void save(lessonIndex + 1, [])}>Next lesson →</button>}
     </div>
+    {saveStatus}
   </section>
 
   if (question) return <section className="library-section library-card kanji-practice" aria-labelledby="kanji-question">
@@ -61,18 +131,22 @@ export function KanjiStarter() {
       <p role="status">{selected === question.answer ? 'Correct.' : 'The answer is'}{' '}
         {question.skill === 'meaning' ? <strong>{question.card.meaning}</strong> :
           <><strong lang="ja">{question.card.word}（{question.card.reading}）</strong> · {question.card.gloss}</>}</p>
-      <button className="primary" ref={nextButton} onClick={() => {
-        setAnswers(previous => [...previous, selected])
-        setSelected(undefined)
-      }}>{answers.length + 1 === questions.length ? 'See results' : 'Next question'}</button>
+      <button className="primary" ref={nextButton} disabled={saving}
+        onClick={() => void save(lessonIndex, questions, [...answers, selected])}>
+        {answers.length + 1 === questions.length ? 'See results' : 'Next question'}
+      </button>
     </>}
+    {saveStatus}
   </section>
 
   return <section className="library-section" aria-labelledby="kanji-cards">
     <h2 id="kanji-cards" ref={heading} tabIndex={-1}>{lesson.title}</h2>
+    {owner && <p>{kanjiLessons.filter(item => completed(item.id)).length} of {kanjiLessons.length} lessons completed</p>}
     <label className="library-search">Kanji lesson
-      <select value={lessonIndex} onChange={event => setLessonIndex(Number(event.target.value))}>
-        {kanjiLessons.map((item, index) => <option key={item.id} value={index}>{index + 1}. {item.title}</option>)}
+      <select value={lessonIndex} disabled={saving} onChange={event => void save(Number(event.target.value), [])}>
+        {kanjiLessons.map((item, index) => <option key={item.id} value={index}>
+          {index + 1}. {item.title}{completed(item.id) ? ' · Completed' : ''}
+        </option>)}
       </select>
     </label>
     <p>Learn four kanji in context, then practise their meanings and the readings of the featured words.</p>
@@ -85,6 +159,8 @@ export function KanjiStarter() {
         <p>{card.translation}</p>
       </li>)}
     </ul>
-    <button className="primary" onClick={() => start(buildKanjiPractice(Math.random, lesson.cards))}>Start lesson practice</button>
+    <button className="primary" disabled={saving}
+      onClick={() => void save(lessonIndex, buildKanjiPractice(Math.random, lesson.cards))}>Start lesson practice</button>
+    {saveStatus}
   </section>
 }

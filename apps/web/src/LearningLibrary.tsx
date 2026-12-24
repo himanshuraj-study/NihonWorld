@@ -112,7 +112,7 @@ export function LearningLibrary({ owner, view, onNavigate, onReturn, onHiragana 
     </section>}
 
     {view === 'kanji' && <>
-      <KanjiStarter />
+      <KanjiStarter key={owner ?? 'guest'} owner={owner} />
       <p className="library-source"><a href="https://www.irodori.jpf.go.jp/assets/data/Kanji_all.pdf">The Japan Foundation’s Irodori Kanji reference</a></p>
     </>}
   </main>
