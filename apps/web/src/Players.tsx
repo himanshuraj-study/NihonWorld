@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { parsePlayerId } from './playerId.ts'
 import { HiraganaDuel } from './HiraganaDuel.tsx'
+import { DuelHistory } from './DuelHistory.tsx'
 import { inviteToDuel, loadDuelInvites, respondToDuel, type DuelInvite, type DuelResponse } from './duelInvitations.ts'
 import { changeFriendship, findPlayerById, loadFriendships, loadMyPlayerId,
   type FriendAction, type Friendship, type PlayerMatch } from './playerDirectory.ts'
@@ -251,6 +252,7 @@ export function Players({ onClose }: { onClose: () => void }) {
       })}
       {!duelLoading && !duelError && !duelInvites.length && <p>No duel invitations.</p>}
     </section>
+    <DuelHistory key={refresh} />
     <button onClick={onClose}>Back to learning</button>
   </main>
 }

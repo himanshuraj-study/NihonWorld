@@ -9,6 +9,30 @@ export type DuelInvite = PlayerMatch & {
 }
 export type DuelResponse = 'accept' | 'decline' | 'cancel'
 
+export type DuelHistoryEntry = {
+  match_id: string
+  played_at: string
+  opponent_name: string
+  outcome: 'win' | 'loss' | 'draw' | 'cancelled'
+  score: number | null
+  opponent_score: number | null
+  xp: number
+}
+
+export async function loadDuelHistory(offset: number): Promise<DuelHistoryEntry[]> {
+  if (!supabase) throw new Error('Duel history unavailable.')
+  const { data, error } = await supabase.rpc('my_hiragana_duel_history', { offset })
+  if (error) throw error
+  return data as DuelHistoryEntry[]
+}
+
+export async function loadDuelRewards(): Promise<{ xp: number; firstDuel: boolean }> {
+  if (!supabase) throw new Error('Duel rewards unavailable.')
+  const { data, error } = await supabase.rpc('my_hiragana_duel_rewards')
+  if (error) throw error
+  return data as { xp: number; firstDuel: boolean }
+}
+
 export async function loadDuelInvites(): Promise<DuelInvite[]> {
   if (!supabase) throw new Error('Duel invitations unavailable.')
   const { data, error } = await supabase.rpc('list_hiragana_duel_invites')

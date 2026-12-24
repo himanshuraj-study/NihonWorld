@@ -65,9 +65,10 @@ export function activityWeek(days: number[], today = localDay()) {
   })
 }
 
-export function guestRewards(completed: number, days: number[], history: PracticeSession[], questXp: number, trailXp = 0) {
+export function guestRewards(completed: number, days: number[], history: PracticeSession[], questXp: number, trailXp = 0,
+  duel = { xp: 0, firstDuel: false }) {
   const { rewardedSessions } = practiceTimeline(history)
-  const xp = completed * 20 + rewardedSessions * 10 + questXp + trailXp
+  const xp = completed * 20 + rewardedSessions * 10 + questXp + trailXp + duel.xp
   let level = 1
   let remaining = xp
   let target = 100
@@ -84,5 +85,6 @@ export function guestRewards(completed: number, days: number[], history: Practic
   if (activity.best >= 7) badges.push('Seven-day streak')
   if (questXp) badges.push('Noticeboard restored')
   if (trailXp) badges.push('Trail cards restored')
+  if (duel.firstDuel) badges.push('First Duel')
   return { xp, level, remaining, target, badges, activityDays, ...activity }
 }
