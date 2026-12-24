@@ -1,3 +1,4 @@
+import { LessonScene } from './LessonScene.tsx'
 import { useEffect, useRef, useState } from 'react'
 import { buildKanjiPractice, kanjiLessons, scoreKanjiPractice, type KanjiQuestion } from './kanjiStarter.ts'
 import { supabase } from './auth.ts'
@@ -117,6 +118,7 @@ export function KanjiStarter({ owner }: { owner: string | null }) {
   </section>
 
   if (question) return <section className="library-section library-card kanji-practice" aria-labelledby="kanji-question">
+    <progress aria-label="Questions answered" value={answers.length} max={questions.length} />
     <p>Question {answers.length + 1} of {questions.length}</p>
     <h2 id="kanji-question" ref={heading} tabIndex={-1}>
       {question.skill === 'meaning' ? 'What does this kanji mean?' : 'How do you read this word?'}
@@ -140,22 +142,31 @@ export function KanjiStarter({ owner }: { owner: string | null }) {
   </section>
 
   return <section className="library-section" aria-labelledby="kanji-cards">
-    <h2 id="kanji-cards" ref={heading} tabIndex={-1}>{lesson.title}</h2>
-    {owner && <p>{kanjiLessons.filter(item => completed(item.id)).length} of {kanjiLessons.length} lessons completed</p>}
-    <label className="library-search">Kanji lesson
-      <select value={lessonIndex} disabled={saving} onChange={event => void save(Number(event.target.value), [])}>
-        {kanjiLessons.map((item, index) => <option key={item.id} value={index}>
-          {index + 1}. {item.title}{completed(item.id) ? ' · Completed' : ''}
-        </option>)}
-      </select>
-    </label>
-    <p>Learn four kanji in context, then practise their meanings and the readings of the featured words.</p>
+    <div className="study-toolbar">
+      <h2>Choose a lesson</h2>
+      {owner && <span>{kanjiLessons.filter(item => completed(item.id)).length} of {kanjiLessons.length} completed</span>}
+    </div>
+    <div className="kanji-map" role="group" aria-label="Kanji lesson">
+      {kanjiLessons.map((item, index) => <button key={item.id} disabled={saving}
+        aria-pressed={index === lessonIndex} onClick={() => void save(index, [])}>
+        <LessonScene index={index} />
+        <small>{completed(item.id) ? '✓ Completed' : index === lessonIndex ? 'Studying' : 'Lesson ' + (index + 1)}</small>
+        <b>{item.title}</b>
+        <span lang="ja">{item.cards.map(card => card.character).join(' ')}</span>
+      </button>)}
+    </div>
+    <div className="study-toolbar">
+      <h2 id="kanji-cards" ref={heading} tabIndex={-1}>{lesson.title}</h2>
+      {scores[lesson.id] !== undefined && <span>Best score · {scores[lesson.id]}%</span>}
+    </div>
     <ul className="library-grid word-list kanji-cards">
       {lesson.cards.map(card => <li className="library-card" key={card.id}>
-        <strong className="kanji-character" lang="ja">{card.character}</strong>
-        <h3>{card.meaning}</h3>
+        <div className="study-pair">
+          <strong className="kanji-character" lang="ja">{card.character}</strong>
+          <h3>{card.meaning}</h3>
+        </div>
         <p><ruby lang="ja">{card.word}<rt>{card.reading}</rt></ruby> · {card.gloss}</p>
-        <p lang="ja">{card.example}<br /><small>{card.exampleReading}</small></p>
+        <p className="study-example" lang="ja">{card.example}<br /><small>{card.exampleReading}</small></p>
         <p>{card.translation}</p>
       </li>)}
     </ul>

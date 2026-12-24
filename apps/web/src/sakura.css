@@ -863,3 +863,81 @@ dialog .notice { background: transparent; border: 0; padding: 0; }
 }
 .account-exit button { color: var(--pink); }
 .email-account > [role="status"]:empty { margin: 0; }
+
+/* Illustrated lesson picker and vocabulary study cards */
+.study-toolbar, .study-pair, .word-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.study-toolbar { justify-content: space-between; margin: 26px 0 14px; }
+.study-toolbar h2 { margin: 0; }
+.study-toolbar > span, .word-answer span { color: var(--pink); }
+.kanji-map, .learning-library .kanji-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(280px, 30%)), 1fr));
+  gap: 14px;
+}
+.kanji-map button {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  justify-items: start;
+  gap: 5px;
+  padding: 16px;
+  text-align: left;
+  border-radius: 17px;
+}
+.kanji-map .lesson-scene { mask-image: linear-gradient(90deg, transparent, #0003 45%, black); }
+.kanji-map small, .lexicon li small {
+  color: #ffd599;
+  font-size: .76rem;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+}
+.kanji-map b { font-size: 1.17rem; text-shadow: 0 1px 4px #190f27; }
+.kanji-map span { letter-spacing: .14em; }
+.learning-library button[aria-pressed=true] {
+  border-color: var(--pink);
+  box-shadow: inset 0 0 0 1px var(--pink);
+  background-color: #492942;
+}
+.learning-library .kanji-cards { grid-template-columns: repeat(auto-fit,minmax(min(100%, max(330px, 45%)),1fr)); }
+.kanji-cards li, .lexicon li {
+  background: radial-gradient(ellipse at top right, #cf799524, transparent 75%), var(--plum);
+  overflow-wrap: anywhere;
+}
+.study-pair .kanji-character {
+  padding: .18em;
+  border-radius: 16px;
+  background: #ffaac117 url('/waves.svg');
+}
+.study-pair h3 { font-size: 1.35rem; }
+.kanji-cards ruby { font-size: 1.45rem; color: #ffd599; }
+.kanji-cards rt { font-size: .65em; }
+.study-example, .word-answer {
+  width: 100%;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+.study-example small, .lexicon [role=status] { color: var(--dim); }
+.learning-library .kanji-practice { margin-inline: auto; justify-items: center; text-align: center; gap: 18px; }
+.kanji-practice :is(progress,.kanji-choices) { width: 100%; accent-color: var(--pink); }
+.word-tools :is(input,select) {
+  min-width: 0;
+  max-width: 100%;
+  padding: 12px;
+  font: inherit;
+  background: var(--plum);
+  color: inherit;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.word-tools input { flex: 3 1 18rem; }
+.word-tools select { flex: 1 1 12rem; }
+.lexicon li strong { font-size: 1.8rem; }
+.lexicon details { width: 100%; }
+.lexicon summary { cursor: pointer; padding-block: 10px; color: var(--pink); }
+.word-answer { display: grid; gap: 4px; }

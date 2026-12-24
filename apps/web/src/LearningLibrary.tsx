@@ -1,3 +1,4 @@
+import { lessonIds, lessons } from './vowels.ts'
 import { useEffect, useRef, useState } from 'react'
 import { KanjiStarter } from './KanjiStarter.tsx'
 import { KatakanaLessons } from './KatakanaLessons.tsx'
@@ -119,19 +120,37 @@ export function LearningLibrary({ owner, view, onNavigate, onReturn, onHiragana 
 }
 
 function VocabularyList({ query, onQuery }: { query: string; onQuery: (query: string) => void }) {
-  const results = searchVocabulary(query)
-  return <section className="library-section" aria-labelledby="vocabulary-search">
-    <h2 id="vocabulary-search">Find a word</h2>
-    <label className="library-search">Search by Japanese, romaji, or English
-      <input type="search" value={query} onChange={event => onQuery(event.target.value)} />
-    </label>
-    <p role="status">{results.length} of {vocabulary.length} words</p>
-    {results.length === 0 ? <p>No matches. Try a different word or spelling.</p> :
-      <ul className="library-grid word-list">
-        {results.map(item => <li className="library-card" key={item.id}>
-          <strong lang="ja">{item.word}</strong>
-          <span>{item.reading} · {item.meaning}</span>
-        </li>)}
+  const [row, setRow] = useState('')
+  const [recall, setRecall] = useState(false)
+  const results = searchVocabulary(query).filter(item => !row || item.lessonId === row)
+  return <section className="library-section lexicon" aria-labelledby="vocabulary-search">
+    <div className="study-toolbar">
+      <h2 id="vocabulary-search">Find a word</h2>
+      <button aria-pressed={recall} onClick={() => setRecall(!recall)}>
+        {recall ? '✓ Self-study' : 'Self-study'}
+      </button>
+    </div>
+    <div className="word-tools">
+      <input type="search" aria-label="Search by Japanese, romaji, or English"
+        placeholder="Japanese, romaji or English" value={query} onChange={event => onQuery(event.target.value)} />
+      <select aria-label="Filter by lesson" value={row} onChange={event => setRow(event.target.value)}>
+        <option value="">All lessons</option>
+        {lessonIds.map(id => <option key={id} value={id}>{lessons[id].title}</option>)}
+      </select>
+      {(row || query) && <button onClick={() => { setRow(''); onQuery('') }}>Clear</button>}
+    </div>
+    <p role="status">{results.length} of {vocabulary.length} words{recall && ' · Read each word aloud, then reveal its meaning.'}</p>
+    {results.length === 0 ? <p>No matches. Try another spelling or clear the filters.</p> :
+      <ul className="library-grid word-list" key={row + ':' + query}>
+        {results.map(item => {
+          const lesson = lessons[item.lessonId]
+          const answer = <div className="word-answer"><span>{item.reading}</span><b>{item.meaning}</b></div>
+          return <li className="library-card" key={item.id}>
+            <small>{lesson.title}</small>
+            <strong lang="ja">{item.word}</strong>
+            {recall ? <details><summary>Reading &amp; meaning</summary>{answer}</details> : answer}
+          </li>
+        })}
       </ul>}
   </section>
 }

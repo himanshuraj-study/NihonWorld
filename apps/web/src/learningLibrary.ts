@@ -13,6 +13,7 @@ export type CourseLevel = typeof jlptCourses[number]['level']
 export const vocabulary = lessonIds.flatMap(lessonId =>
   lessons[lessonId].cards.map(card => ({
     id: `${lessonId}:${card.kana}`,
+    lessonId,
     word: card.word,
     reading: card.wordReading,
     meaning: card.meaning,
