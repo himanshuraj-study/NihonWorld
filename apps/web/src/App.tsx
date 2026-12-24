@@ -25,7 +25,7 @@ import { invalidAuthLink, readAuthCallback } from './authCallback.ts'
 import { PasswordRecovery } from './PasswordRecovery.tsx'
 import { closeDemoSession, readDemoSession } from './demoAccounts.ts'
 import { StudyTime } from './StudyTime.tsx'
-import { LessonScene } from './LessonScene.tsx'
+import { KanaLessonPath } from './KanaLessonPath.tsx'
 import { loadSettings } from './settings.ts'
 import { noticeboardQuest, trailQuest } from './noticeboardQuest.ts'
 import { VillageQuest } from './VillageQuest.tsx'
@@ -550,25 +550,17 @@ function LearningApp({ user, accountNotice }: {
         <div className="columns">
           <section id="path" tabIndex={-1}>
             <div className="section-title"><h2>Hiragana path</h2><span>{count} / 10 lessons</span></div>
-            <ul className="lesson-list" aria-label="Hiragana lessons">
-              {lessonIds.map((id, index) => {
+            <KanaLessonPath label="Hiragana lessons" entries={lessonIds.map(id => {
                 const saved = progress[id]
                 const locked = !isLessonUnlocked(id, progress) || Boolean(owner && (loading || storageWarning))
                 const row = lessons[id]
-                return (
-                  <li key={id}>
-                    <button disabled={locked} className={saved?.completed ? 'passed' : id === current ? 'current' : ''} onClick={() => openLesson(id)}>
-                      <LessonScene index={index} />
-                      <span className="stamp" lang="ja">{row.cards[0].kana}</span>
-                      <span><em>Lesson {String(index + 1).padStart(2, '0')}</em><strong>{row.label === 'vowels' ? 'Vowels' : row.label}</strong>
-                        <small lang="ja">{row.cards.map(card => card.kana).join('  ')}</small></span>
-                      <span className="status">{locked ? <><i aria-hidden="true" />Locked</> :
-                        saved ? (saved.completed ? '✓ ' : 'Retry · ') + Math.round(saved.bestScore) + '%' : 'Up next →'}</span>
-                    </button>
-                  </li>
-                )
-              })}
-            </ul>
+                return { id, locked, label: row.label, kana: row.cards.map(card => card.kana),
+                  state: saved?.completed ? 'passed' : id === current ? 'current' : '',
+                  open: () => openLesson(id),
+                  status: locked ? <><i aria-hidden="true" />Locked</> :
+                    saved ? (saved.completed ? '✓ ' : 'Retry · ') + Math.round(saved.bestScore) + '%' : 'Up next →',
+                }
+              })} />
           </section>
           {owner ? <AccountDashboard owner={owner} progress={progress} available={!loading && !storageWarning}
             onLesson={openLesson} onPractice={() => navigateHome('practice')} /> : <aside>

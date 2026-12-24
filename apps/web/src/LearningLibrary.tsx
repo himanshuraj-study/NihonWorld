@@ -34,6 +34,8 @@ export function LearningLibrary({ owner, view, onNavigate, onReturn, onHiragana 
 
   useEffect(() => { heading.current?.focus() }, [view])
 
+  if (view === 'katakana') return <KatakanaLessons key={owner ?? 'guest'} owner={owner} onHome={onReturn} />
+
   return <main className="dashboard learning-library">
     <header className="library-header">
       <button onClick={onReturn}>← Back to learning</button>
@@ -113,7 +115,6 @@ export function LearningLibrary({ owner, view, onNavigate, onReturn, onHiragana 
       <KanjiStarter />
       <p className="library-source"><a href="https://www.irodori.jpf.go.jp/assets/data/Kanji_all.pdf">The Japan Foundation’s Irodori Kanji reference</a></p>
     </>}
-    {view === 'katakana' && <KatakanaLessons key={owner ?? 'guest'} owner={owner} />}
   </main>
 }
 
