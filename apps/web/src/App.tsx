@@ -336,7 +336,7 @@ function LearningApp({ user, accountNotice }: {
   }[page]
 
   if (page === 'players' && owner) return <Players onClose={() => setPage('welcome')} />
-  if (page === 'library') return <LearningLibrary view={libraryView} onNavigate={setLibraryView}
+  if (page === 'library') return <LearningLibrary owner={owner} view={libraryView} onNavigate={setLibraryView}
     onReturn={() => setPage('welcome')} onHiragana={() => {
       if (owner && (loading || storageWarning)) setPage('welcome')
       else openLesson(lessonIds[0])

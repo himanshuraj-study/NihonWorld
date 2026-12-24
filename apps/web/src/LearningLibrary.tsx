@@ -17,7 +17,8 @@ const tabs = [
   ['courses', 'Course catalog'],
 ] as const
 
-export function LearningLibrary({ view, onNavigate, onReturn, onHiragana }: {
+export function LearningLibrary({ owner, view, onNavigate, onReturn, onHiragana }: {
+  owner: string | null
   view: LibraryView
   onNavigate: (view: LibraryView) => void
   onReturn: () => void
@@ -112,7 +113,7 @@ export function LearningLibrary({ view, onNavigate, onReturn, onHiragana }: {
       <KanjiStarter />
       <p className="library-source"><a href="https://www.irodori.jpf.go.jp/assets/data/Kanji_all.pdf">The Japan Foundation’s Irodori Kanji reference</a></p>
     </>}
-    {view === 'katakana' && <KatakanaLessons />}
+    {view === 'katakana' && <KatakanaLessons key={owner ?? 'guest'} owner={owner} />}
   </main>
 }
 
