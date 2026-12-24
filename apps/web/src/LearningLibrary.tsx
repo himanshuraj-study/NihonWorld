@@ -66,7 +66,7 @@ export function LearningLibrary({ owner, view, onNavigate, onReturn, onHiragana 
             <p><strong lang="ja">{item.example}</strong> · {item.reading} · {item.meaning}</p>
             {item.id === 'hiragana'
               ? <button className="primary" onClick={onHiragana}>Open Hiragana lessons</button>
-              : item.id === 'kanji' ? <button onClick={() => onNavigate('kanji')}>Open Kanji starter</button>
+              : item.id === 'kanji' ? <button onClick={() => onNavigate('kanji')}>Open Kanji lessons</button>
                 : <button onClick={() => onNavigate('katakana')}>Open Katakana lessons</button>}
           </article>)}
         </div>

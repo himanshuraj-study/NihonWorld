@@ -1,14 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
-import { buildKanjiPractice, kanjiStarter, scoreKanjiPractice, type KanjiQuestion } from './kanjiStarter.ts'
+import { buildKanjiPractice, kanjiLessons, scoreKanjiPractice, type KanjiQuestion } from './kanjiStarter.ts'
 
 export function KanjiStarter() {
   const [questions, setQuestions] = useState<KanjiQuestion[]>([])
+  const [lessonIndex, setLessonIndex] = useState(0)
   const [answers, setAnswers] = useState<string[]>([])
   const [selected, setSelected] = useState<string>()
   const heading = useRef<HTMLHeadingElement>(null)
   const nextButton = useRef<HTMLButtonElement>(null)
   const question = questions[answers.length]
   const result = questions.length ? scoreKanjiPractice(questions, answers) : null
+  const lesson = kanjiLessons[lessonIndex]
 
   useEffect(() => {
     if (questions.length) heading.current?.focus()
@@ -31,20 +33,25 @@ export function KanjiStarter() {
     </span></p>}
     <div className="actions">
       {result.misses.length > 0 && <button className="primary" onClick={() => start(result.misses)}>Retry missed questions</button>}
-      <button onClick={() => start(buildKanjiPractice())}>Try all questions again</button>
+      <button onClick={() => start(buildKanjiPractice(Math.random, lesson.cards))}>Retry this lesson</button>
       <button onClick={() => {
         start([])
         requestAnimationFrame(() => heading.current?.focus())
       }}>Back to study cards</button>
+      {lessonIndex < kanjiLessons.length - 1 && <button onClick={() => {
+        setLessonIndex(lessonIndex + 1)
+        start([])
+        requestAnimationFrame(() => heading.current?.focus())
+      }}>Next lesson →</button>}
     </div>
   </section>
 
   if (question) return <section className="library-section library-card kanji-practice" aria-labelledby="kanji-question">
     <p>Question {answers.length + 1} of {questions.length}</p>
     <h2 id="kanji-question" ref={heading} tabIndex={-1}>
-      {question.skill === 'meaning' ? 'What does this kanji mean?' : 'How do you read this kanji on its own?'}
+      {question.skill === 'meaning' ? 'What does this kanji mean?' : 'How do you read this word?'}
     </h2>
-    <p className="kanji-character" lang="ja">{question.card.character}</p>
+    <p className="kanji-character" lang="ja">{question.skill === 'meaning' ? question.card.character : question.card.word}</p>
     <div className="kanji-choices" role="group" aria-label="Answers">
       {question.options.map(option => <button key={option} disabled={selected !== undefined}
         className={selected !== undefined && option === question.answer ? 'kanji-answer-correct' : undefined}
@@ -52,7 +59,8 @@ export function KanjiStarter() {
     </div>
     {selected !== undefined && <>
       <p role="status">{selected === question.answer ? 'Correct.' : 'The answer is'}{' '}
-        <strong lang="ja">{question.card.character}（{question.card.reading}）</strong> · {question.card.meaning}</p>
+        {question.skill === 'meaning' ? <strong>{question.card.meaning}</strong> :
+          <><strong lang="ja">{question.card.word}（{question.card.reading}）</strong> · {question.card.gloss}</>}</p>
       <button className="primary" ref={nextButton} onClick={() => {
         setAnswers(previous => [...previous, selected])
         setSelected(undefined)
@@ -61,16 +69,22 @@ export function KanjiStarter() {
   </section>
 
   return <section className="library-section" aria-labelledby="kanji-cards">
-    <h2 id="kanji-cards" ref={heading} tabIndex={-1}>Nature and everyday life</h2>
-    <p>Learn each character as a word. Read its example, then practise recalling the meaning and reading.</p>
+    <h2 id="kanji-cards" ref={heading} tabIndex={-1}>{lesson.title}</h2>
+    <label className="library-search">Kanji lesson
+      <select value={lessonIndex} onChange={event => setLessonIndex(Number(event.target.value))}>
+        {kanjiLessons.map((item, index) => <option key={item.id} value={index}>{index + 1}. {item.title}</option>)}
+      </select>
+    </label>
+    <p>Learn four kanji in context, then practise their meanings and the readings of the featured words.</p>
     <ul className="library-grid word-list kanji-cards">
-      {kanjiStarter.map(card => <li className="library-card" key={card.id}>
+      {lesson.cards.map(card => <li className="library-card" key={card.id}>
         <strong className="kanji-character" lang="ja">{card.character}</strong>
         <h3>{card.meaning}</h3>
-        <p><span lang="ja">{card.reading}</span> · {card.romaji}</p>
-        <p><span lang="ja"><ruby>{card.example}<rt>{card.exampleReading}</rt></ruby></span> · {card.translation}</p>
+        <p><ruby lang="ja">{card.word}<rt>{card.reading}</rt></ruby> · {card.gloss}</p>
+        <p lang="ja">{card.example}<br /><small>{card.exampleReading}</small></p>
+        <p>{card.translation}</p>
       </li>)}
     </ul>
-    <button className="primary" onClick={() => start(buildKanjiPractice())}>Start Kanji practice</button>
+    <button className="primary" onClick={() => start(buildKanjiPractice(Math.random, lesson.cards))}>Start lesson practice</button>
   </section>
 }
