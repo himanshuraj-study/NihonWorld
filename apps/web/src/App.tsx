@@ -508,7 +508,7 @@ function LearningApp({ user, accountNotice }: {
             </button>
             <button onClick={() => openLibrary('katakana')}>
               <span className="script-symbol" lang="ja" aria-hidden="true">ア</span>
-              <span><strong>Katakana</strong><small>Coming soon</small></span>
+              <span><strong>Katakana</strong><small>Start Katakana</small></span>
             </button>
             <button onClick={() => openLibrary('kanji')}>
               <span className="script-symbol" lang="ja" aria-hidden="true">山</span>

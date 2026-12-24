@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { KanjiStarter } from './KanjiStarter.tsx'
+import { KatakanaLessons } from './KatakanaLessons.tsx'
 import { jlptCourses, searchVocabulary, vocabulary, type CourseLevel } from './learningLibrary.ts'
 
 export type LibraryView = 'guide' | 'vocabulary' | 'courses' | 'katakana' | 'kanji' | CourseLevel
@@ -41,7 +42,7 @@ export function LearningLibrary({ view, onNavigate, onReturn, onHiragana }: {
       </nav>
     </header>
     <section className="library-hero">
-      {(course || view === 'katakana') && <p className="library-badge">Coming soon</p>}
+      {course && <p className="library-badge">Coming soon</p>}
       <h1 ref={heading} tabIndex={-1}>{title}</h1>
       <p>{course?.description ?? script?.explanation ??
         (view === 'guide' ? 'Pick a reason to learn, then practise with Japanese you can use.' :
@@ -63,7 +64,7 @@ export function LearningLibrary({ view, onNavigate, onReturn, onHiragana }: {
             {item.id === 'hiragana'
               ? <button className="primary" onClick={onHiragana}>Open Hiragana lessons</button>
               : item.id === 'kanji' ? <button onClick={() => onNavigate('kanji')}>Open Kanji starter</button>
-                : <button onClick={() => onNavigate('katakana')}>Katakana lessons <span className="library-badge">Coming soon</span></button>}
+                : <button onClick={() => onNavigate('katakana')}>Open Katakana lessons</button>}
           </article>)}
         </div>
         <p className="library-source"><a href="https://www.irodori.jpf.go.jp/en/starter/pdf.html">The Japan Foundation’s Irodori beginner resources</a></p>
@@ -111,12 +112,7 @@ export function LearningLibrary({ view, onNavigate, onReturn, onHiragana }: {
       <KanjiStarter />
       <p className="library-source"><a href="https://www.irodori.jpf.go.jp/assets/data/Kanji_all.pdf">The Japan Foundation’s Irodori Kanji reference</a></p>
     </>}
-    {view === 'katakana' && script && <section className="library-section" aria-labelledby="script-preview">
-      <h2 id="script-preview">Try reading an example</h2>
-      <p><strong lang="ja">{script.example}</strong> · {script.reading} · {script.meaning}</p>
-      <p>Katakana lessons are coming soon.</p>
-      <button onClick={() => onNavigate('guide')}>Back to the Japanese guide</button>
-    </section>}
+    {view === 'katakana' && <KatakanaLessons />}
   </main>
 }
 
