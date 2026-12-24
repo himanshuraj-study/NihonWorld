@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import strokeData from './kanaStrokes.json'
+import hiragana from './kanaStrokes.json'
+import katakana from './katakanaStrokes.json'
 
+const strokeData = { ...hiragana, ...katakana }
 export type StrokeKana = keyof typeof strokeData
 
 const strokeDuration = 480

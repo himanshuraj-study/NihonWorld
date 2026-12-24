@@ -4,11 +4,12 @@ import { lessonIds, lessons, passMark, type LessonId } from './vowels.ts'
 import { supabase } from './auth.ts'
 import { KanaLessonPath } from './KanaLessonPath.tsx'
 import { usePronunciation } from './usePronunciation.ts'
+import { StrokeOrder, type StrokeKana } from './StrokeOrder.tsx'
 
 const rows = lessonIds.map(id => ({
   id, label: lessons[id].label,
   cards: [...lessons[id].cards].map(card => ({
-    kana: String.fromCodePoint(card.kana.codePointAt(0)! + 0x60), reading: card.reading,
+    kana: String.fromCodePoint(card.kana.codePointAt(0)! + 0x60) as StrokeKana, reading: card.reading,
     recording: 'recording' in card ? card.recording : card.reading,
   })),
 }))
@@ -21,6 +22,7 @@ const loanwords = [
 export function KatakanaLessons({ owner, onHome }: { owner: string | null; onHome: () => void }) {
   const [path, setPath] = useState(true)
   const [romaji, setRomaji] = useState(true)
+  const [strokeKana, setStrokeKana] = useState<StrokeKana>()
   const [rowId, setRowId] = useState<LessonId>(lessonIds[0])
   const [answers, setAnswers] = useState<string[] | null>(null)
   const [selected, setSelected] = useState<string>()
@@ -85,6 +87,7 @@ export function KatakanaLessons({ owner, onHome }: { owner: string | null; onHom
     setRowId(rowId)
     setAnswers(checkpoint)
     setSelected(undefined)
+    setStrokeKana(undefined)
     return true
   }
 
@@ -188,11 +191,17 @@ export function KatakanaLessons({ owner, onHome }: { owner: string | null; onHom
         <div className="audio-actions"><button aria-label={`Hear kana ${card.kana}`} onClick={() =>
           pronunciation.play(card.kana, `${import.meta.env.BASE_URL}audio/ja/${card.recording}.ogg`)}>
           Hear kana{pronunciation.playing === card.kana && <span aria-hidden="true"> ♪</span>}
-        </button></div>
+        </button>
+          <button aria-label={`Stroke order for ${card.kana}`}
+            aria-pressed={strokeKana === card.kana}
+            aria-controls={strokeKana === card.kana ? 'stroke-order' : undefined}
+            onClick={() => setStrokeKana(card.kana)}>Stroke order</button>
+        </div>
       </li>)}
     </ul>
     {row.id === 'hiragana-final-kana' && <p><span lang="ja">ヲ</span> is usually pronounced “o” in modern Japanese. The chart uses “wo” to distinguish it from <span lang="ja">オ</span>.</p>}
     {pronunciation.message && <p className="notice" role="status">{pronunciation.message}</p>}
+    {strokeKana && <StrokeOrder key={strokeKana} kana={strokeKana} />}
     <div className="actions">
       <button className="primary" disabled={saving} onClick={() => void save(row.id, [])}>Start assessment</button>
       <button onClick={() => setPath(true)}>Katakana path</button>
