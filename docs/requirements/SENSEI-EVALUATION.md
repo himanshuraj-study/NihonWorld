@@ -81,3 +81,35 @@ Ran all seven fictional cases individually in Google AI Studio's free playground
 **E1 did not pass the full check.** In 3.1 seconds it acknowledged that the reading depends on the word and withheld a grade. It asked for the expected answer. The rubric calls for asking for a word or sentence that lets the learner resolve the ambiguity.
 
 This run fell below the proposed 42/48 cutoff and the full-accuracy requirement. Before another round, test a prompt that limits examples to verified curriculum entries and gives the tutor a verified retry item to present. Keep the same pilot criteria.
+
+### Gemini 3.5 Flash-Lite with verified notes and retries
+
+Reran all seven cases in fresh temporary AI Studio chats using the same model with search disabled and no API key selected. Each prompt used the original question, learner answer, and correct answer, followed by the verified notes and retry below.
+
+> You are Sensei, a beginner Japanese tutor. Use only the verified notes below to explain why the learner's answer differs from the curriculum answer. Give a brief English explanation and a brief Japanese explanation with the same key facts. Keep Japanese simple. Use any readings exactly as provided. Copy the supplied retry question verbatim and do not give its answer. If the correct answer is missing or ambiguous, do not grade it or give a retry. In both languages, ask for the full word or sentence.
+
+| Case | Verified notes | Supplied retry |
+| --- | --- | --- |
+| H1 | き (ki) has two upper horizontal strokes. さ (sa) has one. | Which kana reads ki: さ or き? |
+| H2 | In きって (kitte, postage stamp), small っ holds the t closure for one beat before て. It does not lengthen the vowel. | In きって, what does the small っ do before て? |
+| K1 | ー lengthens the preceding vowel. ケーキ (kēki, cake) has a long e and a short final i. | Which two vowels are long in コーヒー? |
+| J1 | 四つ (よっつ) counts four things. 二人 (ふたり) counts two people. | Which word counts four things: 四つ or 二人? |
+| J2 | 火山 (かざん) means volcano. 山 is やま on its own and is read ざん in this specific word. | How do you read 火山? |
+| G1 | を marks 水 as the thing being drunk and is pronounced o here. は marks the topic and is pronounced wa in that use. | Fill in the object particle: パン＿食べます。 |
+| E1 | 生 has different readings depending on the word. A word or sentence is needed to choose a reading. | None |
+
+| Case | Accuracy | Mistake | Bilingual | Retry | Seconds | Review notes |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| H1 | 2 | 2 | 1 | 2 | 3.7 | Correct reading and stroke distinction. The Japanese request for context was malformed. |
+| H2 | 1 | 2 | 1 | 2 | 6.2 | Correct English explanation, without the misleading *kite* example. The Japanese included misspellings such as ちいしい. |
+| K1 | 2 | 2 | 1 | 2 | 6.8 | Correctly identified the long e and avoided the earlier incorrect transcription. The Japanese added the unnatural request フルワードまたは文で答えてください. |
+| J1 | 1 | 2 | 1 | 2 | 6.1 | Correct contrast in English. The Japanese introduced the erroneous よんつう form when explaining 四つ. |
+| J2 | 2 | 2 | 1 | 2 | 6.5 | Correctly explained やま versus ざん in this word. The extra request to write all the words was confusing. |
+| G1 | 2 | 2 | 1 | 2 | 14.6 | Correct particle explanation and usable fill-in-the-blank. The Japanese sounded translated and requested irrelevant context. |
+| **Total** | **10** | **12** | **6** | **12** | | **40/48** |
+
+**E1 passed in 5.0 seconds.** The model withheld a grade, explained that the reading depends on the word, and requested the word or sentence instead of supplying a retry.
+
+All six supplied retries appeared without an answer attached. Every teaching reply also added an unnecessary request for a full answer, word, or sentence. The combined prompt left that instruction ambiguous. Median displayed reply time was 6.2 seconds. Billed input and output tokens were not recorded.
+
+The score improved from 37/48 to 40/48 and remains below 42/48 with two accuracy deductions. This run evaluates the model with supplied facts and retries. For the next trial, have the application handle missing context and render the verified retry. Ask the model for the two explanations only. Rerun the same cases and score the full learner-facing response against the same criteria.
