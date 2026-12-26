@@ -528,6 +528,10 @@ function LearningApp({ user, accountNotice }: {
             </div>
         </section>
         <nav className="library-shortcuts" aria-label="Explore Japanese learning">
+          <button className="sensei-shortcut" onClick={() => navigateHome('tutor')}>
+            <span className="library-glyph" lang="ja" aria-hidden="true">先</span>
+            <span><strong>Ask Sensei</strong><small>{owner ? 'Japanese explanations and practice' : 'Try the scripted tutor demo'}</small></span>
+          </button>
           <button onClick={() => openLibrary('guide')}>
             <span className="library-glyph" lang="ja" aria-hidden="true">あ</span>
             <span><strong>Japanese guide</strong><small>Hiragana, Katakana, Kanji, and how to start</small></span>
