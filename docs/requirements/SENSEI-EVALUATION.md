@@ -135,3 +135,21 @@ No teaching reply added an unnecessary follow-up or generated a retry. The retry
 For E1, reviewed the planned local response: “生 can be read in different ways. Could you share the word or sentence?” / “「生」は、ことばによって読み方が変わります。ことばか文を教えてください。” This meets the case rubric by asking for context without grading or giving a retry. This was a manual simulation of the application branch, with no model call or production code for E1.
 
 The combined design reached the 42/48 score threshold. Gemini missed the separate full-accuracy requirement. Keep provider selection open and compare a second candidate using the same explanation-only prompt and prepared retries. Treat the observed times as one small playground sample.
+
+### Gemini 3.8 Flash for explanations only
+
+Ran the same six prompts in the free AI Studio playground, in fresh temporary chats with search grounding off and no API key selected. Flash used Low thinking, its lowest available setting. Flash-Lite used Minimal. The first H1 request returned an internal error and succeeded on a fresh retry. K1 was repeated after an incomplete browser capture. The table uses the complete replies and their displayed durations. [Gemini 3.8 Flash pricing](https://aistudio.google.com/docs/pricing#gemini-3.8-flash)
+
+| Case | Accuracy | Mistake | Bilingual | Retry | Seconds | Review notes |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| H1 | 2 | 2 | 2 | 2 | 8.5 | Correctly contrasted the upper strokes and the readings. |
+| H2 | 2 | 2 | 1 | 2 | 4.4 | Correctly explained the one-beat hold. The Japanese included English glosses and a technical description of the t sound. |
+| K1 | 2 | 2 | 2 | 2 | 13.5 | Preserved *kēki* and distinguished the long e from the short final i. |
+| J1 | 2 | 2 | 2 | 2 | 12.6 | Clearly tied よっつ to 四つ and ふたり to 二人 in both languages. |
+| J2 | 2 | 2 | 1 | 2 | 8.4 | Correctly distinguished やま and ざん. The Japanese left “volcano” untranslated. |
+| G1 | 2 | 2 | 2 | 2 | 3.9 | Correctly identified は as the learner's choice and を as the answer in both languages, with the object and topic distinction. |
+| **Total** | **12** | **12** | **10** | **12** | | **46/48** |
+
+The prepared retries earned the retry points. The same manually reviewed local E1 response meets the rubric, with no provider request. The median displayed duration was 8.45 seconds for the six completed Flash replies versus 2.45 seconds for Flash-Lite. These are small playground samples, and billed tokens were not recorded.
+
+Flash met the screening bar of 42/48 and full teaching accuracy in this run. This comparison covers two models from Google. OpenAI and Anthropic remain untested, and final provider selection is open.
