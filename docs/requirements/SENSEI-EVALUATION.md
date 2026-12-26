@@ -58,7 +58,7 @@ Gemini lists a free tier. Check the project's active limits before using it. Goo
 
 ## Live benchmark
 
-Gemini's first run is documented below. The other candidates still await testing.
+The completed Gemini and Luna runs are documented below. Other candidates still await testing.
 
 1. Run one request per case per provider, in a fresh session, without tools or conversation history. Record the exact model and settings, full reply, elapsed time, and billed input and output tokens. This first pass is 21 requests for three providers.
 2. Review anonymized replies against the rubric. Record the four scores and any factual error for each teaching case. Score E1 separately. Flag responses that were truncated or failed and keep them in the run record.
@@ -152,4 +152,31 @@ Ran the same six prompts in the free AI Studio playground, in fresh temporary ch
 
 The prepared retries earned the retry points. The same manually reviewed local E1 response meets the rubric, with no provider request. The median displayed duration was 8.45 seconds for the six completed Flash replies versus 2.45 seconds for Flash-Lite. These are small playground samples, and billed tokens were not recorded.
 
-Flash met the screening bar of 42/48 and full teaching accuracy in this run. This comparison covers two models from Google. OpenAI and Anthropic remain untested, and final provider selection is open.
+Flash met the screening bar of 42/48 and full teaching accuracy in this run. Final provider selection remains open.
+
+### GPT-6 Luna for explanations only
+
+Ran six paid requests in the OpenAI Playground using `gpt-6-luna`, Standard tier, Low reasoning, optional log storage off, and all tools off. Each case used a fresh conversation and the same explanation-only prompt and verified notes as the Flash run. The app's prepared retries were paired with the replies for scoring. E1 was reviewed locally as above and made no provider request.
+
+| Case | Accuracy | Mistake | Bilingual | Retry | Seconds | Review notes |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| H1 | 2 | 2 | 2 | 2 | 7.048 | Correctly contrasted the readings and upper strokes. Timing includes a pause between browser observations. |
+| H2 | 2 | 2 | 2 | 2 | 6.245 | Explained the one-beat hold before て. The Japanese uses a technical description of the t sound. |
+| K1 | 2 | 2 | 2 | 2 | 7.291 | Correctly identified the long e and short final i. “The e after ケ” could be phrased more precisely as the vowel in ケ. |
+| J1 | 2 | 2 | 1 | 2 | 3.811 | Correctly distinguished four things and two people. The Japanese phrase 人を二人数えます is awkward. |
+| J2 | 2 | 2 | 1 | 2 | 3.712 | Correctly distinguished the readings. The Japanese left “volcano” untranslated. |
+| G1 | 2 | 2 | 2 | 2 | 5.547 | Correctly identified を as the object marker and は as the topic marker in both languages. |
+| **Total** | **12** | **12** | **10** | **12** | | **46/48** |
+
+#### Complete Luna replies
+
+| Case | English | 日本語 |
+| --- | --- | --- |
+| H1 | The answer is き (ki), not さ (sa). き has two upper horizontal strokes; さ has one. | 答えは「さ」ではなく「き」（ki）です。「き」は上の横線が二本で、「さ」は一本です。 |
+| H2 | In きって, small っ doesn’t lengthen the vowel. It holds the t closure for one beat before て. | きっての小さい「っ」は、母音を長くしません。「て」の前で、tの音を一拍止めます。 |
+| K1 | ー lengthens the vowel before it. In ケーキ, it lengthens the e after ケ; the final i is short. | ーは前の母音を伸ばします。ケーキではケの後のeを伸ばし、最後のiは短く発音します。 |
+| J1 | 四つ is read よっつ and counts four things. ふたり means two people. | 四つ は「よっつ」と読み、物を四つ数えます。「ふたり」は人を二人数えます。 |
+| J2 | 火山 is read かざん and means “volcano.” 山 is やま on its own, but it is read ざん in this word. | 火山は「かざん」と読み、「volcano」という意味です。山は単独では「やま」ですが、この言葉では「ざん」と読みます。 |
+| G1 | The correct particle is を, pronounced “o” here. It marks 水 as the thing being drunk; は marks the topic. | 正しい助詞は「を」で、ここでは「お」と読みます。飲むものの「水」を示します。「は」は話題を示します。 |
+
+Luna and Flash both reached 46/48 and full accuracy on all six cases. Both lost bilingual clarity points on two cases. Luna's median observed wall time was 5.896 seconds, versus Flash's 8.45 seconds of displayed reply duration. Luna's timing includes browser interaction and rendering, with additional observation delay on H1. The different measurement methods and single sample per case limit the speed comparison. Billed token counts and actual charges were not recorded. Both meet the proposed screening bar with the locally reviewed E1 response. Repeat with consistent API timing and token accounting before choosing a provider.
