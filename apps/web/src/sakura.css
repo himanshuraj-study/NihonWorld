@@ -961,7 +961,10 @@ dialog .notice { background: transparent; border: 0; padding: 0; }
 .guide-particles dt,
 .guide-phrase summary { color: var(--pink); }
 .guide-particles dd { margin: 0; }
-.guide-phrase { display: block; }
+.guide-phrase {
+  display: block;
+  align-self: start;
+}
 .guide-phrase summary { cursor: pointer; min-height: 44px; }
 .guide-phrase p + p { margin-top: .4rem; }
 .guide-question {
