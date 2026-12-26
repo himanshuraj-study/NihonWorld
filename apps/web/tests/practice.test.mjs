@@ -1,6 +1,24 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { buildPractice, missedQuestions, practiceLength, scheduledReviews, summarizePractice } from '../src/practice.ts'
+import { buildPractice, missedQuestions, practiceLength, practiceReview, scheduledReviews, summarizePractice } from '../src/practice.ts'
+
+test('review panels exclude kana from unfinished lessons and clear corrected weak items', () => {
+  const day = n => new Date(2026, 0, 1 + n, 12).getTime()
+  const answer = (kana, expected, submitted) => ({ kana, expected, submitted })
+  const history = [
+    { id: 'older', finishedAt: day(0), answers: [
+      answer('あ', 'a', 'a'), answer('い', 'i', 'e'), answer('う', 'u', 'o'), answer('か', 'ka', 'ki'),
+    ] },
+    { id: 'recent', finishedAt: day(3), answers: [
+      answer('う', 'u', 'u'), answer('え', 'e', 'i'),
+    ] },
+  ]
+  const result = practiceReview(history, ['hiragana-vowels'], day(3))
+  assert.deepEqual(result.due, ['あ', 'い'])
+  assert.deepEqual(result.review.map(item => item.kana), ['え', 'い'])
+  assert.equal(result.next, day(4))
+  assert.equal(result.recent[0].id, 'recent')
+})
 
 test('saved first attempts drive fixed reviews, including early practice and misses', () => {
   const day = n => new Date(2026, 0, 1 + n, 12).getTime()

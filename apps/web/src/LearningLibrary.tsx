@@ -1,0 +1,160 @@
+import { useEffect, useRef, useState } from 'react'
+import { KanjiStarter } from './KanjiStarter.tsx'
+import { KatakanaLessons } from './KatakanaLessons.tsx'
+import { JapaneseGuideDetails, JapaneseGuideTopics } from './JapaneseGuide.tsx'
+import { jlptCourses, searchVocabulary, vocabulary, vocabularyGroups, type CourseLevel } from './learningLibrary.ts'
+
+export type LibraryView = 'guide' | 'vocabulary' | 'courses' | 'katakana' | 'kanji' | CourseLevel
+
+const scripts = [
+  { id: 'hiragana', name: 'Hiragana', glyph: 'あ', example: 'たべる', reading: 'taberu', meaning: 'to eat', explanation: 'Hiragana represents sounds. It’s used for particles such as を, grammatical endings such as ます, and words written without kanji. Learn it first so you can read basic Japanese without relying on romaji.' },
+  { id: 'katakana', name: 'Katakana', glyph: 'ア', example: 'パン', reading: 'pan', meaning: 'bread', explanation: 'Katakana represents many of the same sounds as Hiragana. You’ll often see it in loanwords, foreign names, and sound effects. Recognizing it helps you read menus, names, and signs.' },
+  { id: 'kanji', name: 'Kanji', glyph: '山', example: '山', reading: 'yama', meaning: 'mountain', explanation: 'Kanji characters carry meaning and may have different readings in different words. Learn a character through words you can use. For example, 山 is yama on its own and san in 火山 (kazan, volcano).' },
+] as const
+
+const tabs = [
+  ['guide', 'Japanese guide'],
+  ['vocabulary', 'Vocabulary'],
+  ['courses', 'Course catalog'],
+] as const
+
+export function LearningLibrary({ owner, view, onNavigate, onReturn, onHiragana }: {
+  owner: string | null
+  view: LibraryView
+  onNavigate: (view: LibraryView) => void
+  onReturn: () => void
+  onHiragana: () => void
+}) {
+  const heading = useRef<HTMLHeadingElement>(null)
+  const [query, setQuery] = useState('')
+  const course = jlptCourses.find(item => item.level === view)
+  const script = scripts.find(item => item.id === view)
+  const activeTab = course ? 'courses' : script ? 'guide' : view
+  const title = course ? `JLPT ${course.level} Preparation` : script?.name ??
+    (view === 'guide' ? 'Japanese for beginners' : view === 'vocabulary' ? 'Vocabulary' : 'JLPT course catalog')
+
+  useEffect(() => { heading.current?.focus() }, [view])
+
+  if (view === 'katakana') return <KatakanaLessons key={owner ?? 'guest'} owner={owner} onHome={onReturn} />
+
+  return <main className="dashboard learning-library">
+    <header className="library-header">
+      <button onClick={onReturn}>← Back to learning</button>
+      <nav aria-label="Learning library">
+        {tabs.map(([id, label]) => <button key={id} onClick={() => onNavigate(id)}
+          aria-current={activeTab === id ? 'page' : undefined}>{label}</button>)}
+      </nav>
+    </header>
+    <section className="library-hero">
+      {course && <p className="library-badge">Coming soon</p>}
+      <h1 ref={heading} tabIndex={-1}>{title}</h1>
+      <p>{course?.description ?? script?.explanation ??
+        (view === 'guide' ? 'Read your first Japanese sentence, learn phrases you can use, and check what you remember.' :
+          view === 'vocabulary' ? 'Review words from your Hiragana and Kanji lessons.' :
+            'Explore the planned video courses, from beginner Japanese at N5 to advanced Japanese at N1.')}</p>
+    </section>
+
+    {view === 'guide' && <>
+      <JapaneseGuideTopics />
+      <section className="library-section" aria-labelledby="script-guide">
+        <h2 id="script-guide" tabIndex={-1}>Three scripts, one sentence</h2>
+        <p><span lang="ja">パンを食べます。</span> means “I eat bread.” <span lang="ja">パン</span> is Katakana,
+          <span lang="ja"> を</span> and <span lang="ja">べます</span> are Hiragana, and <span lang="ja">食</span> is Kanji.</p>
+        <div className="library-grid">
+          {scripts.map(item => <article className="library-card" key={item.id}>
+            <p className="library-glyph" lang="ja">{item.glyph}</p>
+            <h3>{item.name}</h3>
+            <p>{item.explanation}</p>
+            <p><strong lang="ja">{item.example}</strong> · {item.reading} · {item.meaning}</p>
+            {item.id === 'hiragana'
+              ? <button className="primary" onClick={onHiragana}>Open Hiragana lessons</button>
+              : item.id === 'kanji' ? <button onClick={() => onNavigate('kanji')}>Open Kanji lessons</button>
+                : <button onClick={() => onNavigate('katakana')}>Open Katakana lessons</button>}
+          </article>)}
+        </div>
+      </section>
+      <section className="library-section" aria-labelledby="study-guide">
+        <h2 id="study-guide">Why learn Japanese?</h2>
+        <p>Use it to read signs and menus when you travel, speak with Japanese friends or colleagues, prepare for exchange study, or enjoy books and media in their original language.</p>
+      </section>
+      <JapaneseGuideDetails onHiragana={onHiragana} onVocabulary={() => onNavigate('vocabulary')} />
+    </>}
+
+    {view === 'vocabulary' && <VocabularyList query={query} onQuery={setQuery} />}
+
+    {view === 'courses' && <section className="library-section" aria-label="Planned JLPT courses">
+      <div className="library-grid">
+        {jlptCourses.map(item => <article className="library-card" key={item.level}>
+          <p className="library-badge">Coming soon</p>
+          <h2>JLPT {item.level}</h2>
+          <h3>{item.title}</h3>
+          <p>{item.description}</p>
+          <button onClick={() => onNavigate(item.level)}>Preview {item.level}</button>
+        </article>)}
+      </div>
+      <p className="library-source"><a href="https://www.jlpt.jp/e/about/levelsummary.html">Official JLPT level descriptions</a></p>
+    </section>}
+
+    {course && <section className="library-section library-card" aria-labelledby="planned-course">
+      <h2 id="planned-course">Planned course materials</h2>
+      <ul className="library-steps">
+        <li>Recorded video lessons</li>
+        <li>Downloadable PDF study guides and PowerPoint slides</li>
+        <li>NihonWorld course completion certificate</li>
+      </ul>
+      <p>Enrollment will open when the course is available. The planned NihonWorld certificate records course completion. Official JLPT certification comes from the JLPT organizers after passing the exam.</p>
+      <button onClick={() => onNavigate('courses')}>Back to the course catalog</button>
+    </section>}
+
+    {view === 'kanji' && <>
+      <KanjiStarter key={owner ?? 'guest'} owner={owner} />
+      <p className="library-source"><a href="https://www.irodori.jpf.go.jp/assets/data/Kanji_all.pdf">The Japan Foundation’s Irodori Kanji reference</a></p>
+    </>}
+  </main>
+}
+
+function VocabularyList({ query, onQuery }: { query: string; onQuery: (query: string) => void }) {
+  const [filter, setFilter] = useState('')
+  const [recall, setRecall] = useState(false)
+  const results = searchVocabulary(query, filter)
+  return <section className="library-section lexicon" aria-labelledby="vocabulary-search">
+    <div className="study-toolbar">
+      <h2 id="vocabulary-search">Find a word</h2>
+      <button aria-pressed={recall} onClick={() => setRecall(!recall)}>
+        {recall ? '✓ Self-study' : 'Self-study'}
+      </button>
+    </div>
+    <div className="word-tools">
+      <input type="search" aria-label="Search by Japanese, romaji, or English"
+        placeholder="Japanese, romaji or English" value={query} onChange={event => onQuery(event.target.value)} />
+      <select aria-label="Filter by script or lesson" value={filter} onChange={event => setFilter(event.target.value)}>
+        <option value="">All lessons</option>
+        {vocabularyGroups.map(group => <optgroup key={group.id} label={group.title}>
+          <option value={group.id}>All {group.title} lessons</option>
+          {group.lessons.map(lesson => <option key={lesson.id} value={lesson.id}>{lesson.title}</option>)}
+        </optgroup>)}
+      </select>
+      {(filter || query) && <button onClick={() => { setFilter(''); onQuery('') }}>Clear</button>}
+    </div>
+    <p role="status">{results.length} of {vocabulary.length} words{recall && ' · Read each word aloud, then reveal its meaning.'}</p>
+    {results.length === 0 ? <p>No matches. Try another spelling or clear the filters.</p> :
+      <ul className="library-grid word-list" key={filter + ':' + query}>
+        {results.map(item => {
+          const answer = <div className="word-answer">
+            <span lang={item.script === 'kanji' ? 'ja' : undefined}>{item.reading}</span>
+            <b>{item.meaning}</b>
+            {item.example && <div className="study-example">
+              <p lang="ja">{item.example.text}</p>
+              <small lang="ja">{item.example.reading}</small>
+              <p>{item.example.translation}</p>
+            </div>}
+          </div>
+          return <li className="library-card" key={item.id}>
+            <small>{item.lessonTitle}</small>
+            <strong lang="ja">{item.word}</strong>
+            {recall ? <details><summary>Reading &amp; meaning</summary>{answer}</details> : answer}
+          </li>
+        })}
+      </ul>}
+  </section>
+}

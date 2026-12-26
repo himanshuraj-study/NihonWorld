@@ -54,6 +54,8 @@ Proposed checks include a miss on the final question, persistence across reloads
 7. Use tap-to-start and tap-to-stop voice controls.
 8. Show recognized text for comparison with the target phrase.
 
+The proposed first implementation slice and its open decisions are recorded in the [Sensei pilot design](../architecture/SENSEI-PILOT-DESIGN.md). Existing decisions above remain in effect.
+
 ## Step 6.5 — Confirmed village and multiplayer decisions
 
 1. Start with the school and village square. Unlock additional areas through lessons.
@@ -67,6 +69,8 @@ Proposed checks include a miss on the final question, persistence across reloads
 9. Allow 10 seconds per question.
 10. Allow 30 seconds to reconnect after a disconnect. If the player does not return in time, cancel the duel without XP for either player.
 11. When scores tie, the player with the lowest total time spent on correctly answered questions wins.
+
+School square shows up to 30 other signed-in players with their village avatar and display name. Players appear while their village view is active and drop out after eight seconds without an update. Guest visits remain local.
 
 ## Step 6.6 — Confirmed interface and preference decisions
 
@@ -85,6 +89,9 @@ Proposed checks include a miss on the final question, persistence across reloads
 The home header provides a learning menu on the left and separate Profile and Settings controls on the right. Settings includes About and account actions for the current session. Learners can save learning and text size preferences in the current browser. Guests can also edit their local profile, village appearance and ambience preference there. The home footer links to available learning, village and project information.
 
 Signed-in email accounts can change their password under Settings → Account by entering their current password and confirming the new one.
+Email sign-in and session restoration open the account dashboard automatically. The dashboard uses the saved account profile or the display name provided at signup. Learners sign out or use an unsigned-in browser session to access guest learning. Guest progress is copied only through the explicit import preview and confirmation.
+
+Signed-in learners enter School square with their account avatar. Sensei and Aoi remember restored words and completions across devices. Each quest awards XP once per account, including imported completions. Replays count toward study days. Guest checkpoints stay local.
 Learners can request a password reset from sign-in. An invalid or expired link offers a route back to request a new link. A verified recovery link lets the learner set a new password and return to sign-in.
 
 The original 26 features and the placement test added in Step 6.1 are confirmed. The checks are proposed for review before implementation. Criteria describe the full MVP unless a development stage is named.
@@ -127,13 +134,32 @@ The original 26 features and the placement test added in Step 6.1 are confirmed.
 
 **Accounts and multiplayer.** Use dummy identities during development. Before public launch, require real authentication, persistent profiles, cross-device sync and server-side access checks. Keep guests out of multiplayer pending secure identity design. Validate answers and rewards on the server. Test expired invitations, reconnects, ties and duplicate submissions. Ordinary duels remain free and use no AI tokens.
 
+Signed-in learners receive a shareable eight-digit Player ID when first opening the player directory. Search accepts the short ID or a previously shared long Player ID. An exact-ID search returns the player’s display name and short Player ID. It exposes no email, sign-in identifier, or learning data. Player lookup is separate from friend requests and duels.
+
+Signed-in learners can send a friend request from a Player ID search result. The recipient can accept or decline, the sender can cancel, and either friend can remove the connection. The friends list shows display names and Player IDs.
+
+Accepted friends can send Hiragana duel invitations from the friends list. Each pair can have one pending invitation at a time, valid for 15 minutes. The recipient can accept or decline, and the sender can cancel. Removing the friendship clears its invitations. Both players join the accepted duel to start ten shared questions using the Vowels and K-row. Each question stays open for ten seconds. Both scores are shown at the end. Equal scores and equal correct-answer times are a draw.
+
+A completed duel earns each player 5 XP if they answered at least once correctly, up to three rewarded duels per player per UTC day. The first completed duel earns the First Duel badge. Canceled duels give no rewards. Match history records completed and canceled duels from the launch of duel rewards.
+
 **AI and costs.** Start with mocks. Keep provider credentials on the server. Share the daily allowance across chat, generation and voice. Test that a sixth request is blocked and that guest demos consume no quota. Enforce per-user and global limits and count requests and input/output tokens separately. Send only relevant context on request. Test exhausted quota with lessons, scripted NPCs, quests and ordinary duels still available. Verify service terms and costs before integration.
 
 **Usability.** Check keyboard navigation, focus return, readable Japanese text, accessible feedback, audio controls and narrow-screen layouts. Test the learning flow on desktop and mobile before release.
 
 ## Boundaries
 
-Show Kanji and JLPT N5, N4, N3, N2 and N1 as disabled Coming Soon entries. Verify that direct navigation cannot start those courses. Defer subscriptions, billing, premium enforcement, additional villages, ranked tournaments and PWA work. Use original village art and no copied game assets.
+The public learning library explains why to learn Japanese, how to study it, and how Hiragana, Katakana and Kanji work together. Its starter vocabulary list reuses words from the Hiragana and Kanji lessons and supports filtering by script or lesson. Kanji entries include an example sentence with a kana reading and an English translation. The full 100-word curriculum remains separate.
+
+The Japanese guide includes pronunciation and sentence structure, everyday phrases with revealable readings and meanings, a self-check with feedback, and a short study routine.
+The homepage offers a choice of all three writing systems. Hiragana opens the learner’s current lesson. Kanji opens six short lessons covering 24 beginner characters with vocabulary, original example sentences, and lesson quizzes for meanings and word readings. Katakana opens study cards and reading quizzes for the 46 basic characters, with loanword examples and an introduction to the long vowel mark.
+
+Signed-in learners resume their last Katakana row and saved quiz checkpoint across devices. The Katakana path uses the same illustrated rows, study card layout, and assessment screens as Hiragana. It marks rows with a best score of at least 70% as completed. Guest Katakana practice is session-only.
+
+Kanji opens to study cards, with the last lesson selected for signed-in learners. A saved quiz checkpoint can be resumed from the study cards across devices. The lesson selector marks lessons with a best score of at least 70% on a full quiz as completed. Guest Kanji practice is session-only.
+
+Each beginner Kanji study card offers an animated stroke-order diagram with numbered starting points, replay and individual stroke controls.
+
+JLPT N5, N4, N3, N2 and N1 have clickable Coming Soon previews. The JLPT course previews describe planned videos, PDF guides, PowerPoint slides and NihonWorld completion certificates. They do not offer enrollment, course delivery or official JLPT credentials. The university pitch is a preview of the proposed courses. Pricing, sales and certificate criteria remain open. Defer subscriptions, billing, premium enforcement, additional villages, ranked tournaments and PWA work. Use original village art and no copied game assets.
 
 ## Proposed interface checks
 

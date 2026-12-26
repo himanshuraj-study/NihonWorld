@@ -3,11 +3,13 @@ import { KanaChoices } from './KanaChoices.tsx'
 import { Avatar } from './AvatarPreview.tsx'
 import { defaultLook } from './avatar.ts'
 import { claimQuestReward, loadQuestReward } from './guestProgress.ts'
+import { accountQuest, saveWords } from './accountVillage.ts'
 import { trailQuest, type Quest } from './noticeboardQuest.ts'
 import { checkpointKey, greeting, readCheckpoint } from './npcMemory.ts'
 import type { LessonId } from './vowels.ts'
 
-export function VillageQuest({ quest, name, passed, onClose }: {
+export function VillageQuest({ owner, quest, name, passed, onClose }: {
+  owner: string | null
   quest: Quest; name: string; passed: LessonId[]; onClose: () => void
 }) {
   const guide = quest.id === trailQuest.id
@@ -16,6 +18,8 @@ export function VillageQuest({ quest, name, passed, onClose }: {
   const [topic, setTopic] = useState<'welcome' | 'story' | 'hint'>('welcome')
   const [memory, setMemory] = useState<'loading' | 'ready' | 'failed'>('loading')
   const [checkpointFailed, setCheckpointFailed] = useState(false)
+  const [syncing, setSyncing] = useState(false)
+  const restored = useRef<string[]>([])
   const [phase, setPhase] = useState<'intro' | 'puzzle' | 'result'>('intro')
   const [index, setIndex] = useState(0)
   const [answer, setAnswer] = useState<string>()
@@ -29,10 +33,13 @@ export function VillageQuest({ quest, name, passed, onClose }: {
 
   useEffect(() => {
     let active = true
-    void loadQuestReward(quest).then(value => {
+    void (owner ? accountQuest(owner, quest) : loadQuestReward(quest)).then(value => {
       if (!active) return
       setSavedXp(value?.xp)
-      if (!value) {
+      if (value && 'index' in value) {
+        setIndex(value.index)
+        restored.current = quest.prompts.slice(0, value.index).map(word => word.kana)
+      } else if (!owner && !value) {
         try {
           setIndex(readCheckpoint(quest, localStorage.getItem(checkpointKey(quest))))
         } catch {
@@ -44,7 +51,7 @@ export function VillageQuest({ quest, name, passed, onClose }: {
       if (active) setMemory('failed')
     })
     return () => { active = false }
-  }, [quest])
+  }, [quest, owner])
   useEffect(() => { title.current?.focus() }, [phase, index])
   useEffect(() => {
     if (answer !== undefined) next.current?.focus()
@@ -53,10 +60,11 @@ export function VillageQuest({ quest, name, passed, onClose }: {
   async function saveReward() {
     setSaveState('saving')
     try {
-      const result = await claimQuestReward(quest)
+      const result = owner ? await saveWords(owner, quest, restored.current) : await claimQuestReward(quest)
       setReward(result)
       setSavedXp(result.xp)
       setSaveState('saved')
+      if (owner) return
       try {
         localStorage.removeItem(checkpointKey(quest))
       } catch {
@@ -67,16 +75,23 @@ export function VillageQuest({ quest, name, passed, onClose }: {
     }
   }
 
-  function choose(option: string) {
+  async function choose(option: string) {
     if (answer !== undefined) return
     setAnswer(option)
-    if (option !== prompt.kana || savedXp !== undefined || memory !== 'ready') return
+    if (option !== prompt.kana) return
+    if (owner) restored.current[index] = option
+    if (savedXp !== undefined || memory !== 'ready') return
     if (index + 1 === quest.prompts.length) return
     try {
-      localStorage.setItem(checkpointKey(quest), String(index + 1))
+      if (owner) {
+        setSyncing(true)
+        await saveWords(owner, quest, restored.current.slice())
+      } else localStorage.setItem(checkpointKey(quest), String(index + 1))
       setCheckpointFailed(false)
     } catch {
       setCheckpointFailed(true)
+    } finally {
+      setSyncing(false)
     }
   }
 
@@ -99,7 +114,8 @@ export function VillageQuest({ quest, name, passed, onClose }: {
       <h1 ref={title} tabIndex={-1}>{phase === 'result' ? quest.result : quest.title}</h1>
 
       {memory === 'loading' && <p role="status">Checking quest progress…</p>}
-      {checkpointFailed && phase !== 'result' && <p role="status">This browser couldn’t access your checkpoint. Finish in one visit to keep your progress.</p>}
+      {syncing && <p role="status">Saving your place…</p>}
+      {checkpointFailed && phase !== 'result' && <p role="status">Couldn’t save your place. Finish in one visit to keep your progress.</p>}
       {phase === 'intro' && memory !== 'loading' && (
         <>
           <section className="dialogue-card village-dialogue">
@@ -120,7 +136,7 @@ export function VillageQuest({ quest, name, passed, onClose }: {
             <button className="primary" onClick={() => setPhase('puzzle')}>{savedXp !== undefined ? 'Replay quest' : index ? `Resume at word ${index + 1}` : 'Start quest'}</button>
             <button aria-pressed={topic === 'story'} onClick={() => setTopic(topic === 'story' ? 'welcome' : 'story')}>{guide ? 'How do we play?' : 'Where are we going?'}</button>
             <button aria-pressed={topic === 'hint'} onClick={() => setTopic(topic === 'hint' ? 'welcome' : 'hint')}>Give me a hint</button>
-            <button onClick={onClose}>Back to village</button>
+            <button disabled={syncing} onClick={onClose}>Back to village</button>
           </div>
         </>
       )}
@@ -150,7 +166,7 @@ export function VillageQuest({ quest, name, passed, onClose }: {
             <button ref={next} className="primary" disabled={answer === undefined} onClick={advance}>
               {answer !== undefined && !correct ? 'Try again' : index + 1 === quest.prompts.length ? 'Finish quest' : 'Next word'}
             </button>
-            <button onClick={onClose}>Back to village</button>
+            <button disabled={syncing} onClick={onClose}>Back to village</button>
           </div>
         </>
       )}
@@ -162,7 +178,7 @@ export function VillageQuest({ quest, name, passed, onClose }: {
           </p>
           <p className="notice" role="status">
             {saveState === 'saving' && 'Saving your quest reward…'}
-            {saveState === 'failed' && 'Your reward could not be saved in this browser.'}
+            {saveState === 'failed' && 'Your reward could not be saved. Please try again.'}
             {reward && (reward.firstCompletion ? <span className="earned">✦ Quest complete · +{reward.xp} XP</span> : 'Quest replay complete · reward already earned')}
           </p>
           <div className="actions">

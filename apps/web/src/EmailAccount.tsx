@@ -1,15 +1,18 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import type { Session, SupabaseClient } from '@supabase/supabase-js'
+import type { SupabaseClient, User } from '@supabase/supabase-js'
 import { GuestLessonImport } from './GuestLessonImport.tsx'
+import { Avatar } from './AvatarPreview.tsx'
+import type { Look } from './avatar.ts'
 
-export function EmailAccount({ auth, initialCreate = false, accountNotice, onGuest, onStudy }: {
+export function EmailAccount({ auth, user, profileName, look, initialCreate = false, accountNotice, onClose }: {
+  look: Look
   auth: SupabaseClient['auth']
+  user: User | null
+  profileName: string
   initialCreate?: boolean
   accountNotice: string
-  onGuest: () => void
-  onStudy: (owner: string) => void
+  onClose: () => void
 }) {
-  const [session, setSession] = useState<Session | null>()
   const [create, setCreate] = useState(initialCreate)
   const [forgot, setForgot] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -18,12 +21,7 @@ export function EmailAccount({ auth, initialCreate = false, accountNotice, onGue
   const [importOwner, setImportOwner] = useState<string | null>(null)
   const heading = useRef<HTMLHeadingElement>(null)
 
-  useEffect(() => {
-    const { data: { subscription } } = auth.onAuthStateChange((_event, current) => setSession(current))
-    return () => subscription.unsubscribe()
-  }, [auth])
-
-  useEffect(() => { heading.current?.focus() }, [session?.user.id, create, forgot])
+  useEffect(() => { heading.current?.focus() }, [user?.id, create, forgot])
 
   async function requestReset(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -56,14 +54,22 @@ export function EmailAccount({ auth, initialCreate = false, accountNotice, onGue
     const body = new FormData(form)
     const email = String(body.get('email')).trim()
     const password = String(body.get('password'))
-    setBusy(true)
+    const displayName = String(body.get('displayName') ?? '').trim()
     setMessage('')
     setShowAccountNotice(false)
+    if (create && !displayName) {
+      setMessage('Enter a display name for your account.')
+      return
+    }
+    setBusy(true)
     try {
       const { data, error } = create
         ? await auth.signUp({
           email, password,
-          options: { emailRedirectTo: new URL(import.meta.env.BASE_URL, window.location.origin).href },
+          options: {
+            emailRedirectTo: new URL(import.meta.env.BASE_URL, window.location.origin).href,
+            data: { display_name: displayName },
+          },
         })
         : await auth.signInWithPassword({ email, password })
       if (error) {
@@ -88,7 +94,6 @@ export function EmailAccount({ auth, initialCreate = false, accountNotice, onGue
     try {
       const { error } = await auth.signOut({ scope: 'local' })
       if (error) setMessage('Couldn’t sign out. Try again.')
-      else setImportOwner(null)
     } catch {
       setMessage('Couldn’t sign out. Try again.')
     } finally {
@@ -97,24 +102,31 @@ export function EmailAccount({ auth, initialCreate = false, accountNotice, onGue
   }
 
   return (
-    <main className="welcome study demo-account">
-      <p className="eyebrow">NihonWorld / Account</p>
-      <h1 ref={heading} tabIndex={-1}>{session ? 'Your account' : forgot ? 'Reset your password' : create ? 'Create an account' : 'Sign in'}</h1>
-      {session === undefined ? <p role="status">Checking your session…</p> : session ? (
+    <main className="welcome study demo-account email-account">
+      <header className="account-sunset">
+        <p className="eyebrow">NihonWorld / Account</p>
+        <h1 ref={heading} tabIndex={-1}>{user ? 'Your account' : forgot ? 'Reset your password' : create ? 'Create an account' : 'Sign in'}</h1>
+      </header>
+      {user ? (
         <>
-          <section className="demo-profile" aria-label="Account details">
-            <span aria-hidden="true">✿</span>
-            <div><strong>{session.user.email}</strong><p>Signed in</p></div>
+          <section className="account-identity" aria-label="Account details">
+            <Avatar look={look} />
+            <div><small>● Signed in</small><strong>{profileName}</strong><p>{user.email}</p></div>
           </section>
-          <div className="actions">
-            <button className="primary" disabled={busy} onClick={() => onStudy(session.user.id)}>Open account lessons</button>
-            <button type="button" disabled={busy} aria-expanded={importOwner === session.user.id}
-              onClick={() => setImportOwner(current => current === session.user.id ? null : session.user.id)}>
-              {importOwner === session.user.id ? 'Hide import options' : 'Import guest progress…'}
+          <button className="primary account-return" disabled={busy} onClick={onClose}>Back to learning <span aria-hidden="true">→</span></button>
+          <section className="account-import" aria-label="Guest progress">
+            <strong>Guest progress on this browser</strong>
+            <p>Preview what you can add. Your account name and avatar stay the same.</p>
+            <button type="button" disabled={busy} aria-expanded={importOwner === user.id}
+              onClick={() => setImportOwner(current => current === user.id ? null : user.id)}>
+              {importOwner === user.id ? 'Hide import options' : 'Preview guest import'}
             </button>
-            <button type="button" disabled={busy} onClick={() => void signOut()}>Sign out</button>
+            {importOwner === user.id && <GuestLessonImport key={user.id} owner={user.id} />}
+          </section>
+          <div className="account-exit">
+            <span>End this browser session</span>
+            <button type="button" disabled={busy} onClick={() => void signOut()}>{busy ? 'Signing out…' : 'Sign out'}</button>
           </div>
-          {importOwner === session.user.id && <GuestLessonImport key={session.user.id} owner={session.user.id} />}
         </>
       ) : forgot ? (
         <>
@@ -129,9 +141,11 @@ export function EmailAccount({ auth, initialCreate = false, accountNotice, onGue
       ) : (
         <>
           <form className="guest-settings" onSubmit={event => void submit(event)}>
+            {create && <label>Display name <input name="displayName" autoComplete="nickname" maxLength={30} required /></label>}
             <label>Email <input name="email" type="email" autoComplete="email" required /></label>
             <label>Password <input key={String(create)} name="password" type="password"
               autoComplete={create ? 'new-password' : 'current-password'} minLength={create ? 8 : undefined} required /></label>
+            {create && <small>Use at least 8 characters for your password.</small>}
             <button className="primary" disabled={busy}>{busy ? 'Please wait…' : create ? 'Create account' : 'Sign in'}</button>
           </form>
           <div className="actions">
@@ -147,7 +161,7 @@ export function EmailAccount({ auth, initialCreate = false, accountNotice, onGue
         </>
       )}
       <p role="status">{message || (showAccountNotice && accountNotice)}</p>
-      <div className="actions"><button onClick={onGuest}>Back to guest learning</button></div>
+      {!user && <div className="actions"><button disabled={busy} onClick={onClose}>Continue as guest</button></div>}
     </main>
   )
 }

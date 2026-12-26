@@ -15,7 +15,7 @@ The local repository and private GitHub remote are configured. All 50 Step 6 que
 | 7 | Practice engine | Test all six modes, 10-question mixed sessions, immediate explanations, same-session repeats, four flashcard ratings and fixed 1, 3, 7 and 14 day intervals (P01–P06). |
 | 8 | Backend and data | Verify progress and attempt persistence, learner isolation, mistake summaries and due reviews across sessions (A02–A04, P06). |
 | 9 | Gamification | Verify recognition, typing and listening across days and loss of mastery after two consecutive review errors. Test XP eligibility, increasing thresholds, device-local streaks, earned freezes, daily quests and badges (G01–G04). |
-| 10 | AI Sensei | Compare cost and quality before provider selection. Test mocks, scripted guests, bilingual output, local history, consent, voice transcripts, generation, five-request daily test limits and fallbacks (I01–I03). |
+| 10 | AI Sensei | Use the [answer-feedback evaluation](requirements/SENSEI-EVALUATION.md) to compare cost and quality before provider selection. Test mocks, scripted guests, bilingual output, local history, consent, voice transcripts, generation, five-request daily test limits and fallbacks (I01–I03). |
 | 11 | Virtual world | Prototype movement and collision with placeholders before original art. Test area unlocks, avatar colors, achievement cosmetics, NPC memory, Sensei-only AI dialogue and quest rewards (W01–W03). |
 | 12 | Multiplayer | Test shared village presence, friends-only invitations, 10 questions at 10 seconds each, correct-answer time tiebreaks and 30-second reconnect expiry without XP on two devices (W04). |
 | 13 | Production readiness | Pass the release checks below before public deployment. |

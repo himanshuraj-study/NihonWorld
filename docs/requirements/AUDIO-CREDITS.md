@@ -1,5 +1,7 @@
 # Japanese kana recordings
 
+The MP3 files alongside the Ogg clips are conversions of the same public domain recordings for browser compatibility.
+
 The local Ogg Vorbis clips in `apps/web/public/audio/ja` are from Wikimedia Commons. The source pages list them as released into the public domain by their copyright holders. Each clip was trimmed to a single utterance, with a short edge fade and adjusted volume. Playback uses 0.8× speed with pitch preservation.
 
 | Kana | Local file | Source credit |

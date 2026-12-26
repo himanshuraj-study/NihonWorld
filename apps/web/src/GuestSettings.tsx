@@ -47,11 +47,11 @@ export function GuestSettings({ settings, completed, guest, onSave, onCancel, sy
       }}>
         {guest && <section className="wardrobe settings-section">
           <h3>{onCancel ? 'Customize avatar' : 'Guest profile'}</h3>
-          <label>Display name <input value={draft.name} maxLength={30} placeholder="Guest"
+          <label>Display name <input value={draft.name} maxLength={30} placeholder={syncProfile ? 'Learner profile' : 'Guest'}
             onChange={event => change({ name: event.target.value })} /></label>
           <div className="portrait">
             <Avatar look={preview} facing={facing} motion={onCancel ? motion : undefined} />
-            <strong>{draft.name.trim() || 'Guest'}</strong>
+            <strong>{draft.name.trim() || (syncProfile ? 'Learner profile' : 'Guest')}</strong>
           </div>
           {onCancel && <>
             <div role="group" aria-label="Preview angle">

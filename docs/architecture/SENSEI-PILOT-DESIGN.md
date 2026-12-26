@@ -1,0 +1,52 @@
+# Sensei provider and consent design
+
+**Status — proposed for owner and technical review.** No provider is selected for deployment and no live learner data may be sent under this proposal. Related evaluation issue [#26](https://github.com/himanshuraj-study/NihonWorld/issues/26) covers the benchmark. Create a separate implementation issue after review.
+
+## Scope and evidence
+
+The first slice covers signed-in learners requesting an explanation of one missed curriculum question. Guests keep the scripted tutor. The [benchmark](../requirements/SENSEI-EVALUATION.md) found 46/48 for both GPT-6 Luna and Gemini 3.8 Flash on six fictional cases. Their timing methods differed. Gemini is the proposed development candidate because a free playground tier was available. Production provider, data handling terms and spending limits remain open.
+
+Question generation, voice, general chat, NPC changes, billing and course expansion are outside this slice. The existing preview remains available until a reviewed implementation replaces it.
+
+## Learner flow
+
+1. Show ordinary curriculum feedback and the verified retry immediately. Offer **Ask Sensei about this mistake** to signed-in learners.
+2. Open a review dialog showing the exact question, submitted answer, correct answer and relevant verified notes that will be sent, the named provider and the purpose. Explain that the request uses one of five daily requests when accepted. Exclude account identity, email, chat history and unrelated progress.
+3. **Send this explanation request** authorizes this single payload. **Keep local feedback** or closing the dialog makes no provider call and spends no allowance. Escape closes the dialog and focus returns to the trigger. Any subsequent request asks again.
+4. Show a pending state and prevent duplicate submission. Render validated English and Japanese explanations side by side with the existing local retry. If consent is declined, quota is exhausted or the service fails, retain the local feedback and retry.
+5. Keep optional text history on the device only, with a clear-history control. Never send history to the provider or include it in account sync.
+
+## Proposed boundary
+
+The browser sends a curriculum version, question ID, bounded answer reference and explicit consent for the displayed payload to an authenticated server endpoint. The server derives the learner from the session, validates the IDs and reconstructs verified notes from the pinned curriculum. For free-text answers, decide on a separate redaction and consent design before enabling them. Reject unknown IDs, stale content and missing consent. The browser never holds provider credentials or chooses an arbitrary model or prompt.
+
+The server calls a replaceable adapter with a narrow explanation request containing the verified question, answer, correction and notes. Its result contains bounded English and Japanese text plus usage counters and model metadata for server accounting. Validate structure and length, reject unexpected fields and render text safely. Do not accept model-generated grades, rewards or retry questions. The application supplies the verified retry.
+
+Start with a deterministic mock adapter and the six fictional evaluation cases. A Gemini adapter and a Luna adapter can implement the same contract after provider review. Disable tools and external browsing. Keep secrets in server-side environment configuration and out of Git. Treat all answer content as data.
+
+## Quota and failure handling
+
+The current [preview allowance](../../supabase/migrations/20261217000100_sensei_allowance.sql) is callable by the browser. The pilot needs a server-controlled reservation path shared by chat, quiz and voice. Design an atomic reservation keyed by authenticated learner and UTC day, with a five-request limit, a global budget ceiling and a request ID for duplicate protection. The client must not independently spend the preview allowance for the same request. Decide how existing preview counts migrate or share the same counter before enabling the pilot.
+
+Reserve before provider dispatch. Record request status, model, elapsed time and input/output usage where available without storing learner answers in logs. Reject over-limit requests without contacting the provider. Set a timeout and output cap. A dispatched request may incur cost even if it fails; proposed behavior is to keep the reservation for dispatched requests and release it only when dispatch was definitely not attempted. Make retries explicit and recheck consent. The global ceiling and failure accounting need owner review.
+
+## Acceptance and handoff
+
+| Check | Expected result |
+| --- | --- |
+| Guest or declined consent | Local feedback works with zero provider calls and no quota spend. |
+| Valid consent | Only the displayed, validated curriculum context reaches the selected adapter. Both languages and the local retry appear. |
+| Invalid or stale input | Reject before dispatch; offer current local feedback. |
+| Sixth request or concurrent requests | Server enforces five accepted requests per UTC day across features and devices. |
+| Timeout, invalid output or unavailable provider | Show local feedback and a recoverable message; do not duplicate rewards or send automatic retries. |
+| Keyboard and narrow screen | Dialog is readable, focus stays inside while open and returns to the trigger on close. |
+| Privacy | No credentials, raw history, email or unrelated progress in provider payloads or logs. |
+
+Proposed implementation touches the Sensei UI, a server endpoint and adapter, quota migration and tests, and setup documentation. The repository currently has a web app and Supabase migrations; choose the server hosting boundary during technical review. This document adds no runtime code or migrations.
+
+## Open decisions
+
+- Approve the first-slice scope and consent wording.
+- Select the pilot provider after reviewing current data terms, free-tier limits and budget. Real learner data requires an approved handling policy.
+- Choose the server host, global spending ceiling, timeout, output cap and quota migration strategy.
+- Create a GitHub issue for implementation and link the reviewed design before starting the next phase.

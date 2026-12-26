@@ -15,7 +15,7 @@ Open **Forgot password?** from the NihonWorld sign-in screen. Request a link and
 
 Apply [the Hiragana progress migration](../../supabase/migrations/20261214000100_hiragana_progress.sql) to the configured development project. The account can read its own scores. Writes go through a function that checks the session and prerequisites, grades online attempts on the server, and keeps the higher score.
 
-Sign in and choose **Open account lessons** to continue with existing account data. To copy guest learning activity, open **Import guest progress…** and confirm the import. It copies lesson scores, practice and completed quests along with their activity dates. Check that the account retains its display name and avatar. Edit those through the account profile.
+Email sign-in and page refresh open the account dashboard automatically. To copy guest learning activity, open **Settings → Account → Open account → Import guest progress…**, then review the preview and confirm. It copies lesson scores, practice and completed quests along with their activity dates. Check that the account retains its display name and avatar. Edit those through the account profile. Sign out to return to guest learning in the same browser.
 
 Imported scores come from browser storage and are suitable for personal lesson progress only. Do not use them to award competitive rewards.
 
@@ -26,11 +26,17 @@ Apply the [account learning sync migration](../../supabase/migrations/2026122000
 Use a test account on a desktop and a physical phone that can both reach the development deployment. For email callbacks, use a URL reachable from the device and add it to Supabase’s redirect allowlist. A desktop loopback address such as `127.0.0.1` points to the phone itself when opened there.
 
 1. On desktop, pass the vowels assessment, record a practice session and save an avatar change. Record the lesson score, practice history, streak and earned badges.
-2. Sign in with the same account on the phone. Open account lessons and Profile. Verify the lesson score, practice history, streak, badges and avatar match. Check that the account and profile controls work on the smaller screen.
+2. Sign in with the same account on the phone. Verify that the account dashboard opens automatically, then open Profile. Verify the lesson score, practice history, streak, badges and avatar match. Check that the account and profile controls work on the smaller screen.
 3. On the phone, request a password reset and open the email in the browser that requested it. Sign in with the new password and verify that the same progress and avatar still appear.
 4. Open the guest import preview with local guest progress and cancel. Verify the account still shows the same score, activity and avatar.
 
 The [account sync SQL test](../../supabase/tests/account_learning_sync.sql) checks duplicate practice writes and access across accounts. Run it after all migrations on a disposable development database with at least two test users. Record the device, browser and outcome for each manual check in the release pull request.
+
+## Enable Player IDs
+
+Apply the [Player ID migration](../../supabase/migrations/20261222000100_player_ids.sql) after account learning sync. Sign in and open **Find players** to receive an ID. Copy it and search for it from a second test account. Verify the result only shows the Player ID and learner display name. The [Player ID SQL test](../../supabase/tests/player_ids.sql) checks ID stability, exact lookup and permissions in a disposable database with two test users.
+
+Apply the [eight-digit Player ID migration](../../supabase/migrations/20261222000200_short_player_ids.sql) before serving the short-ID interface. It preserves existing long IDs as lookup aliases. Run the [short-ID SQL test](../../supabase/tests/short_player_ids.sql) to check both formats and the signed-in access rules.
 
 ## Sensei preview
 

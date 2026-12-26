@@ -84,6 +84,8 @@ For member-only commands and snapshots, check match membership on the API even w
 
 ## AI and release checks
 
+The [Sensei pilot design](SENSEI-PILOT-DESIGN.md) proposes the first explanation-only adapter and consent flow for review. The hosting and provider decisions remain open.
+
 Use scripted guest responses. For members, reserve against the shared five-request daily test limit and a global ceiling before calling a provider. Compare bilingual quality, latency, recognized-text usefulness, privacy terms and expected cost before selection. Keep chat history outside account sync. Validate generated exercises against runtime schemas and offer approved content on timeout or invalid output.
 
 | Delivery slice | Verification |

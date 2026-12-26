@@ -34,7 +34,12 @@ export function usePronunciation(enabled: boolean) {
     setMessage('')
 
     if (recording) {
-      const audio = new Audio(recording)
+      const source = recording
+      const audio = new Audio()
+      // Kana recordings have both formats so browsers can choose a supported codec.
+      const mp3 = recording.endsWith('.ogg') && audio.canPlayType('audio/mpeg')
+        ? recording.replace(/\.ogg$/, '.mp3') : null
+      audio.src = mp3 ?? source
       audio.loop = false
       audio.playbackRate = 0.8
       audio.preservesPitch = true
@@ -52,9 +57,28 @@ export function usePronunciation(enabled: boolean) {
         if (clip.current === audio) onHeard?.()
         finish()
       }
-      const failed = () => finish('The recording could not play. Select Hear kana to try again.')
-      audio.onerror = failed
-      void audio.play().catch(failed)
+      const tryPlayback = () => {
+        void audio.play().catch((error: unknown) => {
+          if (clip.current !== audio) return
+          if (error instanceof DOMException && error.name === 'NotAllowedError') {
+            finish('The browser blocked audio playback. Allow sound for this site, then select Hear kana again.')
+          } else {
+            retryRecording()
+          }
+        })
+      }
+      let usingMp3 = Boolean(mp3)
+      function retryRecording() {
+        if (clip.current !== audio) return
+        if (usingMp3 && audio.canPlayType('audio/ogg; codecs="vorbis"')) {
+          usingMp3 = false
+          audio.src = source
+          tryPlayback()
+          return
+        }
+        finish('The recording could not load or play. Reload this page and try Hear kana again.')
+      }
+      tryPlayback()
       return
     }
 

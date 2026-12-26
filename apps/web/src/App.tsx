@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
+import type { User } from '@supabase/supabase-js'
 import { loadPracticeHistory, saveProgress } from './guestProgress.ts'
 import { loadAccountLessons, loadGuestLessons, uploadLessons, type LessonProgress } from './accountProgress.ts'
+import { accountLessonTarget, loadLastAccountLesson, saveLastAccountLesson } from './accountLessonResume.ts'
 import { loadAccountAvatar, loadAccountPractice, saveAccountAvatar, type AccountAvatar } from './accountLearning.ts'
 import { mastery } from './mastery.ts'
 import { usePronunciation } from './usePronunciation.ts'
@@ -13,14 +15,17 @@ import { defaultLook } from './avatar.ts'
 import { GuestSettings } from './GuestSettings.tsx'
 import { DemoAccount } from './DemoAccount.tsx'
 import { AccountDashboard } from './AccountDashboard.tsx'
+import { LearningLibrary, type LibraryView } from './LearningLibrary.tsx'
+import { Players } from './Players.tsx'
 import { EmailAccount } from './EmailAccount.tsx'
+import { accountDisplayName, accountHome, applyAccountSession, type AccountSession } from './accountSession.ts'
 import { ChangePassword } from './ChangePassword.tsx'
 import { auth, initialAuthCallback } from './auth.ts'
 import { invalidAuthLink, readAuthCallback } from './authCallback.ts'
 import { PasswordRecovery } from './PasswordRecovery.tsx'
 import { closeDemoSession, readDemoSession } from './demoAccounts.ts'
 import { StudyTime } from './StudyTime.tsx'
-import { LessonScene } from './LessonScene.tsx'
+import { KanaLessonPath } from './KanaLessonPath.tsx'
 import { loadSettings } from './settings.ts'
 import { noticeboardQuest, trailQuest } from './noticeboardQuest.ts'
 import { VillageQuest } from './VillageQuest.tsx'
@@ -31,21 +36,19 @@ import { GuestVillage } from './GuestVillage.tsx'
 import { villageStart } from './villageMap.ts'
 import { isLessonUnlocked, lessonIds, lessons, nextLesson, passMark, scoreAssessment, type AssessmentResult, type LessonId } from './vowels.ts'
 
-type Page = 'welcome' | 'lesson' | 'assessment' | 'result' | 'practice' | 'village' | 'journal' | 'quest' | 'trailQuest' | 'account' | 'tutor'
+type Page = 'welcome' | 'lesson' | 'assessment' | 'result' | 'practice' | 'village' | 'journal' | 'quest' | 'trailQuest' | 'account' | 'tutor' | 'library' | 'players'
 type SaveStatus = 'idle' | 'saving' | 'saved' | 'error'
 
 function App() {
-  const [owner, setOwner] = useState<string | null>(null)
-  const [signedIn, setSignedIn] = useState(false)
-  const [recoveryOwner, setRecoveryOwner] = useState<string | null>(null)
+  const [account, setAccount] = useState<AccountSession>(() => ({
+    session: auth ? undefined : null,
+    awaitingCallback: Boolean(auth && initialAuthCallback === 'code'),
+    recoveryOwner: null,
+  }))
   const [accountNotice, setAccountNotice] = useState(initialAuthCallback === 'error' ? invalidAuthLink : '')
   useEffect(() => {
     const { data } = auth?.onAuthStateChange((event, session) => {
-      setSignedIn(Boolean(session))
-      setOwner(previous => previous === session?.user.id ? previous : null)
-      if (event === 'PASSWORD_RECOVERY' && session && initialAuthCallback === 'code') {
-        setRecoveryOwner(session.user.id)
-      }
+      setAccount(previous => applyAccountSession(previous, event, session))
     }) ?? {}
     return () => data?.subscription.unsubscribe()
   }, [])
@@ -53,10 +56,11 @@ function App() {
   useEffect(() => {
     if (!auth || initialAuthCallback === 'none') return
     let active = true
-    void auth.initialize().then(() => {
+    void auth.initialize().then(({ error }) => {
       if (!active) return
       const current = new URL(window.location.href)
-      if (readAuthCallback(current) === 'none') return
+      if (!error && readAuthCallback(current) === 'none') return
+      setAccount(previous => ({ ...previous, awaitingCallback: false }))
       setAccountNotice(invalidAuthLink)
       for (const key of ['code', 'error', 'error_code', 'error_description', 'sb_flow_id']) current.searchParams.delete(key)
       const fragment = new URLSearchParams(current.hash.slice(1))
@@ -66,11 +70,16 @@ function App() {
     return () => { active = false }
   }, [])
 
-  if (auth && recoveryOwner) return <PasswordRecovery auth={auth} owner={recoveryOwner} onClose={message => {
+  const home = accountHome(account)
+  if (auth && home.kind === 'recovery') return <PasswordRecovery auth={auth} owner={home.owner} onClose={message => {
     setAccountNotice(message)
-    setRecoveryOwner(null)
+    setAccount(previous => ({ ...previous, recoveryOwner: null }))
   }} />
-  return <LearningApp key={owner ?? 'guest'} owner={owner} signedIn={signedIn} onStudy={setOwner} accountNotice={accountNotice} />
+  if (home.kind === 'checking') return <main className="welcome study">
+    <h1>NihonWorld</h1><p role="status">Checking your account…</p>
+  </main>
+  const user = home.kind === 'account' ? home.user : null
+  return <LearningApp key={user?.id ?? 'guest'} user={user} accountNotice={accountNotice} />
 }
 
 function SakuraMark() {
@@ -79,13 +88,15 @@ function SakuraMark() {
   </span>
 }
 
-function LearningApp({ owner, signedIn, onStudy, accountNotice }: {
-  owner: string | null; signedIn: boolean; onStudy: (owner: string | null) => void; accountNotice: string
+function LearningApp({ user, accountNotice }: {
+  user: User | null; accountNotice: string
 }) {
+  const owner = user?.id ?? null
   const [page, setPage] = useState<Page>(() =>
     auth && !owner && initialAuthCallback !== 'none'
       ? 'account' : 'welcome',
   )
+  const [libraryView, setLibraryView] = useState<LibraryView>('guide')
   const [demoHandle, setDemoHandle] = useState(readDemoSession)
   const [villagePosition, setVillagePosition] = useState(villageStart)
   const pronunciation = usePronunciation(page === 'lesson')
@@ -93,6 +104,7 @@ function LearningApp({ owner, signedIn, onStudy, accountNotice }: {
   const [loading, setLoading] = useState(true)
   const [loadAttempt, setLoadAttempt] = useState(0)
   const [lessonId, setLessonId] = useState<LessonId>('hiragana-vowels')
+  const [lastAccountLesson, setLastAccountLesson] = useState(() => owner ? loadLastAccountLesson(owner) : undefined)
   const [storageWarning, setStorageWarning] = useState(false)
   const [settings, setSettings] = useState(loadSettings)
   const [accountAvatar, setAccountAvatar] = useState<AccountAvatar>()
@@ -110,7 +122,7 @@ function LearningApp({ owner, signedIn, onStudy, accountNotice }: {
   const [createAccount, setCreateAccount] = useState(false)
   const [signingOut, setSigningOut] = useState(false)
   const [accountMessage, setAccountMessage] = useState('')
-  const hasSession = auth ? signedIn : Boolean(demoHandle)
+  const hasSession = auth ? Boolean(user) : Boolean(demoHandle)
   useEffect(() => {
     if (!profileDialog.current?.open) return
     const target = editingProfile ? profileEditHeading.current : editProfileButton.current
@@ -155,7 +167,7 @@ function LearningApp({ owner, signedIn, onStudy, accountNotice }: {
     }
   }
 
-  function navigateHome(destination: 'learn' | 'practice' | 'village' | 'tutor' | 'journal') {
+  function navigateHome(destination: 'learn' | 'practice' | 'village' | 'tutor' | 'journal' | 'players') {
     if (menu.current) menu.current.open = false
     if (destination === 'learn') {
       const path = document.getElementById('path')
@@ -164,6 +176,12 @@ function LearningApp({ owner, signedIn, onStudy, accountNotice }: {
     } else {
       setPage(destination)
     }
+  }
+
+  function openLibrary(view: LibraryView) {
+    if (menu.current) menu.current.open = false
+    setLibraryView(view)
+    setPage('library')
   }
   const [showRomaji, setShowRomaji] = useState(settings.romaji)
   const [earned, setEarned] = useState(0)
@@ -192,7 +210,7 @@ function LearningApp({ owner, signedIn, onStudy, accountNotice }: {
   const completedLessons = lessonIds.filter(id => progress[id]?.completed)
   const guestLook = earnedLook(settings.look, completedLessons.length)
   const profileLook = owner ? earnedLook(accountAvatar?.look ?? defaultLook, completedLessons.length) : guestLook
-  const profileName = owner ? accountAvatar?.name || 'Learner profile' : settings.name || 'Guest profile'
+  const profileName = user ? accountDisplayName(accountAvatar?.name, user.user_metadata?.display_name) : settings.name || 'Guest profile'
 
   useEffect(() => {
     if (!owner) return
@@ -234,6 +252,10 @@ function LearningApp({ owner, signedIn, onStudy, accountNotice }: {
   function openLesson(id: LessonId) {
     if (owner && (loading || storageWarning)) return
     if (!isLessonUnlocked(id, progress)) return
+    if (owner && !progress[id]?.completed) {
+      setLastAccountLesson(id)
+      saveLastAccountLesson(owner, id)
+    }
     pronunciation.stop()
     setShowRomaji(settings.romaji)
     setAutomatic(true)
@@ -309,33 +331,37 @@ function LearningApp({ owner, signedIn, onStudy, accountNotice }: {
     trailQuest: trailQuest.title,
     account: 'Demo account',
     tutor: 'Ask Sensei',
+    library: 'Learning library',
+    players: 'Find players',
   }[page]
 
+  if (page === 'players' && owner) return <Players onClose={() => setPage('welcome')} />
+  if (page === 'library') return <LearningLibrary owner={owner} view={libraryView} onNavigate={setLibraryView}
+    onReturn={() => setPage('welcome')} onHiragana={() => {
+      if (owner && (loading || storageWarning)) setPage('welcome')
+      else openLesson(lessonIds[0])
+    }} />
   if (page === 'tutor') return <SenseiTutor owner={owner} completed={completedLessons} onClose={() => setPage('welcome')} />
   if (page === 'account') {
-    if (auth) return <EmailAccount auth={auth} initialCreate={createAccount} accountNotice={accountNotice} onStudy={id => {
-      if (id === owner) {
-        reloadLessons()
+    if (auth) return <EmailAccount auth={auth} user={user} profileName={profileName} look={profileLook}
+      initialCreate={createAccount} accountNotice={accountNotice} onClose={() => {
+        if (owner) reloadLessons()
         setPage('welcome')
-      }
-      else onStudy(id)
-    }} onGuest={() => {
-      if (owner) onStudy(null)
-      else setPage('welcome')
-    }} />
+      }} />
     return <DemoAccount handle={demoHandle} initialCreate={createAccount} onSessionChange={setDemoHandle} onGuest={() => setPage('welcome')} />
   }
   if (page === 'practice') {
     return <MixedPractice completed={completedLessons} owner={owner} onClose={() => setPage('welcome')} />
   }
   if (page === 'journal') {
-    return <QuestJournal completed={completedLessons} onVisit={() => setPage('village')}
+    return <QuestJournal owner={owner} completed={completedLessons} onVisit={() => setPage('village')}
       onLesson={openLesson} onClose={() => setPage('welcome')} />
   }
   if (page === 'village') {
     return (
       <GuestVillage
-        look={guestLook}
+        shared={Boolean(owner)}
+        look={profileLook}
         position={villagePosition}
         onMove={setVillagePosition}
         questUnlocked={progress['hiragana-vowels']?.completed === true}
@@ -348,14 +374,18 @@ function LearningApp({ owner, signedIn, onStudy, accountNotice }: {
     )
   }
   if (page === 'quest' || page === 'trailQuest') {
-    return <VillageQuest name={settings.name} passed={completedLessons}
+    return <VillageQuest owner={owner} name={owner ? profileName : settings.name} passed={completedLessons}
       quest={page === 'quest' ? noticeboardQuest : trailQuest} onClose={() => setPage('village')} />
   }
 
   if (page === 'welcome') {
-    const current = lessonIds.find(id => !progress[id]?.completed) ?? lessonIds[0]
+    const accountTarget = owner ? accountLessonTarget(progress, lastAccountLesson) : undefined
+    const current = accountTarget?.id ?? lessonIds.find(id => !progress[id]?.completed) ?? lessonIds[0]
     const lesson = lessons[current]
     const count = completedLessons.length
+    const lessonNumber = lessonIds.indexOf(current) + 1
+    const lessonAction = basicKanaComplete ? 'Review vowels' : accountTarget?.resume ? 'Resume lesson' :
+      owner && progress[current] ? 'Retry lesson' : count || progress[current] ? 'Continue learning' : 'Start learning'
     return (
       <main className={owner ? 'dashboard' : 'dashboard guest-dashboard'}>
         <header className="mast">
@@ -367,8 +397,12 @@ function LearningApp({ owner, signedIn, onStudy, accountNotice }: {
             <summary className="header-icon" aria-label="Menu"><span className="menu-lines" aria-hidden="true" /></summary>
             <nav aria-label="Main">
               <button onClick={() => navigateHome('learn')}>Learn</button>
+              <button onClick={() => openLibrary('guide')}>Japanese guide</button>
+              <button onClick={() => openLibrary('vocabulary')}>Vocabulary</button>
+              <button onClick={() => openLibrary('courses')}>Course catalog</button>
               <button disabled={!count || loading || storageWarning} onClick={() => navigateHome('practice')}>Practice</button>
-              {!owner && <button onClick={() => navigateHome('village')}>Village</button>}
+              <button onClick={() => navigateHome('village')}>Village</button>
+              {owner && <button onClick={() => navigateHome('players')}>Find players and friends</button>}
               <button onClick={() => navigateHome('tutor')}>Ask Sensei</button>
             </nav>
           </details>
@@ -385,7 +419,7 @@ function LearningApp({ owner, signedIn, onStudy, accountNotice }: {
           <button className="close" aria-label="Close profile" onClick={() => profileDialog.current?.close()}>×</button>
           {editingProfile ? <>
             <h2 id="profile-title" ref={profileEditHeading} tabIndex={-1}>Edit profile</h2>
-            <GuestSettings guest settings={owner && accountAvatar ? { ...settings, ...accountAvatar } : settings}
+            <GuestSettings guest settings={owner && accountAvatar ? { ...settings, ...accountAvatar, name: profileName } : settings}
               completed={count} onCancel={() => setEditingProfile(false)}
               syncProfile={owner ? value => saveAccountAvatar(owner, value) : undefined}
               onSave={value => {
@@ -401,6 +435,10 @@ function LearningApp({ owner, signedIn, onStudy, accountNotice }: {
             {avatarFailed ? <button onClick={reloadLessons}>Retry loading avatar</button> :
               <button ref={editProfileButton} disabled={loading || storageWarning || Boolean(owner && !accountAvatar)}
                 onClick={() => setEditingProfile(true)}>Edit profile</button>}
+            {owner && <button onClick={() => {
+              profileDialog.current?.close()
+              navigateHome('players')
+            }}>Player ID and search</button>}
           </div>
           {loading ? <p role="status">Loading progress…</p> : storageWarning ?
             <button onClick={reloadLessons}>Retry loading progress</button> : <>
@@ -456,25 +494,53 @@ function LearningApp({ owner, signedIn, onStudy, accountNotice }: {
         <section className="panorama">
           <div className="petals" aria-hidden="true">{Array.from({ length: 12 }, (_, i) =>
             <i key={i} style={{ left: (i * 37 % 100) + '%', animationDelay: -i * 1.7 + 's' }} />)}</div>
-          <p className="chapter">{basicKanaComplete ? 'Course review' : `Lesson ${String(count + 1).padStart(2, '0')} of 10`}</p>
+          <p className="chapter">{basicKanaComplete ? 'Course review' :
+            `Lesson ${String(owner ? lessonNumber : count + 1).padStart(2, '0')} of ${lessonIds.length}`}</p>
           <h1>{current === 'hiragana-final-kana' ? 'Final Hiragana' : lesson.title}</h1>
           <p className="sample" lang="ja">{lesson.cards.map(card => card.kana).join('　')}</p>
-          <button className="primary" disabled={Boolean(owner && (loading || storageWarning))} onClick={() => openLesson(current)}>
-            {basicKanaComplete ? 'Review vowels' : owner && progress[current] ? 'Retry lesson' : count || progress[current] ? 'Continue learning' : 'Start learning'} <span aria-hidden="true">→</span>
-          </button>
         </section>
-        {!owner && (
-          <section className="guest-village-card" aria-labelledby="guest-village-title">
+        <section className="script-selector" aria-labelledby="script-selector-label">
+          <h2 id="script-selector-label">Choose a writing system</h2>
+          <div className="script-options">
+            <button className="primary" disabled={Boolean(owner && (loading || storageWarning))} onClick={() => openLesson(current)}>
+              <span className="script-symbol" lang="ja" aria-hidden="true">あ</span>
+              <span><strong>Hiragana</strong><small>{lessonAction}</small></span>
+            </button>
+            <button onClick={() => openLibrary('katakana')}>
+              <span className="script-symbol" lang="ja" aria-hidden="true">ア</span>
+              <span><strong>Katakana</strong><small>Start Katakana</small></span>
+            </button>
+            <button onClick={() => openLibrary('kanji')}>
+              <span className="script-symbol" lang="ja" aria-hidden="true">山</span>
+              <span><strong>Kanji</strong><small>Start Kanji</small></span>
+            </button>
+          </div>
+        </section>
+        <section className="guest-village-card" aria-labelledby="guest-village-title">
             <div>
               <h2 id="guest-village-title">School square</h2>
               <p>{count ? 'Meet Sensei in the courtyard or check your village quests.' : 'Explore the courtyard. Pass Vowels to unlock Sensei’s first quest.'}</p>
+              {owner && <small>Quest progress and rewards sync to your account.</small>}
             </div>
             <div className="actions">
               <button onClick={() => setPage('village')}>Explore the village <span aria-hidden="true">→</span></button>
               <button disabled={loading || storageWarning} onClick={() => setPage('journal')}>Quest journal</button>
             </div>
-          </section>
-        )}
+        </section>
+        <nav className="library-shortcuts" aria-label="Explore Japanese learning">
+          <button onClick={() => openLibrary('guide')}>
+            <span className="library-glyph" lang="ja" aria-hidden="true">あ</span>
+            <span><strong>Japanese guide</strong><small>Hiragana, Katakana, Kanji, and how to start</small></span>
+          </button>
+          <button onClick={() => openLibrary('vocabulary')}>
+            <span className="library-glyph" lang="ja" aria-hidden="true">語</span>
+            <span><strong>Vocabulary</strong><small>Look up words from your lessons</small></span>
+          </button>
+          <button onClick={() => openLibrary('courses')}>
+            <span className="library-glyph" aria-hidden="true">N5</span>
+            <span><strong>JLPT prep courses</strong><small>N5 to N1 · Coming soon</small></span>
+          </button>
+        </nav>
         {owner && loading && <p role="status">Loading account lessons…</p>}
         {storageWarning && (owner ? (
           <div className="notice"><p role="status">Couldn’t load your account lessons.</p>
@@ -484,28 +550,20 @@ function LearningApp({ owner, signedIn, onStudy, accountNotice }: {
         <div className="columns">
           <section id="path" tabIndex={-1}>
             <div className="section-title"><h2>Hiragana path</h2><span>{count} / 10 lessons</span></div>
-            <ul className="lesson-list" aria-label="Hiragana lessons">
-              {lessonIds.map((id, index) => {
+            <KanaLessonPath label="Hiragana lessons" entries={lessonIds.map(id => {
                 const saved = progress[id]
                 const locked = !isLessonUnlocked(id, progress) || Boolean(owner && (loading || storageWarning))
                 const row = lessons[id]
-                return (
-                  <li key={id}>
-                    <button disabled={locked} className={saved?.completed ? 'passed' : id === current ? 'current' : ''} onClick={() => openLesson(id)}>
-                      <LessonScene index={index} />
-                      <span className="stamp" lang="ja">{row.cards[0].kana}</span>
-                      <span><em>Lesson {String(index + 1).padStart(2, '0')}</em><strong>{row.label === 'vowels' ? 'Vowels' : row.label}</strong>
-                        <small lang="ja">{row.cards.map(card => card.kana).join('  ')}</small></span>
-                      <span className="status">{locked ? <><i aria-hidden="true" />Locked</> :
-                        saved ? (saved.completed ? '✓ ' : 'Retry · ') + Math.round(saved.bestScore) + '%' : 'Up next →'}</span>
-                    </button>
-                  </li>
-                )
-              })}
-            </ul>
+                return { id, locked, label: row.label, kana: row.cards.map(card => card.kana),
+                  state: saved?.completed ? 'passed' : id === current ? 'current' : '',
+                  open: () => openLesson(id),
+                  status: locked ? <><i aria-hidden="true" />Locked</> :
+                    saved ? (saved.completed ? '✓ ' : 'Retry · ') + Math.round(saved.bestScore) + '%' : 'Up next →',
+                }
+              })} />
           </section>
-          {owner ? <AccountDashboard progress={progress} available={!loading && !storageWarning}
-            onLesson={openLesson} onGuest={() => onStudy(null)} /> : <aside>
+          {owner ? <AccountDashboard owner={owner} progress={progress} available={!loading && !storageWarning}
+            onLesson={openLesson} onPractice={() => navigateHome('practice')} /> : <aside>
             <h2>Your progress</h2>
             <div className="stats study-journal">
               <button className="journal-cover" onClick={() => profileDialog.current?.showModal()} aria-haspopup="dialog">
@@ -525,13 +583,16 @@ function LearningApp({ owner, signedIn, onStudy, accountNotice }: {
           <section aria-labelledby="footer-learn">
             <h2 id="footer-learn">Learn</h2>
             <button onClick={() => navigateHome('learn')}>Hiragana lessons</button>
+            <button onClick={() => openLibrary('guide')}>Japanese guide</button>
+            <button onClick={() => openLibrary('vocabulary')}>Vocabulary</button>
+            <button onClick={() => openLibrary('courses')}>Course catalog</button>
             <button onClick={() => navigateHome('tutor')}>Ask Sensei</button>
           </section>
-          {!owner && <section aria-labelledby="footer-explore">
+          <section aria-labelledby="footer-explore">
             <h2 id="footer-explore">Explore</h2>
             <button onClick={() => navigateHome('village')}>School square</button>
             <button disabled={loading || storageWarning} onClick={() => navigateHome('journal')}>Quest journal</button>
-          </section>}
+          </section>
           <section aria-labelledby="footer-nihonworld">
             <h2 id="footer-nihonworld">NihonWorld</h2>
             <button onClick={() => openSettings(true)}>About</button>

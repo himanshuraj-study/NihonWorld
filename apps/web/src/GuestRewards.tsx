@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { noticeboardQuest, trailQuest } from './noticeboardQuest.ts'
 import { loadQuestReward, loadPracticeHistory, type GuestProgress } from './guestProgress.ts'
 import { loadAccountActivity, loadAccountPractice } from './accountLearning.ts'
+import { loadDuelRewards } from './duelInvitations.ts'
 import { accountRewardInputs, activityWeek, guestRewards, outfitRewards } from './rewards.ts'
 import { lessonIds, lessons, type LessonId } from './vowels.ts'
 import { mastery, type Skill } from './mastery.ts'
@@ -63,15 +64,15 @@ const collection = [
 
 async function loadRewardInputs(owner?: string) {
   if (owner) {
-    const [history, activity] = await Promise.all([loadAccountPractice(owner), loadAccountActivity(owner)])
-    return { history, ...accountRewardInputs(activity) }
+    const [history, activity, duel] = await Promise.all([loadAccountPractice(owner), loadAccountActivity(owner), loadDuelRewards()])
+    return { history, ...accountRewardInputs(activity), duel }
   }
   const [history, quest, trail] = await Promise.all([
     loadPracticeHistory(), loadQuestReward(noticeboardQuest), loadQuestReward(trailQuest),
   ])
   return {
     history, days: [...(quest?.days ?? []), ...(trail?.days ?? [])],
-    questXp: quest?.xp ?? 0, trailXp: trail?.xp ?? 0,
+    questXp: quest?.xp ?? 0, trailXp: trail?.xp ?? 0, duel: undefined,
   }
 }
 
@@ -93,7 +94,7 @@ export function GuestRewards({ progress, profile = false, owner }: {
         if (!active) return
         if (profile) setEvidence(mastery(inputs.history))
         const nextStats = guestRewards(lessons.filter(item => item.completed).length,
-          days.concat(inputs.days), inputs.history, inputs.questXp, inputs.trailXp)
+          days.concat(inputs.days), inputs.history, inputs.questXp, inputs.trailXp, inputs.duel)
         setStats(previous => {
           if (previous && nextStats.level > previous.level) setLevelUp(true)
           return nextStats
@@ -123,7 +124,7 @@ export function GuestRewards({ progress, profile = false, owner }: {
 function RewardSummary({ stats, profile, account = false, levelUp = false }: {
   stats: ReturnType<typeof guestRewards>; profile: boolean; account?: boolean; levelUp?: boolean
 }) {
-  const badges = collection
+  const badges = account ? [...collection, { title: 'First Duel', icon: '⚔', hint: 'Finish your first Hiragana duel.' }] : collection
   return (
     <section className="notice" aria-label="Rewards">
       {profile ? <div className="profile-metrics">
@@ -154,6 +155,7 @@ function RewardSummary({ stats, profile, account = false, levelUp = false }: {
           </li>
         })}</ul>
         <p>Earn 20 XP for each new lesson passed, 10 XP for each new practice mode or session with due reviews, and 30 XP for a new quest.</p>
+        {account && <p>Earn 5 XP for finishing a duel with at least one correct answer, up to 3 rewarded duels per UTC day.</p>}
         <p>Every seven active days in a streak earns a freeze. You can hold one. It automatically protects one missed day.</p>
       </details>
     </section>

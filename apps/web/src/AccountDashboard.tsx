@@ -1,11 +1,15 @@
+import { useEffect, useState } from 'react'
+import { loadAccountPractice } from './accountLearning.ts'
 import type { LessonProgress } from './accountProgress.ts'
+import { practiceReview, type PracticeSession } from './practice.ts'
 import { isLessonUnlocked, lessonIds, lessons, passMark, type LessonId } from './vowels.ts'
 
-export function AccountDashboard({ progress, available, onLesson, onGuest }: {
+export function AccountDashboard({ owner, progress, available, onLesson, onPractice }: {
+  owner: string
   progress: LessonProgress
   available: boolean
   onLesson: (id: LessonId) => void
-  onGuest: () => void
+  onPractice: () => void
 }) {
   const completed = lessonIds.filter(id => progress[id]?.completed)
   const kanaCovered = completed.reduce((count, id) => count + lessons[id].cards.length, 0)
@@ -27,6 +31,12 @@ export function AccountDashboard({ progress, available, onLesson, onGuest }: {
               value={completed.length} max={lessonIds.length} />
             <p>{kanaCovered} of 46 kana covered in completed lessons</p>
           </section>
+          {completed.length ? <ReviewDashboard key={owner} owner={owner} completed={completed} onPractice={onPractice} /> : (
+            <section className="stats" aria-labelledby="account-practice">
+              <h3 id="account-practice">Practice and review</h3>
+              <p>Pass your first lesson to unlock practice.</p>
+            </section>
+          )}
           {review.length > 0 && (
             <section className="stats account-review" aria-labelledby="account-review">
               <h3 id="account-review">Lessons to revisit</h3>
@@ -45,7 +55,62 @@ export function AccountDashboard({ progress, available, onLesson, onGuest }: {
           )}
         </>
       )}
-      <button onClick={onGuest}>Back to guest learning</button>
     </aside>
+  )
+}
+
+type PracticeLoad = { status: 'loading' | 'error' } | { status: 'ready'; sessions: PracticeSession[] }
+
+function ReviewDashboard({ owner, completed, onPractice }: {
+  owner: string
+  completed: readonly LessonId[]
+  onPractice: () => void
+}) {
+  const [load, setLoad] = useState<PracticeLoad>({ status: 'loading' })
+  const [attempt, setAttempt] = useState(0)
+  const [now, setNow] = useState(Date.now)
+
+  useEffect(() => {
+    let active = true
+    void loadAccountPractice(owner).then(sessions => {
+      if (active) {
+        setNow(Date.now())
+        setLoad({ status: 'ready', sessions })
+      }
+    }).catch(() => {
+      if (active) setLoad({ status: 'error' })
+    })
+    return () => { active = false }
+  }, [owner, attempt])
+
+  const sessions = load.status === 'ready' ? load.sessions : []
+  const { due, next, recent, review } = practiceReview(sessions, completed, now)
+  const lastSession = recent[0]
+
+  useEffect(() => {
+    if (next === undefined) return
+    const timer = window.setTimeout(() => setNow(Date.now()), next - now)
+    return () => window.clearTimeout(timer)
+  }, [next, now])
+
+  return (
+    <section className="stats" aria-labelledby="account-practice">
+      <h3 id="account-practice">Practice and review</h3>
+      {load.status === 'loading' && <p role="status">Loading your practice history…</p>}
+      {load.status === 'error' && <>
+        <p role="status">Couldn’t load your practice history.</p>
+        <button onClick={() => {
+          setLoad({ status: 'loading' })
+          setAttempt(value => value + 1)
+        }}>Retry history</button>
+      </>}
+      {load.status === 'ready' && (lastSession ? <>
+        <p><strong>{due.length}</strong> kana due for review</p>
+        {due.length > 0 && <p lang="ja">{due.slice(0, 10).join('、')}</p>}
+        {review.length > 0 && <p>Needs practice <span lang="ja">{review.slice(0, 10).map(item => item.kana).join('、')}</span></p>}
+        <p>Last practiced {new Date(lastSession.finishedAt).toLocaleDateString(undefined, { dateStyle: 'medium' })}</p>
+      </> : <p>Finish a practice session to start scheduling reviews.</p>)}
+      <button className="primary" onClick={onPractice}>{due.length ? 'Open review practice' : 'Open practice'}</button>
+    </section>
   )
 }
