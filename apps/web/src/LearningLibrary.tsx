@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { KanjiStarter } from './KanjiStarter.tsx'
 import { KatakanaLessons } from './KatakanaLessons.tsx'
+import { JapaneseGuideDetails, JapaneseGuideTopics } from './JapaneseGuide.tsx'
 import { jlptCourses, searchVocabulary, vocabulary, vocabularyGroups, type CourseLevel } from './learningLibrary.ts'
 
 export type LibraryView = 'guide' | 'vocabulary' | 'courses' | 'katakana' | 'kanji' | CourseLevel
@@ -30,7 +31,7 @@ export function LearningLibrary({ owner, view, onNavigate, onReturn, onHiragana 
   const script = scripts.find(item => item.id === view)
   const activeTab = course ? 'courses' : script ? 'guide' : view
   const title = course ? `JLPT ${course.level} Preparation` : script?.name ??
-    (view === 'guide' ? 'How Japanese works' : view === 'vocabulary' ? 'Vocabulary' : 'JLPT course catalog')
+    (view === 'guide' ? 'Japanese for beginners' : view === 'vocabulary' ? 'Vocabulary' : 'JLPT course catalog')
 
   useEffect(() => { heading.current?.focus() }, [view])
 
@@ -48,14 +49,15 @@ export function LearningLibrary({ owner, view, onNavigate, onReturn, onHiragana 
       {course && <p className="library-badge">Coming soon</p>}
       <h1 ref={heading} tabIndex={-1}>{title}</h1>
       <p>{course?.description ?? script?.explanation ??
-        (view === 'guide' ? 'Pick a reason to learn, then practise with Japanese you can use.' :
+        (view === 'guide' ? 'Read your first Japanese sentence, learn phrases you can use, and check what you remember.' :
           view === 'vocabulary' ? 'Review words from your Hiragana and Kanji lessons.' :
             'Explore the planned video courses, from beginner Japanese at N5 to advanced Japanese at N1.')}</p>
     </section>
 
     {view === 'guide' && <>
+      <JapaneseGuideTopics />
       <section className="library-section" aria-labelledby="script-guide">
-        <h2 id="script-guide">Three scripts, one sentence</h2>
+        <h2 id="script-guide" tabIndex={-1}>Three scripts, one sentence</h2>
         <p><span lang="ja">パンを食べます。</span> means “I eat bread.” <span lang="ja">パン</span> is Katakana,
           <span lang="ja"> を</span> and <span lang="ja">べます</span> are Hiragana, and <span lang="ja">食</span> is Kanji.</p>
         <div className="library-grid">
@@ -70,19 +72,12 @@ export function LearningLibrary({ owner, view, onNavigate, onReturn, onHiragana 
                 : <button onClick={() => onNavigate('katakana')}>Open Katakana lessons</button>}
           </article>)}
         </div>
-        <p className="library-source"><a href="https://www.irodori.jpf.go.jp/en/starter/pdf.html">The Japan Foundation’s Irodori beginner resources</a></p>
       </section>
       <section className="library-section" aria-labelledby="study-guide">
         <h2 id="study-guide">Why learn Japanese?</h2>
         <p>Use it to read signs and menus when you travel, speak with Japanese friends or colleagues, prepare for exchange study, or enjoy books and media in their original language.</p>
-        <h2>How to start</h2>
-        <ol className="library-steps">
-          <li>Start with Hiragana and read a few words aloud each day. Use romaji as a temporary aid.</li>
-          <li>Add Katakana and basic phrases. Listen to short examples and repeat what you hear.</li>
-          <li>Learn Kanji through words and sentences. Recall the reading or meaning before revealing the answer, then revisit missed items over several days.</li>
-          <li>Read and listen to short, understandable material. Practise speaking or writing about something you care about.</li>
-        </ol>
       </section>
+      <JapaneseGuideDetails onHiragana={onHiragana} onVocabulary={() => onNavigate('vocabulary')} />
     </>}
 
     {view === 'vocabulary' && <VocabularyList query={query} onQuery={setQuery} />}

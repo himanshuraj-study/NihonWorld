@@ -941,3 +941,38 @@ dialog .notice { background: transparent; border: 0; padding: 0; }
 .lexicon details { width: 100%; }
 .lexicon summary { cursor: pointer; padding-block: 10px; color: var(--pink); }
 .word-answer { display: grid; gap: 4px; }
+
+.guide-topics,
+.guide-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .65rem;
+}
+.guide-topics { margin-block: 1rem; }
+.guide-topics button { min-height: 44px; }
+.guide-stack { display: grid; gap: .85rem; }
+.guide-particles { margin: 0; }
+.guide-particles > div {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr);
+  gap: .5rem;
+  padding: .35rem 0;
+}
+.guide-particles dt,
+.guide-phrase summary { color: var(--pink); }
+.guide-particles dd { margin: 0; }
+.guide-phrase { display: block; }
+.guide-phrase summary { cursor: pointer; min-height: 44px; }
+.guide-phrase p + p { margin-top: .4rem; }
+.guide-question legend { padding-inline: .4rem; font-weight: 700; }
+.guide-options label {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  gap: .45rem;
+  padding-inline: .55rem;
+  cursor: pointer;
+}
+.guide-options input { accent-color: var(--pink); }
+.guide-question p:empty { margin: 0; }
