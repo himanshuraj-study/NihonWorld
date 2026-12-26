@@ -515,6 +515,7 @@ function LearningApp({ user, accountNotice }: {
               <span><strong>Kanji</strong><small>Start Kanji</small></span>
             </button>
           </div>
+          <button className="kana-marks-link" onClick={() => openLibrary('kana-marks')}>Learn dakuten and handakuten</button>
         </section>
         <section className="guest-village-card" aria-labelledby="guest-village-title">
             <div>

@@ -954,6 +954,47 @@ dialog .notice { background: transparent; border: 0; padding: 0; }
 }
 .guide-topics { margin-block: 1rem; }
 .guide-topics button { min-height: 44px; }
+.kana-marks-link { min-height: 44px; margin-block-start: .6rem; }
+.guide-topics [aria-pressed="true"] { border-color: var(--pink); color: var(--pink); }
+.guide-roadmap { display: grid; gap: .85rem; padding-inline-start: 1.65rem; }
+.guide-roadmap li::marker { color: var(--pink); font-weight: 700; }
+.guide-week { margin-block: 1rem; }
+.guide-chart { overflow-x: auto; margin-block: 1rem; }
+.guide-chart table { width: 100%; border-spacing: 0; text-align: start; }
+.guide-chart caption { text-align: start; font-weight: 700; padding-block-end: .6rem; }
+.guide-chart :is(th, td) {
+  padding: .65rem clamp(.35rem, 1vw, 1rem);
+  background: var(--plum);
+  border-block-end: 1px solid var(--line);
+  text-align: start;
+}
+.guide-chart td[lang="ja"] { color: var(--pink); }
+.guide-drills, .guide-scenes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr));
+  gap: .85rem;
+  align-items: start;
+}
+.guide-drills h4 { margin: 0; }
+.guide-reset { margin-top: .85rem; }
+.guide-scenes .library-card { gap: 1rem; }
+.guide-dialogue-line {
+  display: grid;
+  grid-template-columns: 3.25rem minmax(0, 1fr);
+  gap: .65rem;
+  width: 100%;
+  align-items: start;
+}
+.guide-dialogue-line > div {
+  background: #38273e;
+  border: 1px solid var(--line);
+  border-radius: 5px 14px 14px;
+  padding: .65rem;
+}
+.guide-dialogue-line strong { color: var(--pink); }
+.guide-dialogue-line summary { min-height: 44px; align-content: center; }
+.guide-character { display: grid; place-items: center; background: #493047; border-radius: 50%; aspect-ratio: 1; }
+.guide-character .avatar { width: 100%; height: auto; image-rendering: pixelated; }
 .guide-stack { display: grid; gap: .85rem; }
 .guide-particles { margin: 0; }
 .guide-particles > div {
