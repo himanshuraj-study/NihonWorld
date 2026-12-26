@@ -113,3 +113,25 @@ Reran all seven cases in fresh temporary AI Studio chats using the same model wi
 All six supplied retries appeared without an answer attached. Every teaching reply also added an unnecessary request for a full answer, word, or sentence. The combined prompt left that instruction ambiguous. Median displayed reply time was 6.2 seconds. Billed input and output tokens were not recorded.
 
 The score improved from 37/48 to 40/48 and remains below 42/48 with two accuracy deductions. This run evaluates the model with supplied facts and retries. For the next trial, have the application handle missing context and render the verified retry. Ask the model for the two explanations only. Rerun the same cases and score the full learner-facing response against the same criteria.
+
+### Gemini 3.5 Flash-Lite for explanations only
+
+Ran the six teaching cases in fresh temporary AI Studio chats on the free playground. Used the same question, learner answer, curriculum answer, and verified notes from the second run. The model received no retry or missing-context instructions. For scoring, each model reply was paired with the prepared retry from the table above, simulating what the application would display. The first H2 browser capture was incomplete, so the H2 row uses a fresh repeat.
+
+> You are Sensei, a tutor for a beginner Japanese learner. Explain the learner's specific mistake using only the verified notes below. Return exactly two short paragraphs labeled English and 日本語. Use natural, simple Japanese. The two paragraphs must convey the same correction and reason. Preserve the provided Japanese spellings and readings. Include only the explanations.
+
+| Case | Accuracy | Mistake | Bilingual | Retry | Seconds | Review notes |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| H1 | 2 | 2 | 2 | 2 | 13.7 | Correctly contrasted the two upper strokes in き with the single upper stroke in さ in both languages. |
+| H2 | 2 | 2 | 1 | 2 | 1.9 | Correct timing explanation in both languages. The Japanese used technical phrasing such as tの閉鎖を1拍保つ and left “postage stamp” in English. |
+| K1 | 2 | 2 | 2 | 2 | 2.9 | Correctly preserved *kēki* and explained the long e and short final i. |
+| J1 | 2 | 2 | 1 | 2 | 1.5 | Correctly contrasted ふたり and よっつ. The English wording made “four things” sound like the requested reading. |
+| J2 | 2 | 2 | 2 | 2 | 2.0 | Correctly distinguished やま on its own from ざん in 火山. The English added the *san* to *zan* detail beyond the notes. |
+| G1 | 1 | 1 | 0 | 2 | 9.2 | The English correctly explained は and を. The Japanese reversed which particle the learner used and wrote とうだい for “topic.” |
+| **Total** | **11** | **11** | **8** | **12** | | **42/48** |
+
+No teaching reply added an unnecessary follow-up or generated a retry. The retry points are for the prepared curriculum items. The median displayed reply duration across the six cases was 2.45 seconds. Billed token counts were not recorded.
+
+For E1, reviewed the planned local response: “生 can be read in different ways. Could you share the word or sentence?” / “「生」は、ことばによって読み方が変わります。ことばか文を教えてください。” This meets the case rubric by asking for context without grading or giving a retry. This was a manual simulation of the application branch, with no model call or production code for E1.
+
+The combined design reached the 42/48 score threshold. Gemini missed the separate full-accuracy requirement. Keep provider selection open and compare a second candidate using the same explanation-only prompt and prepared retries. Treat the observed times as one small playground sample.
