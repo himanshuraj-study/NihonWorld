@@ -54,6 +54,8 @@ Proposed checks include a miss on the final question, persistence across reloads
 7. Use tap-to-start and tap-to-stop voice controls.
 8. Show recognized text for comparison with the target phrase.
 
+The proposed first implementation slice and its open decisions are recorded in the [Sensei pilot design](../architecture/SENSEI-PILOT-DESIGN.md). Existing decisions above remain in effect.
+
 ## Step 6.5 — Confirmed village and multiplayer decisions
 
 1. Start with the school and village square. Unlock additional areas through lessons.
