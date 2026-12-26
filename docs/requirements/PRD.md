@@ -153,7 +153,7 @@ The homepage offers a choice of all three writing systems. Hiragana opens the le
 
 Signed-in learners resume their last Katakana row and saved quiz checkpoint across devices. The Katakana path uses the same illustrated rows, study card layout, and assessment screens as Hiragana. It marks rows with a best score of at least 70% as completed. Guest Katakana practice is session-only.
 
-Signed-in learners resume their last Kanji lesson and saved quiz checkpoint across devices. The lesson selector marks lessons with a best score of at least 70% on a full quiz as completed. Guest Kanji practice is session-only.
+Kanji opens to study cards, with the last lesson selected for signed-in learners. A saved quiz checkpoint can be resumed from the study cards across devices. The lesson selector marks lessons with a best score of at least 70% on a full quiz as completed. Guest Kanji practice is session-only.
 
 Each beginner Kanji study card offers an animated stroke-order diagram with numbered starting points, replay and individual stroke controls.
 
