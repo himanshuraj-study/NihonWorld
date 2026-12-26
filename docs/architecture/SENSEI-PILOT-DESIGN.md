@@ -50,3 +50,9 @@ Proposed implementation touches the Sensei UI, a server endpoint and adapter, qu
 - Select the pilot provider after reviewing current data terms, free-tier limits and budget. Real learner data requires an approved handling policy.
 - Choose the server host, global spending ceiling, timeout, output cap and quota migration strategy.
 - Create a GitHub issue for implementation and link the reviewed design before starting the next phase.
+
+## Development mock
+
+Run `npm run dev` and use a test account with a completed Hiragana lesson. In **Practice → Mixed practice**, choose a wrong answer and open **Ask Sensei about this mistake**. Check that **Keep local feedback** and Escape return focus to the trigger. Reopen the dialog and choose **Show mock explanation** to see both languages. Advance to the next question and verify that the previous explanation is cleared. Repeat with a keyboard and on a narrow screen.
+
+The development mock covers multiple-choice Hiragana readings and runs in the browser. It spends no allowance. The server endpoint, provider adapters and shared quota are separate implementation work.
