@@ -1,6 +1,6 @@
 # AI Sensei answer-feedback evaluation
 
-Stage 1 of [the AI Sensei roadmap](../ROADMAP.md) defines how to compare feedback on a missed answer. The examples are fictional and use the existing beginner curriculum.
+[The AI Sensei roadmap](../ROADMAP.md) uses this evaluation to compare feedback on missed answers. The examples are fictional and use the existing beginner curriculum.
 
 ## Test input and expected reply
 
@@ -43,3 +43,23 @@ I compared the questions with the current [scripted tutor](../../apps/web/src/Se
 - Enforce the existing five-request daily limit across preview features. Verify that guests stay on the scripted experience.
 - Simulate a timeout, an unavailable provider, and a malformed reply. In each case, show curriculum feedback and keep the original retry available.
 - Record the model identifier, observed latency, and estimated input and output cost for the same cases. Compare those alongside the quality scores before selecting a provider.
+
+## Provider shortlist and estimated cost
+
+These are published standard API rates for short text requests. The example assumes 500 uncached input tokens and 250 billable output tokens per request, including any billable reasoning tokens. Actual usage depends on the model and request settings.
+
+| Model | Input per million tokens | Output per million tokens | Estimated cost per 1,000 requests | Official pricing |
+| --- | ---: | ---: | ---: | --- |
+| OpenAI GPT-6 Luna | $0.10 | $0.50 | $0.175 | [OpenAI standard short-context rates](https://developers.openai.com/api/docs/pricing) |
+| Anthropic Claude Haiku 5.5 | $0.10 | $0.50 | $0.175 | [Claude standard rates for prompts up to 100,000 tokens](https://platform.claude.com/docs/en/about-claude/pricing) |
+| Google Gemini 3.5 Flash-Lite | $0.30 | $2.50 | $0.775 | [Gemini Flash-Lite pricing](https://aistudio.google.com/docs/pricing#gemini-3.5-flash-lite) |
+
+Gemini lists a free tier. Check the project's active limits before using it. Google lists free-tier data as eligible for product improvement, so the free benchmark uses the fictional cases above. Confirm data handling and account terms before sending real learner context to any provider. [Gemini pricing](https://aistudio.google.com/docs/pricing#gemini-3.5-flash-lite) · [Gemini rate limits](https://aistudio.google.com/docs/rate-limits)
+
+## Live benchmark
+
+Status: awaiting provider access. Quality, latency, and token usage are unmeasured.
+
+1. Run one request per case per provider, in a fresh session, without tools or conversation history. Record the exact model and settings, full reply, elapsed time, and billed input and output tokens. This first pass is 21 requests for three providers.
+2. Review anonymized replies against the rubric. Record the four scores and any factual error for each teaching case. Score E1 separately. Flag responses that were truncated or failed and keep them in the run record.
+3. Advance only models that meet the proposed quality bar. Compare real token costs and observed latency for models that qualify. Repeat close or inconsistent cases before choosing a pilot model.
