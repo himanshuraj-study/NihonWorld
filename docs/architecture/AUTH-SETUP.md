@@ -38,6 +38,10 @@ Apply the [Player ID migration](../../supabase/migrations/20261222000100_player_
 
 Apply the [eight-digit Player ID migration](../../supabase/migrations/20261222000200_short_player_ids.sql) before serving the short-ID interface. It preserves existing long IDs as lookup aliases. Run the [short-ID SQL test](../../supabase/tests/short_player_ids.sql) to check both formats and the signed-in access rules.
 
+## Modified kana
+
+For the five modified-kana rows, apply the [grading migration](../../supabase/migrations/20261226000200_modified_kana_progress.sql) before publishing the updated web app. In a disposable development database, run the [modified-kana SQL checks](../../supabase/tests/modified_kana_progress.sql). Confirm a signed-in learner can finish a new Hiragana quiz and resume a partial Katakana quiz in a second browser.
+
 ## Sensei preview
 
 Apply the [allowance migration](../../supabase/migrations/20261217000100_sensei_allowance.sql) after the progress migration. Test with the same account in two browsers. Alternate chat replies, generated quizzes and explicit phrase checks. The fifth should succeed and the sixth should be blocked. Refocus the other window to refresh its counter. Guest samples, the free vowel quiz, retries, microphone capture and local summaries remain free.

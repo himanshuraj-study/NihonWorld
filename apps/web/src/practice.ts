@@ -89,8 +89,9 @@ export function buildPractice(completed: readonly LessonId[], random = Math.rand
   const otherCards = shuffled(cards.filter(card => !recentMisses.has(card.kana)), random)
   const selected = [...reviewCards, ...otherCards].slice(0, practiceLength)
   return shuffled(selected, random).map(({ lessonId, kana, reading }) => {
-    const distractors = shuffled(cards.filter(card => card.reading !== reading && (!listening || card.kana !== 'を')), random)
-      .slice(0, 3).map(card => card.reading)
+    const eligibleReadings = cards.filter(card => card.reading !== reading && (!listening || card.kana !== 'を'))
+      .map(card => card.reading)
+    const distractors = shuffled([...new Set(eligibleReadings)], random).slice(0, 3)
     return { lessonId, kana, reading, options: shuffled([reading, ...distractors], random) }
   })
 }

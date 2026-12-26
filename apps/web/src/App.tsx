@@ -34,7 +34,8 @@ import { QuestJournal } from './QuestJournal.tsx'
 import { SenseiTutor } from './SenseiTutor.tsx'
 import { GuestVillage } from './GuestVillage.tsx'
 import { villageStart } from './villageMap.ts'
-import { isLessonUnlocked, lessonIds, lessons, nextLesson, passMark, scoreAssessment, type AssessmentResult, type LessonId } from './vowels.ts'
+import { basicLessonIds, isLessonUnlocked, lessonIds, lessons, nextLesson, passMark, scoreAssessment, type AssessmentResult, type LessonId } from './vowels.ts'
+import { kanaMark, kanaRecordingPath } from './modifiedKana.ts'
 
 type Page = 'welcome' | 'lesson' | 'assessment' | 'result' | 'practice' | 'village' | 'journal' | 'quest' | 'trailQuest' | 'account' | 'tutor' | 'library' | 'players'
 type SaveStatus = 'idle' | 'saving' | 'saved' | 'error'
@@ -206,7 +207,9 @@ function LearningApp({ user, accountNotice }: {
   const nextQuestion = useRef<HTMLButtonElement>(null)
   const { title: lessonTitle, cards, assessment: assessmentItems } = lessons[lessonId]
   const followingLesson = nextLesson(lessonId)
-  const basicKanaComplete = lessonIds.every(id => progress[id]?.completed)
+  const basicKanaComplete = basicLessonIds.every(id => progress[id]?.completed)
+  const courseComplete = lessonIds.every(id => progress[id]?.completed)
+  const lessonMark = kanaMark(cards[0].kana)
   const completedLessons = lessonIds.filter(id => progress[id]?.completed)
   const guestLook = earnedLook(settings.look, completedLessons.length)
   const profileLook = owner ? earnedLook(accountAvatar?.look ?? defaultLook, completedLessons.length) : guestLook
@@ -261,7 +264,7 @@ function LearningApp({ user, accountNotice }: {
     setAutomatic(true)
     if (settings.audio) {
       const first = lessons[id].cards[0]
-      pronunciation.play(first.kana, `${import.meta.env.BASE_URL}audio/ja/${first.reading}.ogg`)
+      pronunciation.play(first.kana, kanaRecordingPath(first.kana, first.reading, import.meta.env.BASE_URL))
     }
     setStrokeKana(null)
     setQuestionIndex(0)
@@ -384,7 +387,7 @@ function LearningApp({ user, accountNotice }: {
     const lesson = lessons[current]
     const count = completedLessons.length
     const lessonNumber = lessonIds.indexOf(current) + 1
-    const lessonAction = basicKanaComplete ? 'Review vowels' : accountTarget?.resume ? 'Resume lesson' :
+    const lessonAction = courseComplete ? 'Review vowels' : accountTarget?.resume ? 'Resume lesson' :
       owner && progress[current] ? 'Retry lesson' : count || progress[current] ? 'Continue learning' : 'Start learning'
     return (
       <main className={owner ? 'dashboard' : 'dashboard guest-dashboard'}>
@@ -494,7 +497,7 @@ function LearningApp({ user, accountNotice }: {
         <section className="panorama">
           <div className="petals" aria-hidden="true">{Array.from({ length: 12 }, (_, i) =>
             <i key={i} style={{ left: (i * 37 % 100) + '%', animationDelay: -i * 1.7 + 's' }} />)}</div>
-          <p className="chapter">{basicKanaComplete ? 'Course review' :
+          <p className="chapter">{courseComplete ? 'Course review' :
             `Lesson ${String(owner ? lessonNumber : count + 1).padStart(2, '0')} of ${lessonIds.length}`}</p>
           <h1>{current === 'hiragana-final-kana' ? 'Final Hiragana' : lesson.title}</h1>
           <p className="sample" lang="ja">{lesson.cards.map(card => card.kana).join('　')}</p>
@@ -554,7 +557,7 @@ function LearningApp({ user, accountNotice }: {
         ) : <p role="status">Saved progress could not be loaded. You can still take the lesson.</p>)}
         <div className="columns">
           <section id="path" tabIndex={-1}>
-            <div className="section-title"><h2>Hiragana path</h2><span>{count} / 10 lessons</span></div>
+            <div className="section-title"><h2>Hiragana path</h2><span>{count} / {lessonIds.length} lessons</span></div>
             <KanaLessonPath label="Hiragana lessons" entries={lessonIds.map(id => {
                 const saved = progress[id]
                 const locked = !isLessonUnlocked(id, progress) || Boolean(owner && (loading || storageWarning))
@@ -611,7 +614,7 @@ function LearningApp({ user, accountNotice }: {
   return (
     <main className={`welcome study ${page}`}>
       {!owner && page !== 'result' && <StudyTime active minutes={settings.minutes} />}
-      <p className="eyebrow">{page === 'assessment' ? `Question ${questionIndex + 1} of ${assessmentItems.length}` : `Hiragana · Lesson ${lessonIds.indexOf(lessonId) + 1} of 10`}</p>
+      <p className="eyebrow">{page === 'assessment' ? `Question ${questionIndex + 1} of ${assessmentItems.length}` : `Hiragana · Lesson ${lessonIds.indexOf(lessonId) + 1} of ${lessonIds.length}`}</p>
       {page === 'assessment' && <progress className="level-progress" aria-label="Assessment progress" value={questionIndex + 1} max={assessmentItems.length} />}
       <h1 ref={heading} tabIndex={-1}>{title}</h1>
 
@@ -624,6 +627,8 @@ function LearningApp({ user, accountNotice }: {
           {lessonId === 'hiragana-h-row' && showRomaji && (
             <p className="notice"><span lang="ja">ふ</span> is written <strong>fu</strong> in Romaji. As particles, <span lang="ja">は</span> is read <strong>wa</strong> and <span lang="ja">へ</span> is read <strong>e</strong>. This assessment uses their basic readings, <strong>ha</strong> and <strong>he</strong>.</p>
           )}
+          {lessonMark && <p className="notice">Add {lessonMark.name} <span lang="ja">{lessonMark.symbol}</span> to the base kana to change its sound. For example, <span lang="ja">{lessonMark.base} → {cards[0].kana}</span>.</p>}
+          {lessonId === 'hiragana-d-row' && <p><span lang="ja">ぢ／じ</span> share the reading <strong>ji</strong>, and <span lang="ja">づ／ず</span> share <strong>zu</strong> in standard Japanese. Learn which spelling each word uses.</p>}
           {lessonId === 'hiragana-final-kana' && showRomaji && (
             <p className="notice"><span lang="ja">を</span> is labeled <strong>wo</strong> in the kana chart. As a particle, it marks the object of a verb and usually sounds like <strong>o</strong>. The recording uses this common pronunciation. <span lang="ja">ん</span> is a nasal sound, as in <span lang="ja">ほん</span> (<strong>hon</strong>).</p>
           )}
@@ -643,7 +648,7 @@ function LearningApp({ user, accountNotice }: {
                 {showRomaji && <span className="reading-hint">{vowel.wordReading}</span>}
                 <span>{vowel.meaning}</span>
                 <div className="audio-actions">
-                  <button onClick={() => pronunciation.play(vowel.kana, `${import.meta.env.BASE_URL}audio/ja/${'recording' in vowel ? vowel.recording : vowel.reading}.ogg`)} aria-label={`Hear kana ${vowel.kana}`}>
+                  <button onClick={() => pronunciation.play(vowel.kana, kanaRecordingPath(vowel.kana, 'recording' in vowel ? vowel.recording : vowel.reading, import.meta.env.BASE_URL))} aria-label={`Hear kana ${vowel.kana}`}>
                     Hear kana{pronunciation.playing === vowel.kana && <span aria-hidden="true"> ♪</span>}
                   </button>
                   <button onClick={() => pronunciation.play(vowel.word)} aria-label={`Hear word ${vowel.word}`}>

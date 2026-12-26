@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { KanaChoices } from './KanaChoices.tsx'
 import { usePronunciation } from './usePronunciation.ts'
 import { shuffled, type PracticeQuestion, type PracticeSession } from './practice.ts'
+import { kanaRecordingPath } from './modifiedKana.ts'
 
 type PromptProps = {
   item: PracticeQuestion
@@ -18,7 +19,7 @@ export function ListeningPrompt({ item, answer, onSelect }: PromptProps) {
     <>
       {particle && <p><span lang="ja">みず ＿ のむ</span> · I drink water. Listen to the missing particle and choose its Romaji chart label.</p>}
       <button className="primary" disabled={!!audio.playing} onClick={() =>
-        audio.play(item.kana, `${import.meta.env.BASE_URL}audio/ja/${recording}.ogg`, () => setHeard(true))
+        audio.play(item.kana, kanaRecordingPath(item.kana, recording, import.meta.env.BASE_URL), () => setHeard(true))
       }>{audio.playing ? 'Playing…' : heard ? 'Replay' : 'Hear kana'}</button>
       {audio.message && <p role="alert">{audio.message}</p>}
       {heard && <KanaChoices options={item.options} answer={answer} correctAnswer={item.reading} onSelect={onSelect} />}
@@ -48,7 +49,7 @@ export function Matching({ questions, onFinish }: {
   questions: PracticeQuestion[]
   onFinish: (session: PracticeSession) => void
 }) {
-  const [choices] = useState(() => shuffled(questions.map(item => item.reading)))
+  const [choices] = useState(() => shuffled([...new Set(questions.map(item => item.reading))]))
   const [selected, setSelected] = useState<PracticeQuestion>()
   const [attempts, setAttempts] = useState<Record<string, string[]>>({})
   const [message, setMessage] = useState('')
@@ -86,7 +87,7 @@ export function Matching({ questions, onFinish }: {
           </button>
         ))}</div>
         <div>{choices.map(reading => {
-          const done = matched.some(item => item.reading === reading)
+          const done = questions.every(item => item.reading !== reading || matched.includes(item))
           return <button key={reading} disabled={!selected || done} onClick={() => pair(reading)}>{reading}{done && ' ✓'}</button>
         })}</div>
       </div>

@@ -111,7 +111,10 @@ export function usePronunciation(enabled: boolean) {
     next.onstart = () => {
       if (utterance.current === next) setPlaying(text)
     }
-    next.onend = () => finish()
+    next.onend = () => {
+      if (utterance.current === next) onHeard?.()
+      finish()
+    }
     next.onerror = () => finish('Pronunciation could not play. Select the audio button to try again.')
     try {
       speech.speak(next)
