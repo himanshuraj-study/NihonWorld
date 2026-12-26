@@ -1,8 +1,7 @@
-import { lessonIds, lessons } from './vowels.ts'
 import { useEffect, useRef, useState } from 'react'
 import { KanjiStarter } from './KanjiStarter.tsx'
 import { KatakanaLessons } from './KatakanaLessons.tsx'
-import { jlptCourses, searchVocabulary, vocabulary, type CourseLevel } from './learningLibrary.ts'
+import { jlptCourses, searchVocabulary, vocabulary, vocabularyGroups, type CourseLevel } from './learningLibrary.ts'
 
 export type LibraryView = 'guide' | 'vocabulary' | 'courses' | 'katakana' | 'kanji' | CourseLevel
 
@@ -31,7 +30,7 @@ export function LearningLibrary({ owner, view, onNavigate, onReturn, onHiragana 
   const script = scripts.find(item => item.id === view)
   const activeTab = course ? 'courses' : script ? 'guide' : view
   const title = course ? `JLPT ${course.level} Preparation` : script?.name ??
-    (view === 'guide' ? 'How Japanese works' : view === 'vocabulary' ? 'Hiragana vocabulary' : 'JLPT course catalog')
+    (view === 'guide' ? 'How Japanese works' : view === 'vocabulary' ? 'Vocabulary' : 'JLPT course catalog')
 
   useEffect(() => { heading.current?.focus() }, [view])
 
@@ -50,7 +49,7 @@ export function LearningLibrary({ owner, view, onNavigate, onReturn, onHiragana 
       <h1 ref={heading} tabIndex={-1}>{title}</h1>
       <p>{course?.description ?? script?.explanation ??
         (view === 'guide' ? 'Pick a reason to learn, then practise with Japanese you can use.' :
-          view === 'vocabulary' ? 'Look up the words you meet in the Hiragana lessons.' :
+          view === 'vocabulary' ? 'Review words from your Hiragana and Kanji lessons.' :
             'Explore the planned video courses, from beginner Japanese at N5 to advanced Japanese at N1.')}</p>
     </section>
 
@@ -120,9 +119,9 @@ export function LearningLibrary({ owner, view, onNavigate, onReturn, onHiragana 
 }
 
 function VocabularyList({ query, onQuery }: { query: string; onQuery: (query: string) => void }) {
-  const [row, setRow] = useState('')
+  const [filter, setFilter] = useState('')
   const [recall, setRecall] = useState(false)
-  const results = searchVocabulary(query).filter(item => !row || item.lessonId === row)
+  const results = searchVocabulary(query, filter)
   return <section className="library-section lexicon" aria-labelledby="vocabulary-search">
     <div className="study-toolbar">
       <h2 id="vocabulary-search">Find a word</h2>
@@ -133,20 +132,30 @@ function VocabularyList({ query, onQuery }: { query: string; onQuery: (query: st
     <div className="word-tools">
       <input type="search" aria-label="Search by Japanese, romaji, or English"
         placeholder="Japanese, romaji or English" value={query} onChange={event => onQuery(event.target.value)} />
-      <select aria-label="Filter by lesson" value={row} onChange={event => setRow(event.target.value)}>
+      <select aria-label="Filter by script or lesson" value={filter} onChange={event => setFilter(event.target.value)}>
         <option value="">All lessons</option>
-        {lessonIds.map(id => <option key={id} value={id}>{lessons[id].title}</option>)}
+        {vocabularyGroups.map(group => <optgroup key={group.id} label={group.title}>
+          <option value={group.id}>All {group.title} lessons</option>
+          {group.lessons.map(lesson => <option key={lesson.id} value={lesson.id}>{lesson.title}</option>)}
+        </optgroup>)}
       </select>
-      {(row || query) && <button onClick={() => { setRow(''); onQuery('') }}>Clear</button>}
+      {(filter || query) && <button onClick={() => { setFilter(''); onQuery('') }}>Clear</button>}
     </div>
     <p role="status">{results.length} of {vocabulary.length} words{recall && ' · Read each word aloud, then reveal its meaning.'}</p>
     {results.length === 0 ? <p>No matches. Try another spelling or clear the filters.</p> :
-      <ul className="library-grid word-list" key={row + ':' + query}>
+      <ul className="library-grid word-list" key={filter + ':' + query}>
         {results.map(item => {
-          const lesson = lessons[item.lessonId]
-          const answer = <div className="word-answer"><span>{item.reading}</span><b>{item.meaning}</b></div>
+          const answer = <div className="word-answer">
+            <span lang={item.script === 'kanji' ? 'ja' : undefined}>{item.reading}</span>
+            <b>{item.meaning}</b>
+            {item.example && <div className="study-example">
+              <p lang="ja">{item.example.text}</p>
+              <small lang="ja">{item.example.reading}</small>
+              <p>{item.example.translation}</p>
+            </div>}
+          </div>
           return <li className="library-card" key={item.id}>
-            <small>{lesson.title}</small>
+            <small>{item.lessonTitle}</small>
             <strong lang="ja">{item.word}</strong>
             {recall ? <details><summary>Reading &amp; meaning</summary>{answer}</details> : answer}
           </li>
