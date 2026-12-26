@@ -942,8 +942,7 @@ dialog .notice { background: transparent; border: 0; padding: 0; }
 .lexicon summary { cursor: pointer; padding-block: 10px; color: var(--pink); }
 .word-answer { display: grid; gap: 4px; }
 
-.guide-topics,
-.guide-options {
+.guide-topics {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -965,14 +964,34 @@ dialog .notice { background: transparent; border: 0; padding: 0; }
 .guide-phrase { display: block; }
 .guide-phrase summary { cursor: pointer; min-height: 44px; }
 .guide-phrase p + p { margin-top: .4rem; }
-.guide-question legend { padding-inline: .4rem; font-weight: 700; }
+.guide-question {
+  gap: .75rem;
+  padding: clamp(14px, 2vw, 22px);
+}
+.guide-question h3 { font-size: 1.05rem; }
+.guide-options {
+  display: grid;
+  width: 100%;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: .5rem;
+}
 .guide-options label {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   min-height: 44px;
-  gap: .45rem;
-  padding-inline: .55rem;
+  gap: .55rem;
+  padding: .55rem .75rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #ffffff08;
+  overflow-wrap: anywhere;
   cursor: pointer;
 }
-.guide-options input { accent-color: var(--pink); }
-.guide-question p:empty { margin: 0; }
+.guide-options label:is(:hover, :has(input:checked)) { border-color: var(--pink); }
+.guide-options label:has(input:checked) { background: #ffaac11a; }
+.guide-options label:has(input:focus-visible) {
+  outline: 2px solid var(--pink);
+  outline-offset: 2px;
+}
+.guide-options input { flex: none; margin: 0; accent-color: var(--pink); }
+.guide-feedback:empty { position: absolute; }

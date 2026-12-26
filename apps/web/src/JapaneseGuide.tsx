@@ -84,19 +84,19 @@ export function JapaneseGuideDetails({ onHiragana, onVocabulary }: {
     <section className="library-section" aria-labelledby="guide-check">
       <h2 id="guide-check" tabIndex={-1}>Quick check</h2>
       <div className="guide-stack">
-        {questions.map(question => <fieldset className="library-card guide-question" key={question.id}>
-          <legend>{question.prompt}</legend>
-          <div className="guide-options">
+        {questions.map(question => <article className="library-card guide-question" key={question.id}>
+          <h3 id={`guide-question-${question.id}`}>{question.prompt}</h3>
+          <div className="guide-options" role="radiogroup" aria-labelledby={`guide-question-${question.id}`}>
             {question.options.map(option => <label key={option}>
-              <input type="radio" name={question.id} checked={answers[question.id] === option}
+              <input type="radio" name={`guide-${question.id}`} checked={answers[question.id] === option}
                 onChange={() => setAnswers(previous => ({ ...previous, [question.id]: option }))} />
-              {option}
+              <span>{option}</span>
             </label>)}
           </div>
-          <p aria-live="polite">{answers[question.id] && (
+          <p className="guide-feedback" aria-live="polite">{answers[question.id] && (
             answers[question.id] === question.answer ? `Correct. ${question.explanation}` : 'Try another answer.'
           )}</p>
-        </fieldset>)}
+        </article>)}
       </div>
       <div className="guide-topics">
         <p>{correct} of {questions.length} correct</p>
