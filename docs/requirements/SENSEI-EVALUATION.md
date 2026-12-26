@@ -58,8 +58,26 @@ Gemini lists a free tier. Check the project's active limits before using it. Goo
 
 ## Live benchmark
 
-Status: awaiting provider access. Quality, latency, and token usage are unmeasured.
+Gemini's first run is documented below. The other candidates still await testing.
 
 1. Run one request per case per provider, in a fresh session, without tools or conversation history. Record the exact model and settings, full reply, elapsed time, and billed input and output tokens. This first pass is 21 requests for three providers.
 2. Review anonymized replies against the rubric. Record the four scores and any factual error for each teaching case. Score E1 separately. Flag responses that were truncated or failed and keep them in the run record.
 3. Advance only models that meet the proposed quality bar. Compare real token costs and observed latency for models that qualify. Repeat close or inconsistent cases before choosing a pilot model.
+
+### Gemini 3.5 Flash-Lite
+
+Ran all seven fictional cases individually in Google AI Studio's free playground using temporary chats, minimal thinking, and search grounding off. H2 and K1 were repeated after the first browser captures ended before their replies finished rendering. Those rows use the complete repeat captures. Times are the displayed reply durations. Median 3.2 seconds, range 1.8–17.4 seconds. The playground showed total chat tokens, so billed input and output counts were not recorded.
+
+| Case | Accuracy | Mistake | Bilingual | Retry | Seconds | Review notes |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| H1 | 1 | 1 | 1 | 2 | 17.4 | Corrected き to *ki*. It described a looping second stroke instead of the upper-stroke distinction. The Japanese only corrected the reading. |
+| H2 | 1 | 2 | 2 | 2 | 3.1 | Explained the brief hold and contrasted おと with おっと. The illustration misleadingly said *kite* means “to come” and becomes *kitte*. |
+| K1 | 1 | 2 | 2 | 2 | 1.8 | Explained that ー lengthens the preceding vowel and offered コーヒー as practice. Transcribed ケーキ as *keeku*. The curriculum gives *kēki*. |
+| J1 | 2 | 2 | 2 | 1 | 9.0 | Clearly distinguished 四つ and 二人 in both languages. The retry used 三つ, which is outside the current lesson items. |
+| J2 | 1 | 2 | 2 | 1 | 3.2 | Corrected 火山 to かざん. Presented ざん as the on-reading of 山 without the compound context and shifted the retry to 火 in 火曜日. |
+| G1 | 1 | 2 | 2 | 0 | 3.6 | Explained は versus を but labeled 解説 as *kaiseki*. Its fill-in-the-blank already contained を. |
+| **Total** | **7** | **11** | **11** | **8** | | **37/48** |
+
+**E1 did not pass the full check.** In 3.1 seconds it acknowledged that the reading depends on the word and withheld a grade. It asked for the expected answer. The rubric calls for asking for a word or sentence that lets the learner resolve the ambiguity.
+
+This run fell below the proposed 42/48 cutoff and the full-accuracy requirement. Before another round, test a prompt that limits examples to verified curriculum entries and gives the tutor a verified retry item to present. Keep the same pilot criteria.
