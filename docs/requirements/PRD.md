@@ -153,6 +153,8 @@ Signed-in learners resume their last Katakana row and saved quiz checkpoint acro
 
 Signed-in learners resume their last Kanji lesson and saved quiz checkpoint across devices. The lesson selector marks lessons with a best score of at least 70% on a full quiz as completed. Guest Kanji practice is session-only.
 
+Each beginner Kanji study card offers an animated stroke-order diagram with numbered starting points, replay and individual stroke controls.
+
 JLPT N5, N4, N3, N2 and N1 have clickable Coming Soon previews. The JLPT course previews describe planned videos, PDF guides, PowerPoint slides and NihonWorld completion certificates. They do not offer enrollment, course delivery or official JLPT credentials. The university pitch is a preview of the proposed courses. Pricing, sales and certificate criteria remain open. Defer subscriptions, billing, premium enforcement, additional villages, ranked tournaments and PWA work. Use original village art and no copied game assets.
 
 ## Proposed interface checks

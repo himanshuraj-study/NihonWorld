@@ -1,6 +1,7 @@
 import { shuffled } from './practice.ts'
+import type { StrokeKanji } from './StrokeOrder.tsx'
 
-function card(id: string, character: string, meaning: string,
+function card(id: string, character: StrokeKanji, meaning: string,
   [word, reading, gloss]: readonly [string, string, string],
   [example, exampleReading, translation]: readonly [string, string, string]) {
   return { id, character, meaning, word, reading, gloss, example, exampleReading, translation }

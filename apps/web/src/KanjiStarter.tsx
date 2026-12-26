@@ -1,4 +1,5 @@
 import { LessonScene } from './LessonScene.tsx'
+import { StrokeOrder, type StrokeKanji } from './StrokeOrder.tsx'
 import { useEffect, useRef, useState } from 'react'
 import { buildKanjiPractice, kanjiLessons, scoreKanjiPractice, type KanjiQuestion } from './kanjiStarter.ts'
 import { supabase } from './auth.ts'
@@ -7,6 +8,8 @@ import { passMark } from './vowels.ts'
 export function KanjiStarter({ owner }: { owner: string | null }) {
   const [questions, setQuestions] = useState<KanjiQuestion[]>([])
   const [lessonIndex, setLessonIndex] = useState(0)
+  const [strokeKanji, setStrokeKanji] = useState<StrokeKanji>()
+  const strokeTrigger = useRef<HTMLButtonElement>(null)
   const [answers, setAnswers] = useState<string[]>([])
   const [selected, setSelected] = useState<string>()
   const [scores, setScores] = useState<Record<string, number>>({})
@@ -85,6 +88,7 @@ export function KanjiStarter({ owner }: { owner: string | null }) {
       }
     }
     setLessonIndex(index)
+    setStrokeKanji(undefined)
     setQuestions(round)
     setAnswers(submitted)
     setSelected(undefined)
@@ -168,8 +172,18 @@ export function KanjiStarter({ owner }: { owner: string | null }) {
         <p><ruby lang="ja">{card.word}<rt>{card.reading}</rt></ruby> · {card.gloss}</p>
         <p className="study-example" lang="ja">{card.example}<br /><small>{card.exampleReading}</small></p>
         <p>{card.translation}</p>
+        <button aria-label={`Stroke order for ${card.character}`}
+          aria-expanded={strokeKanji === card.character}
+          onClick={event => {
+            strokeTrigger.current = event.currentTarget
+            setStrokeKanji(strokeKanji === card.character ? undefined : card.character)
+          }}>Stroke order</button>
       </li>)}
     </ul>
+    {strokeKanji && <StrokeOrder key={strokeKanji} kana={strokeKanji} onClose={() => {
+      setStrokeKanji(undefined)
+      strokeTrigger.current?.focus()
+    }} />}
     <button className="primary" disabled={saving}
       onClick={() => void save(lessonIndex, buildKanjiPractice(Math.random, lesson.cards))}>Start lesson practice</button>
     {saveStatus}

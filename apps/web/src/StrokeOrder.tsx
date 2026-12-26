@@ -1,14 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
 import hiragana from './kanaStrokes.json'
 import katakana from './katakanaStrokes.json'
+import kanji from './kanjiStrokes.json'
 
-const strokeData = { ...hiragana, ...katakana }
-export type StrokeKana = keyof typeof strokeData
+const strokeData = { ...hiragana, ...katakana, ...kanji }
+export type StrokeKana = keyof typeof hiragana | keyof typeof katakana
+export type StrokeKanji = keyof typeof kanji
 
 const strokeDuration = 480
 const strokeInterval = 640
 
-export function StrokeOrder({ kana }: { kana: StrokeKana }) {
+export function StrokeOrder({ kana, onClose }: { kana: StrokeKana | StrokeKanji; onClose?: () => void }) {
   const strokes = strokeData[kana]
   const [replay, setReplay] = useState(0)
   const [step, setStep] = useState<number | null>(null)
@@ -32,6 +34,7 @@ export function StrokeOrder({ kana }: { kana: StrokeKana }) {
         <p>{strokes.length} strokes. The numbers mark where each stroke begins.</p>
         <div className="actions">
           <button className="primary" onClick={replayStrokes}>Replay strokes</button>
+          {onClose && <button onClick={onClose}>Close stroke order</button>}
         </div>
         <div className="actions" role="group" aria-label="Show strokes one at a time">
           {strokes.map((_, index) => (
