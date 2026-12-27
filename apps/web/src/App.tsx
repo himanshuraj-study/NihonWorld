@@ -123,7 +123,8 @@ function LearningApp({ user, accountNotice }: {
   const [createAccount, setCreateAccount] = useState(false)
   const [signingOut, setSigningOut] = useState(false)
   const [accountMessage, setAccountMessage] = useState('')
-  const hasSession = auth ? Boolean(user) : Boolean(demoHandle)
+  const accountsAvailable = Boolean(auth) || import.meta.env.DEV
+  const hasSession = auth ? Boolean(user) : import.meta.env.DEV && Boolean(demoHandle)
   useEffect(() => {
     if (!profileDialog.current?.open) return
     const target = editingProfile ? profileEditHeading.current : editProfileButton.current
@@ -144,6 +145,7 @@ function LearningApp({ user, accountNotice }: {
   }
 
   function openAccount(create = false) {
+    if (!accountsAvailable) return
     setCreateAccount(create)
     setPage('account')
   }
@@ -454,12 +456,12 @@ function LearningApp({ user, accountNotice }: {
                 <button onClick={() => openLesson(current)}>Continue · {lesson.title}</button>}
             </section>
           </>}
-          <div className="actions">
+          {accountsAvailable && <div className="actions">
             {hasSession ? <button onClick={() => openAccount()}>Open account</button> : <>
             <button onClick={() => openAccount()}>Sign in</button>
             <button onClick={() => openAccount(true)}>Sign up</button>
             </>}
-          </div>
+          </div>}
           </>}
         </dialog>
         <dialog ref={settingsDialog} className="site-settings" aria-labelledby="settings-title" onClose={() => setChangingPassword(false)}>
@@ -467,7 +469,7 @@ function LearningApp({ user, accountNotice }: {
           <h2 id="settings-title">Settings</h2>
           <p className="settings-note">Preferences apply to this browser.</p>
           <GuestSettings key={settingsSession} settings={settings} completed={count} guest={!owner} onSave={setSettings} />
-          <section className="settings-section settings-account" aria-labelledby="settings-account-title">
+          {accountsAvailable && <section className="settings-section settings-account" aria-labelledby="settings-account-title">
             <h3 id="settings-account-title">Account</h3>
             <p>{hasSession ? 'You’re signed in.' : 'You’re browsing as a guest.'}
               {!auth && ' Demo profiles are stored in this browser.'}</p>
@@ -487,7 +489,7 @@ function LearningApp({ user, accountNotice }: {
               changePasswordButton.current?.focus()
             }} />}
             <p role="status">{accountMessage}</p>
-          </section>
+          </section>}
           <details className="settings-section settings-about" ref={aboutSettings}>
             <summary>About NihonWorld</summary>
             <p>NihonWorld is a Japanese learning project for beginners. Study Hiragana, practise what you remember, and use it in village quests.</p>
@@ -604,7 +606,7 @@ function LearningApp({ user, accountNotice }: {
           <section aria-labelledby="footer-nihonworld">
             <h2 id="footer-nihonworld">NihonWorld</h2>
             <button onClick={() => openSettings(true)}>About</button>
-            <button onClick={() => openAccount()}>{hasSession ? 'Account' : 'Sign in'}</button>
+            {accountsAvailable && <button onClick={() => openAccount()}>{hasSession ? 'Account' : 'Sign in'}</button>}
           </section>
         </footer>
       </main>
