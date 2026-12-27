@@ -1,3 +1,5 @@
+import { modifiedKanaRows } from './modifiedKana.ts'
+
 export const vowels = [
   { kana: 'あ', reading: 'a', word: 'あさ', wordReading: 'asa', meaning: 'morning' },
   { kana: 'い', reading: 'i', word: 'いぬ', wordReading: 'inu', meaning: 'dog' },
@@ -87,9 +89,16 @@ export const lessons = {
   'hiragana-y-row': { title: 'Hiragana Y-row', label: 'Y-row', cards: yRow, assessment: [yRow[1], yRow[2], yRow[0]] },
   'hiragana-r-row': { title: 'Hiragana R-row', label: 'R-row', cards: rRow, assessment: [rRow[3], rRow[0], rRow[4], rRow[1], rRow[2]] },
   'hiragana-final-kana': { title: 'Hiragana わ, を, and ん', label: 'final kana', cards: finalKana, assessment: [finalKana[2], finalKana[0], finalKana[1]] },
+  'hiragana-g-row': { title: 'Hiragana dakuten · G-row', label: 'Dakuten · G-row', cards: modifiedKanaRows.g, assessment: modifiedKanaRows.g },
+  'hiragana-z-row': { title: 'Hiragana dakuten · Z-row', label: 'Dakuten · Z-row', cards: modifiedKanaRows.z, assessment: modifiedKanaRows.z },
+  'hiragana-d-row': { title: 'Hiragana dakuten · D-row', label: 'Dakuten · D-row', cards: modifiedKanaRows.d, assessment: modifiedKanaRows.d },
+  'hiragana-b-row': { title: 'Hiragana dakuten · B-row', label: 'Dakuten · B-row', cards: modifiedKanaRows.b, assessment: modifiedKanaRows.b },
+  'hiragana-p-row': { title: 'Hiragana handakuten · P-row', label: 'Handakuten · P-row', cards: modifiedKanaRows.p, assessment: modifiedKanaRows.p },
 } as const
 export type LessonId = keyof typeof lessons
-export const lessonIds = ['hiragana-vowels', 'hiragana-k-row', 'hiragana-s-row', 'hiragana-t-row', 'hiragana-n-row', 'hiragana-h-row', 'hiragana-m-row', 'hiragana-y-row', 'hiragana-r-row', 'hiragana-final-kana'] as const
+export const basicLessonIds = ['hiragana-vowels', 'hiragana-k-row', 'hiragana-s-row', 'hiragana-t-row', 'hiragana-n-row', 'hiragana-h-row', 'hiragana-m-row', 'hiragana-y-row', 'hiragana-r-row', 'hiragana-final-kana'] as const
+export const lessonIds = [...basicLessonIds, 'hiragana-g-row', 'hiragana-z-row', 'hiragana-d-row', 'hiragana-b-row', 'hiragana-p-row'] as const
+export const courseKanaCount = lessonIds.reduce((total, id) => total + lessons[id].cards.length, 0)
 
 export function previousLesson(lesson: LessonId): LessonId | undefined {
   return lessonIds[lessonIds.indexOf(lesson) - 1]

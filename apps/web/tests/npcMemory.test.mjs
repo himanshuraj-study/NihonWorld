@@ -17,5 +17,6 @@ test('completed dialogue takes priority over checkpoints and recognizes later le
   const passed = lessonIds.slice(0, 3)
   assert.match(greeting(noticeboardQuest, passed, false, 0), /faded/)
   assert.match(greeting(noticeboardQuest, passed, true, 1), /station.*S-row/)
-  assert.match(greeting(trailQuest, lessonIds, true, 0), /cards.*all ten/)
+  assert.match(greeting(trailQuest, lessonIds.slice(0, 10), true, 0), /cards.*all ten basic/)
+  assert.match(greeting(trailQuest, lessonIds, true, 0), /cards.*all Hiragana lessons/)
 })

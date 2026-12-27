@@ -1,5 +1,5 @@
 import { practiceTimeline, type PracticeSession } from './practice.ts'
-import { lessonIds } from './vowels.ts'
+import { basicLessonIds } from './vowels.ts'
 import { defaultLook, type Look } from './avatar.ts'
 import { noticeboardQuest, trailQuest } from './noticeboardQuest.ts'
 
@@ -15,7 +15,7 @@ export function accountRewardInputs(activity: ActivityDay[]) {
 
 export const outfitRewards = [
   { color: 'Amber', badge: 'First lesson', required: 1 },
-  { color: 'Plum', badge: 'Basic Hiragana complete', required: lessonIds.length },
+  { color: 'Plum', badge: 'Basic Hiragana complete', required: basicLessonIds.length },
 ] as const
 
 export function earnedLook(look: Look, completed: number): Look {

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { loadAccountPractice } from './accountLearning.ts'
 import type { LessonProgress } from './accountProgress.ts'
 import { practiceReview, type PracticeSession } from './practice.ts'
-import { isLessonUnlocked, lessonIds, lessons, passMark, type LessonId } from './vowels.ts'
+import { courseKanaCount, isLessonUnlocked, lessonIds, lessons, passMark, type LessonId } from './vowels.ts'
 
 export function AccountDashboard({ owner, progress, available, onLesson, onPractice }: {
   owner: string
@@ -29,7 +29,7 @@ export function AccountDashboard({ owner, progress, available, onLesson, onPract
             <p><strong>{completed.length} of {lessonIds.length}</strong> lessons passed</p>
             <progress className="level-progress" aria-label="Hiragana lessons passed"
               value={completed.length} max={lessonIds.length} />
-            <p>{kanaCovered} of 46 kana covered in completed lessons</p>
+            <p>{kanaCovered} of {courseKanaCount} kana covered in completed lessons</p>
           </section>
           {completed.length ? <ReviewDashboard key={owner} owner={owner} completed={completed} onPractice={onPractice} /> : (
             <section className="stats" aria-labelledby="account-practice">

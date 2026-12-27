@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { assessmentItems, isLessonUnlocked, lessons, scoreAssessment } from '../src/vowels.ts'
+import { assessmentItems, basicLessonIds, courseKanaCount, isLessonUnlocked, lessonIds, lessons, scoreAssessment } from '../src/vowels.ts'
+import { kanaMark, kanaRecordingPath } from '../src/modifiedKana.ts'
 
 const correct = assessmentItems.map(item => item.reading)
 
@@ -96,25 +97,51 @@ test('the R-row follows the Y-row and distinguishes ru from ro', () => {
   assert.equal(scoreAssessment(swapped, 'hiragana-r-row')?.percentage, 60)
 })
 
-test('the last lesson follows the R-row and completes the 46 basic Hiragana', () => {
+test('the final basic lesson follows the R-row and completes the 46 basic Hiragana', () => {
   assert.equal(isLessonUnlocked('hiragana-final-kana', { 'hiragana-y-row': { completed: true } }), false)
   assert.equal(isLessonUnlocked('hiragana-final-kana', { 'hiragana-r-row': { completed: true } }), true)
-  const allKana = Object.values(lessons).flatMap(({ cards }) => cards.map(item => item.kana))
+  const allKana = basicLessonIds.flatMap(id => lessons[id].cards.map(item => item.kana))
   assert.equal(allKana.length, 46)
   assert.equal(new Set(allKana).size, 46)
   assert.equal(scoreAssessment(['n', 'wa', 'wo'], 'hiragana-final-kana')?.passed, true)
   assert.equal(scoreAssessment(['n', 'wa', 'o'], 'hiragana-final-kana')?.passed, false)
 })
 
-test('every taught kana has an assessment item, a recording and stroke paths', () => {
+test('every basic kana has a recording and every course kana has an assessment and base stroke paths', () => {
   const strokes = JSON.parse(readFileSync(new URL('../src/kanaStrokes.json', import.meta.url), 'utf8'))
   for (const { cards, assessment } of Object.values(lessons)) {
     assert.deepEqual(assessment.map(item => item.kana).sort(), cards.map(item => item.kana).sort())
     for (const card of cards) {
       const { kana, reading, recording: audio = reading } = card
-      assert.ok(strokes[kana]?.length, `${kana} must have stroke data`)
+      const mark = kanaMark(kana)
+      assert.ok(strokes[mark?.base ?? kana]?.length, `${kana} must have base stroke data`)
+      if (mark) {
+        assert.equal(kanaRecordingPath(kana, reading, '/'), undefined)
+        continue
+      }
       const recording = readFileSync(new URL(`../public/audio/ja/${audio}.ogg`, import.meta.url))
       assert.equal(recording.toString('ascii', 0, 4), 'OggS', `${kana} must have an Ogg recording`)
     }
   }
+})
+
+test('modified kana rows unlock sequentially and share their grading keys with Supabase', () => {
+  const migration = readFileSync(new URL('../../../supabase/migrations/20261226000200_modified_kana_progress.sql', import.meta.url), 'utf8')
+  const newRows = lessonIds.slice(basicLessonIds.length)
+  assert.equal(newRows.length, 5)
+  assert.equal(courseKanaCount, 71)
+  for (const [index, id] of newRows.entries()) {
+    const previous = lessonIds[basicLessonIds.length + index - 1]
+    const { cards, assessment } = lessons[id]
+    const answers = assessment.map(card => card.reading)
+    assert.equal(isLessonUnlocked(id, {}), false)
+    assert.equal(isLessonUnlocked(id, { [previous]: { completed: true } }), true)
+    assert.equal(scoreAssessment(answers, id)?.percentage, 100)
+    assert.equal(scoreAssessment([...answers.slice(0, 3), 'x', 'x'], id)?.passed, false)
+    assert.equal(scoreAssessment([...answers.slice(0, 4), 'x'], id)?.passed, true)
+    const sqlArray = values => `array[${values.map(value => `'${value}'`).join(',')}]`
+    assert.ok(migration.includes(`(${basicLessonIds.length + index + 1}, '${id}', ${sqlArray(answers)})`))
+    assert.ok(migration.includes(`when '${id}' then ${sqlArray(cards.map(card => card.reading))}`))
+  }
+  assert.deepEqual(lessons['hiragana-d-row'].cards.slice(1, 3).map(card => card.reading), ['ji', 'zu'])
 })

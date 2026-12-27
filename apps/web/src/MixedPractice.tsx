@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { KanaChoices } from './KanaChoices.tsx'
 import { Flashcards } from './Flashcards.tsx'
+import { SenseiExplanationPreview } from './SenseiExplanationPreview.tsx'
 import { StudyTime } from './StudyTime.tsx'
 import { mastery, recommend } from './mastery.ts'
 import { ListeningPrompt, Matching, TypingPrompt } from './PracticePrompts.tsx'
@@ -231,6 +232,9 @@ export function MixedPractice({ completed, owner, onClose }: {
               <span lang="ja">{item.kana}</span> is labeled <strong>{item.reading}</strong>.
               {item.kana === 'を' && ' As a particle, it usually sounds like o.'}
             </p>
+          )}
+          {import.meta.env.DEV && owner && mode === 'mixed' && answer !== undefined && answer !== item.reading && (
+            <SenseiExplanationPreview key={phase + index} item={item} answer={answer} />
           )}
           <div className="actions">
             <button ref={next} className="primary" disabled={answer === undefined} onClick={advance}>

@@ -150,10 +150,12 @@ A completed duel earns each player 5 XP if they answered at least once correctly
 
 The public learning library explains why to learn Japanese, how to study it, and how Hiragana, Katakana and Kanji work together. Its starter vocabulary list reuses words from the Hiragana and Kanji lessons and supports filtering by script or lesson. Kanji entries include an example sentence with a kana reading and an English translation. The full 100-word curriculum remains separate.
 
-The Japanese guide includes pronunciation and sentence structure, everyday phrases with revealable readings and meanings, a self-check with feedback, and a short study routine.
+The Japanese guide includes a staged learning roadmap with practical checkpoints, pronunciation and sentence structure, illustrated dialogues with Aoi and Sensei, everyday phrases, and a short study routine. Its modified-kana lesson teaches dakuten and handakuten in Hiragana and Katakana with a chart and reading practice.
 The homepage offers a choice of all three writing systems. Hiragana opens the learner’s current lesson. Kanji opens six short lessons covering 24 beginner characters with vocabulary, original example sentences, and lesson quizzes for meanings and word readings. Katakana opens study cards and reading quizzes for the 46 basic characters, with loanword examples and an introduction to the long vowel mark.
 
 Signed-in learners resume their last Katakana row and saved quiz checkpoint across devices. The Katakana path uses the same illustrated rows, study card layout, and assessment screens as Hiragana. It marks rows with a best score of at least 70% as completed. Guest Katakana practice is session-only.
+
+Both kana paths include four dakuten rows and the handakuten P-row. Each row has five study cards and a graded quiz. Hiragana unlocks them in order after the basic rows. Katakana keeps open row selection. New scores use the same storage as the existing rows, and the Basic Hiragana badge still requires the original ten rows.
 
 Kanji opens to study cards, with the last lesson selected for signed-in learners. A saved quiz checkpoint can be resumed from the study cards across devices. The lesson selector marks lessons with a best score of at least 70% on a full quiz as completed. Guest Kanji practice is session-only.
 

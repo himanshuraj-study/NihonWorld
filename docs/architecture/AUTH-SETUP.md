@@ -38,10 +38,16 @@ Apply the [Player ID migration](../../supabase/migrations/20261222000100_player_
 
 Apply the [eight-digit Player ID migration](../../supabase/migrations/20261222000200_short_player_ids.sql) before serving the short-ID interface. It preserves existing long IDs as lookup aliases. Run the [short-ID SQL test](../../supabase/tests/short_player_ids.sql) to check both formats and the signed-in access rules.
 
+## Modified kana
+
+For the five modified-kana rows, apply the [grading migration](../../supabase/migrations/20261226000200_modified_kana_progress.sql) before publishing the updated web app. In a disposable development database, run the [modified-kana SQL checks](../../supabase/tests/modified_kana_progress.sql). Confirm a signed-in learner can finish a new Hiragana quiz and resume a partial Katakana quiz in a second browser.
+
 ## Sensei preview
 
 Apply the [allowance migration](../../supabase/migrations/20261217000100_sensei_allowance.sql) after the progress migration. Test with the same account in two browsers. Alternate chat replies, generated quizzes and explicit phrase checks. The fifth should succeed and the sixth should be blocked. Refocus the other window to refresh its counter. Guest samples, the free vowel quiz, retries, microphone capture and local summaries remain free.
 
-The preview uses midnight UTC and counts explicit text comparisons provisionally. Only the account ID and action go to the allowance function. The database stores a daily count per account. Before connecting a paid provider, move request authorization into the provider backend and set global budgets and token limits.
+The preview uses midnight UTC and counts explicit text comparisons provisionally. The [server allowance migration](../../supabase/migrations/20261226000100_sensei_server_allowance.sql) adds a server-only reservation function that shares the existing per-account counter. A future provider endpoint must verify a signed-in learner's session and take the learner ID from that session. Reserve one request immediately before dispatch, using server credentials. The function returns zero for an accepted fifth request and minus one when the allowance is exhausted. Stop before dispatch on a denied reservation or database error. Count each live request only through this function.
+
+Run the [server allowance SQL checks](../../supabase/tests/sensei_server_allowance.sql) in a disposable database before rollout. For the two-browser check, use the same test account and try two requests concurrently with one slot left. Exactly one should succeed. Global spending and token limits still need to be set before connecting a paid provider.
 
 [Supabase password authentication](https://supabase.com/docs/guides/auth/passwords) · [Redirect URLs](https://supabase.com/docs/guides/auth/redirect-urls)

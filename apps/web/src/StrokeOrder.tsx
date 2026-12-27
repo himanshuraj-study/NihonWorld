@@ -2,16 +2,19 @@ import { useEffect, useRef, useState } from 'react'
 import hiragana from './kanaStrokes.json'
 import katakana from './katakanaStrokes.json'
 import kanji from './kanjiStrokes.json'
+import { kanaMark, type ModifiedHiragana } from './modifiedKana.ts'
 
 const strokeData = { ...hiragana, ...katakana, ...kanji }
-export type StrokeKana = keyof typeof hiragana | keyof typeof katakana
+export type StrokeKana = keyof typeof hiragana | keyof typeof katakana | ModifiedHiragana
 export type StrokeKanji = keyof typeof kanji
 
 const strokeDuration = 480
 const strokeInterval = 640
 
 export function StrokeOrder({ kana, onClose }: { kana: StrokeKana | StrokeKanji; onClose?: () => void }) {
-  const strokes = strokeData[kana]
+  const mark = kanaMark(kana)
+  const base = (mark?.base ?? kana) as keyof typeof strokeData
+  const strokes = strokeData[base]
   const [replay, setReplay] = useState(0)
   const [step, setStep] = useState<number | null>(null)
   const heading = useRef<HTMLHeadingElement>(null)
@@ -31,7 +34,8 @@ export function StrokeOrder({ kana, onClose }: { kana: StrokeKana | StrokeKanji;
         <h2 id="stroke-heading" ref={heading} tabIndex={-1}>
           Stroke order for <span lang="ja">{kana}</span>
         </h2>
-        <p>{strokes.length} strokes. The numbers mark where each stroke begins.</p>
+        <p>{strokes.length} {mark ? 'base strokes' : 'strokes'}. The numbers mark where each stroke begins.</p>
+        {mark && <p>Write <span lang="ja">{base}</span> as shown, then add {mark.name} <span lang="ja">{mark.symbol}</span> at the upper right.</p>}
         <div className="actions">
           <button className="primary" onClick={replayStrokes}>Replay strokes</button>
           {onClose && <button onClick={onClose}>Close stroke order</button>}
@@ -52,7 +56,7 @@ export function StrokeOrder({ kana, onClose }: { kana: StrokeKana | StrokeKanji;
         className="stroke-diagram"
         viewBox="0 0 109 109"
         role="img"
-        aria-label={step === null ? `${kana}, diagram of ${strokes.length} numbered strokes` : `${kana}, showing strokes 1 through ${step + 1}`}
+        aria-label={step === null ? `${base}, diagram of ${strokes.length} numbered strokes` : `${base}, showing strokes 1 through ${step + 1}`}
       >
         <path className="stroke-guide" d="M54.5 4v101M4 54.5h101" />
         {strokes.map((stroke, index) => (

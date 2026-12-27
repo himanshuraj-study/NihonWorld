@@ -1,12 +1,17 @@
 import { useState } from 'react'
+import { GuideDialogues } from './GuideDialogues.tsx'
+import { GuideKanaMarks } from './GuideKanaMarks.tsx'
 
 const topics = [
+  ['guide-roadmap', 'Learning roadmap'],
   ['script-guide', 'Writing systems'],
+  ['guide-marks', 'Dakuten and handakuten'],
   ['guide-sounds', 'Pronunciation'],
   ['guide-grammar', 'Grammar'],
+  ['guide-dialogues', 'Aoi and Sensei'],
   ['guide-phrases', 'Everyday phrases'],
   ['guide-check', 'Quick check'],
-  ['guide-plan', 'Study plan'],
+  ['guide-plan', 'Daily routine'],
 ] as const
 
 const phrases = [
@@ -14,12 +19,16 @@ const phrases = [
   { text: 'すみません。', reading: 'sumimasen', meaning: 'Excuse me.', context: 'Use this to get someone’s attention or to apologize briefly.' },
   { text: '水をください。', reading: 'みずをください · mizu o kudasai', meaning: 'Water, please.', context: 'Swap 水 for another item when ordering or requesting something.' },
   { text: '駅はどこですか。', reading: 'えきはどこですか · eki wa doko desu ka', meaning: 'Where is the station?', context: 'Replace 駅 with the place you’re looking for.' },
+  { text: 'もう一度お願いします。', reading: 'もういちどおねがいします · mō ichido onegai shimasu', meaning: 'One more time, please.', context: 'Use this when you need someone to repeat what they said.' },
+  { text: 'いくらですか。', reading: 'ikura desu ka', meaning: 'How much is it?', context: 'Point to the item or mention it first if there is more than one.' },
 ] as const
 
 const questions = [
   { id: 'loanword', prompt: 'Which script is パン written in?', options: ['Hiragana', 'Katakana', 'Kanji'], answer: 'Katakana', explanation: 'パン is a loanword meaning “bread” and uses Katakana.' },
   { id: 'rhythm', prompt: 'What does the small っ do in きって?', options: ['Lengthens the vowel', 'Adds a beat before the next consonant', 'Ends the sentence'], answer: 'Adds a beat before the next consonant', explanation: 'In きって (“stamp”), hold the t closure for one beat before saying て.' },
   { id: 'object', prompt: 'Which particle marks the thing you drink in 水を飲みます?', options: ['は', 'で', 'を'], answer: 'を', explanation: 'を marks 水 (“water”) as the object of 飲みます (“drink”).' },
+  { id: 'dakuten', prompt: 'What is the reading of が?', options: ['ka', 'ga', 'pa'], answer: 'ga', explanation: 'The two strokes change か (ka) into が (ga).' },
+  { id: 'handakuten', prompt: 'Which Katakana starts パン (bread)?', options: ['ハ', 'バ', 'パ'], answer: 'パ', explanation: 'The circle in パ changes ha to pa.' },
 ] as const
 
 export function JapaneseGuideTopics() {
@@ -39,6 +48,7 @@ export function JapaneseGuideDetails({ onHiragana, onVocabulary }: {
   const answered = Object.keys(answers).length
 
   return <>
+    <GuideKanaMarks />
     <section className="library-section" aria-labelledby="guide-sounds">
       <h2 id="guide-sounds" tabIndex={-1}>Japanese sounds and rhythm</h2>
       <div className="library-grid">
@@ -54,6 +64,10 @@ export function JapaneseGuideDetails({ onHiragana, onVocabulary }: {
           <h3>Small kana</h3>
           <p>Small <span lang="ja">っ</span> adds a beat before the next consonant, as in <span lang="ja">きって</span> (kitte, stamp). Small <span lang="ja">ゃ・ゅ・ょ</span> combine with the preceding kana. <span lang="ja">きゃ</span> (kya) takes one beat.</p>
         </article>
+        <article className="library-card">
+          <h3>The beat for ん</h3>
+          <p><span lang="ja">ん／ン</span> takes its own beat. Tap twice for <span lang="ja">パン</span> (pa · n), then three times for <span lang="ja">りんご</span> (ri · n · go). Its sound changes a little depending on what follows.</p>
+        </article>
       </div>
     </section>
     <section className="library-section" aria-labelledby="guide-grammar">
@@ -66,10 +80,23 @@ export function JapaneseGuideDetails({ onHiragana, onVocabulary }: {
           <div><dt lang="ja">は</dt><dd>Marks the topic. Say <em>wa</em> here.</dd></div>
           <div><dt lang="ja">で</dt><dd>Marks where this action happens.</dd></div>
           <div><dt lang="ja">を</dt><dd>Marks the object. Say <em>o</em> here.</dd></div>
+          <div><dt lang="ja">に</dt><dd>Can mark a destination or a specific time, as in <span lang="ja">駅に行きます</span> (I go to the station).</dd></div>
+          <div><dt lang="ja">の</dt><dd>Links nouns, as in <span lang="ja">私の本</span> (my book).</dd></div>
         </dl>
         <p><span lang="ja">飲みます</span> is the polite form of “drink.” To ask “Do you drink water?”, add <span lang="ja">か</span> at the end of <span lang="ja">水を飲みます</span>.</p>
       </div>
+      <div className="guide-chart">
+        <table>
+          <caption>Four polite forms of “drink”</caption>
+          <thead><tr><th scope="col">When</th><th scope="col">Affirmative</th><th scope="col">Negative</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Non-past</th><td lang="ja">飲みます</td><td lang="ja">飲みません</td></tr>
+            <tr><th scope="row">Past</th><td lang="ja">飲みました</td><td lang="ja">飲みませんでした</td></tr>
+          </tbody>
+        </table>
+      </div>
     </section>
+    <GuideDialogues />
     <section className="library-section" aria-labelledby="guide-phrases">
       <h2 id="guide-phrases" tabIndex={-1}>Everyday phrases</h2>
       <p>Try reading each phrase aloud, then open it to check the reading and when to use it.</p>

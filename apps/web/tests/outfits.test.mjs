@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { earnedLook, guestRewards } from '../src/rewards.ts'
 import { readLook, outfits, paintPerson, previewPose } from '../src/avatar.ts'
-import { lessonIds } from '../src/vowels.ts'
+import { basicLessonIds } from '../src/vowels.ts'
 
 test('preview cycles through walking, breathing and blink poses and can stop', () => {
   assert.equal(previewPose('Walk', 800).stride, previewPose('Walk', 0).stride)
@@ -40,7 +40,7 @@ test('starter colors remain available and unknown colors fall back to Sakura', (
 
 for (const [color, badge, goal] of [
   ['Amber', 'First lesson', 1],
-  ['Plum', 'Basic Hiragana complete', lessonIds.length],
+  ['Plum', 'Basic Hiragana complete', basicLessonIds.length],
 ]) {
   test(color + ' unlocks with its badge and renders after reload', () => {
     const saved = readLook(JSON.parse(JSON.stringify({ style: 'Bun', color })))

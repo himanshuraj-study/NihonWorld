@@ -2,14 +2,16 @@ import { useEffect, useRef, useState } from 'react'
 import { KanjiStarter } from './KanjiStarter.tsx'
 import { KatakanaLessons } from './KatakanaLessons.tsx'
 import { JapaneseGuideDetails, JapaneseGuideTopics } from './JapaneseGuide.tsx'
+import { GuideRoadmap } from './GuideRoadmap.tsx'
+import { GuideKanaMarks } from './GuideKanaMarks.tsx'
 import { jlptCourses, searchVocabulary, vocabulary, vocabularyGroups, type CourseLevel } from './learningLibrary.ts'
 
-export type LibraryView = 'guide' | 'vocabulary' | 'courses' | 'katakana' | 'kanji' | CourseLevel
+export type LibraryView = 'guide' | 'kana-marks' | 'vocabulary' | 'courses' | 'katakana' | 'kanji' | CourseLevel
 
 const scripts = [
   { id: 'hiragana', name: 'Hiragana', glyph: 'あ', example: 'たべる', reading: 'taberu', meaning: 'to eat', explanation: 'Hiragana represents sounds. It’s used for particles such as を, grammatical endings such as ます, and words written without kanji. Learn it first so you can read basic Japanese without relying on romaji.' },
   { id: 'katakana', name: 'Katakana', glyph: 'ア', example: 'パン', reading: 'pan', meaning: 'bread', explanation: 'Katakana represents many of the same sounds as Hiragana. You’ll often see it in loanwords, foreign names, and sound effects. Recognizing it helps you read menus, names, and signs.' },
-  { id: 'kanji', name: 'Kanji', glyph: '山', example: '山', reading: 'yama', meaning: 'mountain', explanation: 'Kanji characters carry meaning and may have different readings in different words. Learn a character through words you can use. For example, 山 is yama on its own and san in 火山 (kazan, volcano).' },
+  { id: 'kanji', name: 'Kanji', glyph: '山', example: '山', reading: 'yama', meaning: 'mountain', explanation: 'Kanji characters carry meaning and may have different readings in different words. Learn a character through words you can use. For example, 山 is yama on its own and zan in 火山 (kazan, volcano).' },
 ] as const
 
 const tabs = [
@@ -29,9 +31,10 @@ export function LearningLibrary({ owner, view, onNavigate, onReturn, onHiragana 
   const [query, setQuery] = useState('')
   const course = jlptCourses.find(item => item.level === view)
   const script = scripts.find(item => item.id === view)
-  const activeTab = course ? 'courses' : script ? 'guide' : view
+  const activeTab = course ? 'courses' : script || view === 'kana-marks' ? 'guide' : view
   const title = course ? `JLPT ${course.level} Preparation` : script?.name ??
-    (view === 'guide' ? 'Japanese for beginners' : view === 'vocabulary' ? 'Vocabulary' : 'JLPT course catalog')
+    (view === 'guide' ? 'Japanese for beginners' : view === 'kana-marks' ? 'Modified kana' :
+      view === 'vocabulary' ? 'Vocabulary' : 'JLPT course catalog')
 
   useEffect(() => { heading.current?.focus() }, [view])
 
@@ -49,13 +52,15 @@ export function LearningLibrary({ owner, view, onNavigate, onReturn, onHiragana 
       {course && <p className="library-badge">Coming soon</p>}
       <h1 ref={heading} tabIndex={-1}>{title}</h1>
       <p>{course?.description ?? script?.explanation ??
-        (view === 'guide' ? 'Read your first Japanese sentence, learn phrases you can use, and check what you remember.' :
+        (view === 'guide' ? 'Follow a learning roadmap, practise the writing systems, and read everyday conversations with Aoi and Sensei.' :
+          view === 'kana-marks' ? 'Learn how two strokes or a small circle change a kana’s sound.' :
           view === 'vocabulary' ? 'Review words from your Hiragana and Kanji lessons.' :
             'Explore the planned video courses, from beginner Japanese at N5 to advanced Japanese at N1.')}</p>
     </section>
 
     {view === 'guide' && <>
       <JapaneseGuideTopics />
+      <GuideRoadmap onOpen={destination => destination === 'hiragana' ? onHiragana() : onNavigate(destination)} />
       <section className="library-section" aria-labelledby="script-guide">
         <h2 id="script-guide" tabIndex={-1}>Three scripts, one sentence</h2>
         <p><span lang="ja">パンを食べます。</span> means “I eat bread.” <span lang="ja">パン</span> is Katakana,
@@ -80,6 +85,7 @@ export function LearningLibrary({ owner, view, onNavigate, onReturn, onHiragana 
       <JapaneseGuideDetails onHiragana={onHiragana} onVocabulary={() => onNavigate('vocabulary')} />
     </>}
 
+    {view === 'kana-marks' && <GuideKanaMarks />}
     {view === 'vocabulary' && <VocabularyList query={query} onQuery={setQuery} />}
 
     {view === 'courses' && <section className="library-section" aria-label="Planned JLPT courses">
