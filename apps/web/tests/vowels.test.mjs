@@ -4,9 +4,33 @@ import { test } from 'node:test'
 import { assessmentItems, basicLessonIds, courseKanaCount, isLessonUnlocked, lessonIds, lessons, scoreAssessment } from '../src/vowels.ts'
 import { kanaMark, kanaRecordingPath } from '../src/modifiedKana.ts'
 import { toKatakana } from '../src/yoon.ts'
-import { rhythmLessons } from '../src/kanaRhythm.ts'
+import { rhythmLessons, rhythmRecordingPath } from '../src/kanaRhythm.ts'
 
 const correct = assessmentItems.map(item => item.reading)
+
+test('timing cards and listening options each have a distinct bundled speech clip', () => {
+  const words = new Set()
+  for (const lesson of Object.values(rhythmLessons)) {
+    for (const script of ['hiragana', 'katakana']) {
+      for (const { kana } of lesson[script]) words.add(kana)
+      for (const pair of lesson.listening[script]) {
+        for (const kana of pair) words.add(kana)
+      }
+    }
+  }
+
+  const files = new Set()
+  for (const kana of words) {
+    const url = rhythmRecordingPath(kana, '/preview/')
+    assert.match(url, /^\/preview\/audio\/ja\/rhythm\/[a-z]+\.wav$/, kana)
+    assert.equal(files.has(url), false, kana)
+    files.add(url)
+    const clip = readFileSync(new URL(`../public/${url.slice('/preview/'.length)}`, import.meta.url))
+    assert.equal(clip.toString('ascii', 0, 4), 'RIFF', kana)
+    assert.equal(clip.toString('ascii', 8, 12), 'WAVE', kana)
+    assert.ok(clip.length > 24000, kana)
+  }
+})
 
 test('waits for all five answers', () => {
   assert.equal(scoreAssessment(correct.slice(0, 4)), null)

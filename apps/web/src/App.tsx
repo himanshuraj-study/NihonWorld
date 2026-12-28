@@ -36,7 +36,7 @@ import { GuestVillage } from './GuestVillage.tsx'
 import { villageStart } from './villageMap.ts'
 import { basicLessonIds, isLessonUnlocked, lessonIds, lessons, nextLesson, passMark, scoreAssessment, type AssessmentResult, type LessonId } from './vowels.ts'
 import { kanaMark, kanaRecordingPath } from './modifiedKana.ts'
-import { rhythmLesson } from './kanaRhythm.ts'
+import { rhythmLesson, rhythmRecordingPath } from './kanaRhythm.ts'
 import { KanaRhythmListening } from './KanaRhythmListening.tsx'
 
 type Page = 'welcome' | 'lesson' | 'assessment' | 'result' | 'practice' | 'village' | 'journal' | 'quest' | 'trailQuest' | 'account' | 'tutor' | 'library' | 'players'
@@ -655,7 +655,10 @@ function LearningApp({ user, accountNotice }: {
                 {!rhythm && showRomaji && <span className="reading-hint">{vowel.wordReading}</span>}
                 <span>{vowel.meaning}</span>
                 <div className="audio-actions">
-                  <button onClick={() => pronunciation.play(vowel.kana, kanaRecordingPath(vowel.kana, 'recording' in vowel ? vowel.recording : vowel.reading, import.meta.env.BASE_URL))} aria-label={`Hear ${rhythm ? 'word' : 'kana'} ${vowel.kana}`}>
+                  <button onClick={() => pronunciation.play(vowel.kana, rhythm
+                    ? rhythmRecordingPath(vowel.kana, import.meta.env.BASE_URL)
+                    : kanaRecordingPath(vowel.kana, 'recording' in vowel ? vowel.recording : vowel.reading, import.meta.env.BASE_URL))}
+                    aria-label={`Hear ${rhythm ? 'word' : 'kana'} ${vowel.kana}`}>
                     {rhythm ? 'Hear word' : 'Hear kana'}{pronunciation.playing === vowel.kana && <span aria-hidden="true"> ♪</span>}
                   </button>
                   {!rhythm && <button onClick={() => pronunciation.play(vowel.word)} aria-label={`Hear word ${vowel.word}`}>

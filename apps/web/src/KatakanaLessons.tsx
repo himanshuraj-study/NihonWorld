@@ -7,7 +7,7 @@ import { usePronunciation } from './usePronunciation.ts'
 import { StrokeOrder, type StrokeKana } from './StrokeOrder.tsx'
 import { kanaMark, kanaRecordingPath } from './modifiedKana.ts'
 import { toKatakana } from './yoon.ts'
-import { rhythmLesson } from './kanaRhythm.ts'
+import { rhythmLesson, rhythmRecordingPath } from './kanaRhythm.ts'
 import { KanaRhythmListening } from './KanaRhythmListening.tsx'
 
 const rows = lessonIds.map(id => ({
@@ -211,7 +211,9 @@ export function KatakanaLessons({ owner, onHome }: { owner: string | null; onHom
         {romaji && <strong className="reading-hint">{card.reading}</strong>}
         {card.meaning && <span>{card.meaning}</span>}
         <div className="audio-actions"><button aria-label={`Hear ${rhythm ? 'word' : 'kana'} ${card.kana}`} onClick={() =>
-          pronunciation.play(card.kana, kanaRecordingPath(card.kana, card.recording, import.meta.env.BASE_URL))}>
+          pronunciation.play(card.kana, rhythm
+            ? rhythmRecordingPath(card.kana, import.meta.env.BASE_URL)
+            : kanaRecordingPath(card.kana, card.recording, import.meta.env.BASE_URL))}>
           {rhythm ? 'Hear word' : 'Hear kana'}{pronunciation.playing === card.kana && <span aria-hidden="true"> ♪</span>}
         </button>
           {card.kana.length === 1 && <button aria-label={`Stroke order for ${card.kana}`}

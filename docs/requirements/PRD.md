@@ -159,7 +159,7 @@ Both kana paths include four dakuten rows and the handakuten P-row. Each row has
 
 Both paths also introduce small ゃ・ゅ・ょ and ャ・ュ・ョ through two lessons with six common combinations each. These lessons compare the timing of full-size and small kana and use the existing quiz and progress flows.
 
-Each path includes a lesson on small っ or ッ and a lesson on long vowels. The five-word quizzes use examples specific to each script. Learners can compare word timing and hear the examples where a Japanese browser voice is available.
+Each path includes a lesson on small っ or ッ and a lesson on long vowels. The five-word quizzes use examples specific to each script. The [bundled word audio](AUDIO-CREDITS.md#timing-lesson-words) plays on lesson cards and in listening drills without a Japanese system voice.
 
 These timing lessons also include optional listening drills. Play a word to enable its two spelling choices, replay it as needed and see the answer after selecting a choice. The drills show a practice score and the separate lesson assessment determines saved completion.
 

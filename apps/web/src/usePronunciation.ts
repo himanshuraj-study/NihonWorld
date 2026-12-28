@@ -61,7 +61,7 @@ export function usePronunciation(enabled: boolean) {
         void audio.play().catch((error: unknown) => {
           if (clip.current !== audio) return
           if (error instanceof DOMException && error.name === 'NotAllowedError') {
-            finish('The browser blocked audio playback. Allow sound for this site, then select Hear kana again.')
+            finish('The browser blocked audio playback. Allow sound for this site, then select the audio button again.')
           } else {
             retryRecording()
           }
@@ -76,7 +76,7 @@ export function usePronunciation(enabled: boolean) {
           tryPlayback()
           return
         }
-        finish('The recording could not load or play. Reload this page and try Hear kana again.')
+        finish('The recording could not load or play. Select the audio button to try again.')
       }
       tryPlayback()
       return

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { KanaChoices } from './KanaChoices.tsx'
+import { rhythmRecordingPath } from './kanaRhythm.ts'
 import { shuffled } from './practice.ts'
 import type { usePronunciation } from './usePronunciation.ts'
 
@@ -46,7 +47,7 @@ export function KanaRhythmListening({ pairs, pronunciation }: Props) {
     {prompt && <>
       <p>Word {index + 1} of {prompts.length}</p>
       <button ref={playButton} type="button" onClick={() =>
-        pronunciation.play(prompt.word, undefined, () => setHeard(true))}>
+        pronunciation.play(prompt.word, rhythmRecordingPath(prompt.word, import.meta.env.BASE_URL), () => setHeard(true))}>
         {pronunciation.playing === prompt.word ? 'Replay word' : heard ? 'Hear again' : 'Play word'}
       </button>
       <KanaChoices options={prompt.options} language="ja" locked={!heard} answer={answer}
@@ -69,5 +70,7 @@ export function KanaRhythmListening({ pairs, pronunciation }: Props) {
       <p role="status">You got {correctCount} out of {prompts.length} correct.</p>
       <button ref={restartButton} onClick={start}>Try again</button>
     </>}
+    <small>Word audio synthesized with HTS Voice “Mei” © 2009–2013 Nagoya Institute of Technology,
+      MMDAgent Project Team. <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a></small>
   </section>
 }

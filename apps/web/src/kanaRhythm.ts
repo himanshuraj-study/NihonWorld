@@ -46,3 +46,15 @@ export const rhythmLessons = {
 export function rhythmLesson(id: string) {
   return Object.hasOwn(rhythmLessons, id) ? rhythmLessons[id as keyof typeof rhythmLessons] : undefined
 }
+
+const rhythmRecordings = new Map(
+  Object.values(rhythmLessons)
+    .flatMap(lesson => [...lesson.hiragana, ...lesson.katakana])
+    .map(({ kana, reading }) => [kana, reading]),
+)
+rhythmRecordings.set('バグ', 'bagu')
+
+export function rhythmRecordingPath(kana: string, baseUrl: string) {
+  const reading = rhythmRecordings.get(kana)
+  return reading && `${baseUrl}audio/ja/rhythm/${reading}.wav`
+}
