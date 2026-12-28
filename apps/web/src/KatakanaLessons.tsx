@@ -194,12 +194,15 @@ export function KatakanaLessons({ owner, onHome }: { owner: string | null; onHom
     </main>
   }
 
-  return <main className="welcome study lesson">
+  return <main className={`welcome study lesson${rhythm ? ' rhythm-study' : ''}`}>
     <p className="eyebrow">Katakana · Lesson {rows.indexOf(row) + 1} of {rows.length}</p>
     <h1 tabIndex={-1} ref={heading}>{lessonTitle}</h1>
-    <p>{rhythm ? 'Read each word and tap its beats before listening.' : 'Read each character and listen to its pronunciation.'}</p>
+    {!rhythm && <p>Read each character and listen to its pronunciation.</p>}
     {lessonMark && <p className="notice">Add {lessonMark.name} <span lang="ja">{lessonMark.symbol}</span> to the base kana to change its sound. For example, <span lang="ja">{lessonMark.base} → {row.cards[0].kana}</span>.</p>}
-    {rhythm ? <p className="notice">{rhythm.note.katakana}</p> :
+    {rhythm ? <aside className="rhythm-note">
+      <p>{rhythm.note.katakana}</p>
+      <a href="#rhythm-listening">Jump to listening practice ↓</a>
+    </aside> :
       row.cards[0].kana.length > 1 && <p className="notice">Small <span lang="ja">ャ・ュ・ョ</span> join the kana before them into one beat. Compare <span lang="ja">キヤ</span> (ki · ya, two beats) with <span lang="ja">キャ</span> (kya, one beat).</p>}
     {row.id === 'hiragana-d-row' && <p><span lang="ja">ヂ／ジ</span> share the reading <strong>ji</strong>, and <span lang="ja">ヅ／ズ</span> share <strong>zu</strong> in standard Japanese.</p>}
     <button className="romaji" aria-controls="kana-cards" onClick={() => setRomaji(value => !value)}>
@@ -214,7 +217,7 @@ export function KatakanaLessons({ owner, onHome }: { owner: string | null; onHom
           pronunciation.play(card.kana, rhythm
             ? rhythmRecordingPath(card.kana, import.meta.env.BASE_URL)
             : kanaRecordingPath(card.kana, card.recording, import.meta.env.BASE_URL))}>
-          {rhythm ? 'Hear word' : 'Hear kana'}{pronunciation.playing === card.kana && <span aria-hidden="true"> ♪</span>}
+          {rhythm ? 'Hear word' : 'Hear kana'}{!pronunciation.source && pronunciation.playing === card.kana && <span aria-hidden="true"> ♪</span>}
         </button>
           {card.kana.length === 1 && <button aria-label={`Stroke order for ${card.kana}`}
             aria-pressed={strokeKana === card.kana}
@@ -224,7 +227,7 @@ export function KatakanaLessons({ owner, onHome }: { owner: string | null; onHom
       </li>)}
     </ul>
     {row.id === 'hiragana-final-kana' && <p><span lang="ja">ヲ</span> is usually pronounced “o” in modern Japanese. The chart uses “wo” to distinguish it from <span lang="ja">オ</span>.</p>}
-    {pronunciation.message && <p className="notice" role="status">{pronunciation.message}</p>}
+    {!pronunciation.source && pronunciation.message && <p className="notice" role="status">{pronunciation.message}</p>}
     {rhythm && <KanaRhythmListening key={row.id} pairs={rhythm.listening.katakana} pronunciation={pronunciation} />}
     {strokeKana && <StrokeOrder key={strokeKana} kana={strokeKana} />}
     <div className="actions">
@@ -233,12 +236,14 @@ export function KatakanaLessons({ owner, onHome }: { owner: string | null; onHom
       <button onClick={onHome}>Home</button>
     </div>
     {saveStatus}
-    <h3>Try common loanwords</h3>
-    <p>The mark <span lang="ja">ー</span> lengthens the vowel before it. In <span lang="ja">ケーキ</span>, the first e sound is held longer.</p>
-    <ul className="library-grid word-list">
-      {(markedWords[row.id] ?? loanwords).map(([word, reading, meaning]) => <li key={word} className="library-card">
-        <strong lang="ja">{word}</strong><span>{reading} · {meaning}</span>
-      </li>)}
-    </ul>
+    {!rhythm && <>
+      <h3>Try common loanwords</h3>
+      <p>The mark <span lang="ja">ー</span> lengthens the vowel before it. In <span lang="ja">ケーキ</span>, the first e sound is held longer.</p>
+      <ul className="library-grid word-list">
+        {(markedWords[row.id] ?? loanwords).map(([word, reading, meaning]) => <li key={word} className="library-card">
+          <strong lang="ja">{word}</strong><span>{reading} · {meaning}</span>
+        </li>)}
+      </ul>
+    </>}
   </main>
 }

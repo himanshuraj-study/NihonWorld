@@ -19,7 +19,7 @@ export function ListeningPrompt({ item, answer, onSelect }: PromptProps) {
     <>
       {particle && <p><span lang="ja">みず ＿ のむ</span> · I drink water. Listen to the missing particle and choose its Romaji chart label.</p>}
       <button className="primary" disabled={!!audio.playing} onClick={() =>
-        audio.play(item.kana, kanaRecordingPath(item.kana, recording, import.meta.env.BASE_URL), () => setHeard(true))
+        audio.play(item.kana, kanaRecordingPath(item.kana, recording, import.meta.env.BASE_URL), { onHeard: () => setHeard(true) })
       }>{audio.playing ? 'Playing…' : heard ? 'Replay' : 'Hear kana'}</button>
       {audio.message && <p role="alert">{audio.message}</p>}
       {heard && <KanaChoices options={item.options} answer={answer} correctAnswer={item.reading} onSelect={onSelect} />}

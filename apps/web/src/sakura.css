@@ -397,9 +397,100 @@ dialog.site-profile { color: var(--text); width: min(94%, 560px); padding: clamp
   background: var(--plum);
 }
 .library-card :is(h2, h3, p) { margin: 0; }
-.rhythm-listening { width: 100%; margin-block: 20px; }
-.rhythm-listening .actions { margin: 0; }
-.rhythm-listening [lang="ja"] { font-size: 1.2em; }
+.rhythm-note {
+  margin-block: 20px 16px;
+  padding: 14px 16px;
+  border-inline-start: 3px solid var(--pink);
+  border-radius: 0 12px 12px 0;
+  background: var(--panel);
+}
+.rhythm-note p { max-width: 68ch; margin: 0 0 8px; }
+.study.rhythm-study .kana-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+}
+.rhythm-study .kana-card .kana { font-size: clamp(1.8rem, 3.5vw, 2.4rem); }
+.rhythm-listening {
+  margin-block: 24px;
+  scroll-margin-top: 16px;
+  border: 1px solid var(--control-border);
+  border-radius: 20px;
+  background: #291e36;
+}
+.rhythm-listening-header {
+  padding: clamp(16px, 4vw, 28px);
+  border-radius: 19px 19px 0 0;
+  border-bottom: 1px solid var(--line);
+  background: linear-gradient(90deg, #291c36 25%, #291c36cc 65%, #291c3673),
+    url('/dusk.png') right 59% / cover;
+}
+.rhythm-listening-header h2 { margin: 0 0 6px; }
+.rhythm-listening p { margin: 0; }
+.rhythm-listening-body {
+  display: grid;
+  gap: 12px;
+  padding: clamp(16px, 4vw, 28px);
+}
+.rhythm-listening-body > button, .rhythm-score button { justify-self: start; }
+.rhythm-listening-progress { display: grid; gap: 5px; color: var(--dim); }
+.rhythm-listening-progress progress { width: 100%; }
+.rhythm-audio {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 14px;
+  border-radius: 12px;
+  background: #1f172a;
+  text-align: center;
+}
+.rhythm-audio p { color: var(--dim); }
+.rhythm-play {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  background: #50334d;
+  font-weight: 650;
+}
+.rhythm-play-icon {
+  width: 0;
+  height: 0;
+  border-block: 7px solid transparent;
+  border-inline-start: 10px solid currentColor;
+}
+.rhythm-play[aria-disabled="true"] { cursor: default; }
+.rhythm-play[aria-disabled="true"] .rhythm-play-icon {
+  width: 11px;
+  height: 14px;
+  border: 0;
+  background: linear-gradient(currentColor, currentColor) left center / 2px 7px no-repeat,
+    linear-gradient(currentColor, currentColor) center / 2px 14px no-repeat,
+    linear-gradient(currentColor, currentColor) right center / 2px 10px no-repeat;
+}
+.rhythm-listening .actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+.study .rhythm-listening [aria-label="Answer options"] button {
+  min-width: 0;
+  padding-inline: 6px;
+  font-size: clamp(1rem, 4.8vw, 1.45rem);
+  overflow-wrap: anywhere;
+}
+.rhythm-feedback {
+  padding: 10px 14px;
+  border-inline-start: 3px solid #ff9ca8;
+  border-radius: 0 10px 10px 0;
+  background: #ffffff0a;
+}
+.rhythm-feedback[data-correct="true"] { border-color: #8ed5b6; }
+.rhythm-feedback [lang="ja"] { font-size: 1.15rem; }
+.rhythm-score { display: grid; gap: 14px; }
+.rhythm-score strong { color: var(--pink); font-size: 1.65rem; }
+.rhythm-credits { padding: 0 clamp(16px, 4vw, 28px) 16px; color: var(--dim); }
+.rhythm-credits summary { width: fit-content; cursor: pointer; }
+.rhythm-credits small { display: block; margin-top: 6px; }
 .library-badge {
   display: inline-block;
   padding: 3px 8px;

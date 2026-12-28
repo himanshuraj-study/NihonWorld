@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 
+type PlaybackOptions = { onHeard?: () => void; source?: 'listening' }
+
 export function usePronunciation(enabled: boolean) {
   const utterance = useRef<SpeechSynthesisUtterance | null>(null)
   const clip = useRef<HTMLAudioElement | null>(null)
   const [message, setMessage] = useState('')
   const [playing, setPlaying] = useState<string | null>(null)
+  const [source, setSource] = useState<PlaybackOptions['source']>()
 
   useEffect(() => {
     if (!enabled) return
@@ -28,8 +31,9 @@ export function usePronunciation(enabled: boolean) {
     }
   }
 
-  function play(text: string, recording?: string, onHeard?: () => void) {
+  function play(text: string, recording?: string, { onHeard, source }: PlaybackOptions = {}) {
     cancelPlayback()
+    setSource(source)
     setPlaying(null)
     setMessage('')
 
@@ -125,9 +129,10 @@ export function usePronunciation(enabled: boolean) {
 
   function stop() {
     cancelPlayback()
+    setSource(undefined)
     setPlaying(null)
     setMessage('')
   }
 
-  return { message, playing, play, stop }
+  return { message, playing, source, play, stop }
 }
