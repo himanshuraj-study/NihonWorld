@@ -17,6 +17,10 @@ export const rhythmLessons = {
       hiragana: 'Small っ takes one beat. Get ready for the next consonant and hold it briefly. Tap き・て twice, then き・っ・て three times.',
       katakana: 'Small ッ takes one beat. Get ready for the next consonant and hold it briefly. Tap カ・ッ・プ three times. Write the held consonant twice in romaji: kappu.',
     },
+    listening: {
+      hiragana: [['きて', 'きって'], ['さか', 'さっか']],
+      katakana: [['バグ', 'バッグ']],
+    },
   },
   'hiragana-long-vowels': {
     label: 'Long vowels',
@@ -31,6 +35,10 @@ export const rhythmLessons = {
     note: {
       hiragana: 'Hold a long vowel for two beats. Compare お・ば・さ・ん with お・ば・あ・さ・ん. The extra あ lengthens the a. These quizzes show long vowels with two letters, as in obaasan. In other words, long o is often written with う, as in きょう.',
       katakana: 'The mark ー holds the vowel before it for one extra beat. Compare ビ・ル with ビ・ー・ル. These quizzes show the extra beat with a repeated vowel, as in biiru.',
+    },
+    listening: {
+      hiragana: [['おばさん', 'おばあさん'], ['おじさん', 'おじいさん']],
+      katakana: [['ビル', 'ビール']],
     },
   },
 } as const

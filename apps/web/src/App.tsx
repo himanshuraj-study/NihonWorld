@@ -37,6 +37,7 @@ import { villageStart } from './villageMap.ts'
 import { basicLessonIds, isLessonUnlocked, lessonIds, lessons, nextLesson, passMark, scoreAssessment, type AssessmentResult, type LessonId } from './vowels.ts'
 import { kanaMark, kanaRecordingPath } from './modifiedKana.ts'
 import { rhythmLesson } from './kanaRhythm.ts'
+import { KanaRhythmListening } from './KanaRhythmListening.tsx'
 
 type Page = 'welcome' | 'lesson' | 'assessment' | 'result' | 'practice' | 'village' | 'journal' | 'quest' | 'trailQuest' | 'account' | 'tutor' | 'library' | 'players'
 type SaveStatus = 'idle' | 'saving' | 'saved' | 'error'
@@ -675,6 +676,7 @@ function LearningApp({ user, accountNotice }: {
           <div role="status">
             {pronunciation.message && <p className="notice">{pronunciation.message}</p>}
           </div>
+          {rhythm && <KanaRhythmListening key={lessonId} pairs={rhythm.listening.hiragana} pronunciation={pronunciation} />}
           {strokeKana && <StrokeOrder key={strokeKana} kana={strokeKana} />}
           <div className="actions">
             <button className="primary" onClick={startAssessment}>Start assessment</button>

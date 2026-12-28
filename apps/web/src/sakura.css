@@ -397,6 +397,9 @@ dialog.site-profile { color: var(--text); width: min(94%, 560px); padding: clamp
   background: var(--plum);
 }
 .library-card :is(h2, h3, p) { margin: 0; }
+.rhythm-listening { width: 100%; margin-block: 20px; }
+.rhythm-listening .actions { margin: 0; }
+.rhythm-listening [lang="ja"] { font-size: 1.2em; }
 .library-badge {
   display: inline-block;
   padding: 3px 8px;

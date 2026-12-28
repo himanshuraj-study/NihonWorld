@@ -161,6 +161,8 @@ Both paths also introduce small ゃ・ゅ・ょ and ャ・ュ・ョ through two 
 
 Each path includes a lesson on small っ or ッ and a lesson on long vowels. The five-word quizzes use examples specific to each script. Learners can compare word timing and hear the examples where a Japanese browser voice is available.
 
+These timing lessons also include optional listening drills. Play a word to enable its two spelling choices, replay it as needed and see the answer after selecting a choice. The drills show a practice score and the separate lesson assessment determines saved completion.
+
 Kanji opens to study cards, with the last lesson selected for signed-in learners. A saved quiz checkpoint can be resumed from the study cards across devices. The lesson selector marks lessons with a best score of at least 70% on a full quiz as completed. Guest Kanji practice is session-only.
 
 Each beginner Kanji study card offers an animated stroke-order diagram with numbered starting points, replay and individual stroke controls.

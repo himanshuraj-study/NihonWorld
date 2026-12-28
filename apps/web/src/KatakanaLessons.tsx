@@ -8,6 +8,7 @@ import { StrokeOrder, type StrokeKana } from './StrokeOrder.tsx'
 import { kanaMark, kanaRecordingPath } from './modifiedKana.ts'
 import { toKatakana } from './yoon.ts'
 import { rhythmLesson } from './kanaRhythm.ts'
+import { KanaRhythmListening } from './KanaRhythmListening.tsx'
 
 const rows = lessonIds.map(id => ({
   id, label: lessons[id].label,
@@ -222,6 +223,7 @@ export function KatakanaLessons({ owner, onHome }: { owner: string | null; onHom
     </ul>
     {row.id === 'hiragana-final-kana' && <p><span lang="ja">ヲ</span> is usually pronounced “o” in modern Japanese. The chart uses “wo” to distinguish it from <span lang="ja">オ</span>.</p>}
     {pronunciation.message && <p className="notice" role="status">{pronunciation.message}</p>}
+    {rhythm && <KanaRhythmListening key={row.id} pairs={rhythm.listening.katakana} pronunciation={pronunciation} />}
     {strokeKana && <StrokeOrder key={strokeKana} kana={strokeKana} />}
     <div className="actions">
       <button className="primary" disabled={saving} onClick={() => void save(row.id, [])}>Start assessment</button>
