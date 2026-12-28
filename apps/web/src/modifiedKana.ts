@@ -45,5 +45,5 @@ export function kanaMark(kana: string) {
 }
 
 export function kanaRecordingPath(kana: string, reading: string, baseUrl: string) {
-  return kanaMark(kana) ? undefined : `${baseUrl}audio/ja/${reading}.ogg`
+  return kana.length > 1 || kanaMark(kana) ? undefined : `${baseUrl}audio/ja/${reading}.ogg`
 }

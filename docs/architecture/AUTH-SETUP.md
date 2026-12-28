@@ -40,6 +40,8 @@ Apply the [eight-digit Player ID migration](../../supabase/migrations/2026122200
 
 ## Modified kana
 
+After the modified-kana grading migration, apply the [small-kana grading migration](../../supabase/migrations/20261228000100_yoon_progress.sql) before releasing the new small-kana lessons. Check that a Hiragana score and a partial Katakana quiz save and reload for a test account.
+
 For the five modified-kana rows, apply the [grading migration](../../supabase/migrations/20261226000200_modified_kana_progress.sql) before publishing the updated web app. In a disposable development database, run the [modified-kana SQL checks](../../supabase/tests/modified_kana_progress.sql). Confirm a signed-in learner can finish a new Hiragana quiz and resume a partial Katakana quiz in a second browser.
 
 ## Sensei preview

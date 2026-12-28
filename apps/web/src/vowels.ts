@@ -1,4 +1,5 @@
 import { modifiedKanaRows } from './modifiedKana.ts'
+import { yoonBasics, yoonMore } from './yoon.ts'
 
 export const vowels = [
   { kana: 'あ', reading: 'a', word: 'あさ', wordReading: 'asa', meaning: 'morning' },
@@ -94,10 +95,12 @@ export const lessons = {
   'hiragana-d-row': { title: 'Hiragana dakuten · D-row', label: 'Dakuten · D-row', cards: modifiedKanaRows.d, assessment: modifiedKanaRows.d },
   'hiragana-b-row': { title: 'Hiragana dakuten · B-row', label: 'Dakuten · B-row', cards: modifiedKanaRows.b, assessment: modifiedKanaRows.b },
   'hiragana-p-row': { title: 'Hiragana handakuten · P-row', label: 'Handakuten · P-row', cards: modifiedKanaRows.p, assessment: modifiedKanaRows.p },
+  'hiragana-yoon-basics': { title: 'Hiragana small ゃ・ゅ・ょ', label: 'Small kana · K and S', cards: yoonBasics, assessment: yoonBasics },
+  'hiragana-yoon-more': { title: 'Hiragana small kana · Ch and J', label: 'Small kana · Ch and J', cards: yoonMore, assessment: yoonMore },
 } as const
 export type LessonId = keyof typeof lessons
 export const basicLessonIds = ['hiragana-vowels', 'hiragana-k-row', 'hiragana-s-row', 'hiragana-t-row', 'hiragana-n-row', 'hiragana-h-row', 'hiragana-m-row', 'hiragana-y-row', 'hiragana-r-row', 'hiragana-final-kana'] as const
-export const lessonIds = [...basicLessonIds, 'hiragana-g-row', 'hiragana-z-row', 'hiragana-d-row', 'hiragana-b-row', 'hiragana-p-row'] as const
+export const lessonIds = [...basicLessonIds, 'hiragana-g-row', 'hiragana-z-row', 'hiragana-d-row', 'hiragana-b-row', 'hiragana-p-row', 'hiragana-yoon-basics', 'hiragana-yoon-more'] as const
 export const courseKanaCount = lessonIds.reduce((total, id) => total + lessons[id].cards.length, 0)
 
 export function previousLesson(lesson: LessonId): LessonId | undefined {

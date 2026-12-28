@@ -6,11 +6,12 @@ import { KanaLessonPath } from './KanaLessonPath.tsx'
 import { usePronunciation } from './usePronunciation.ts'
 import { StrokeOrder, type StrokeKana } from './StrokeOrder.tsx'
 import { kanaMark, kanaRecordingPath } from './modifiedKana.ts'
+import { toKatakana } from './yoon.ts'
 
 const rows = lessonIds.map(id => ({
   id, label: lessons[id].label,
   cards: [...lessons[id].cards].map(card => ({
-    kana: String.fromCodePoint(card.kana.codePointAt(0)! + 0x60) as StrokeKana, reading: card.reading,
+    kana: toKatakana(card.kana), reading: card.reading,
     recording: 'recording' in card ? card.recording : card.reading,
   })),
 }))
@@ -25,6 +26,8 @@ const markedWords: Partial<Record<LessonId, readonly (readonly [string, string, 
   'hiragana-d-row': [['ドア', 'doa', 'door'], ['ダンス', 'dansu', 'dance']],
   'hiragana-b-row': [['バス', 'basu', 'bus'], ['ベッド', 'beddo', 'bed']],
   'hiragana-p-row': [['パン', 'pan', 'bread'], ['ピアノ', 'piano', 'piano']],
+  'hiragana-yoon-basics': [['キャンプ', 'kyanpu', 'camping'], ['シャツ', 'shatsu', 'shirt'], ['ショー', 'shō', 'show']],
+  'hiragana-yoon-more': [['チャンス', 'chansu', 'chance'], ['チョコ', 'choko', 'chocolate'], ['ジュース', 'jūsu', 'juice']],
 }
 
 export function KatakanaLessons({ owner, onHome }: { owner: string | null; onHome: () => void }) {
@@ -191,6 +194,7 @@ export function KatakanaLessons({ owner, onHome }: { owner: string | null; onHom
     <h1 tabIndex={-1} ref={heading}>{lessonTitle}</h1>
     <p>Read each character and listen to its pronunciation.</p>
     {lessonMark && <p className="notice">Add {lessonMark.name} <span lang="ja">{lessonMark.symbol}</span> to the base kana to change its sound. For example, <span lang="ja">{lessonMark.base} → {row.cards[0].kana}</span>.</p>}
+    {row.cards[0].kana.length > 1 && <p className="notice">Small <span lang="ja">ャ・ュ・ョ</span> join the kana before them into one beat. Compare <span lang="ja">キヤ</span> (ki · ya, two beats) with <span lang="ja">キャ</span> (kya, one beat).</p>}
     {row.id === 'hiragana-d-row' && <p><span lang="ja">ヂ／ジ</span> share the reading <strong>ji</strong>, and <span lang="ja">ヅ／ズ</span> share <strong>zu</strong> in standard Japanese.</p>}
     <button className="romaji" aria-controls="kana-cards" onClick={() => setRomaji(value => !value)}>
       {romaji ? 'Hide Romaji' : 'Show Romaji'}
@@ -203,10 +207,10 @@ export function KatakanaLessons({ owner, onHome }: { owner: string | null; onHom
           pronunciation.play(card.kana, kanaRecordingPath(card.kana, card.recording, import.meta.env.BASE_URL))}>
           Hear kana{pronunciation.playing === card.kana && <span aria-hidden="true"> ♪</span>}
         </button>
-          <button aria-label={`Stroke order for ${card.kana}`}
+          {card.kana.length === 1 && <button aria-label={`Stroke order for ${card.kana}`}
             aria-pressed={strokeKana === card.kana}
             aria-controls={strokeKana === card.kana ? 'stroke-order' : undefined}
-            onClick={() => setStrokeKana(card.kana)}>Stroke order</button>
+            onClick={() => setStrokeKana(card.kana as StrokeKana)}>Stroke order</button>}
         </div>
       </li>)}
     </ul>

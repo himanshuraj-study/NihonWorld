@@ -630,6 +630,7 @@ function LearningApp({ user, accountNotice }: {
             <p className="notice"><span lang="ja">ふ</span> is written <strong>fu</strong> in Romaji. As particles, <span lang="ja">は</span> is read <strong>wa</strong> and <span lang="ja">へ</span> is read <strong>e</strong>. This assessment uses their basic readings, <strong>ha</strong> and <strong>he</strong>.</p>
           )}
           {lessonMark && <p className="notice">Add {lessonMark.name} <span lang="ja">{lessonMark.symbol}</span> to the base kana to change its sound. For example, <span lang="ja">{lessonMark.base} → {cards[0].kana}</span>.</p>}
+          {cards[0].kana.length > 1 && <p className="notice">Small <span lang="ja">ゃ・ゅ・ょ</span> join the kana before them into one beat. Compare <span lang="ja">きや</span> (ki · ya, two beats) with <span lang="ja">きゃ</span> (kya, one beat).</p>}
           {lessonId === 'hiragana-d-row' && <p><span lang="ja">ぢ／じ</span> share the reading <strong>ji</strong>, and <span lang="ja">づ／ず</span> share <strong>zu</strong> in standard Japanese. Learn which spelling each word uses.</p>}
           {lessonId === 'hiragana-final-kana' && showRomaji && (
             <p className="notice"><span lang="ja">を</span> is labeled <strong>wo</strong> in the kana chart. As a particle, it marks the object of a verb and usually sounds like <strong>o</strong>. The recording uses this common pronunciation. <span lang="ja">ん</span> is a nasal sound, as in <span lang="ja">ほん</span> (<strong>hon</strong>).</p>
@@ -656,14 +657,14 @@ function LearningApp({ user, accountNotice }: {
                   <button onClick={() => pronunciation.play(vowel.word)} aria-label={`Hear word ${vowel.word}`}>
                     Hear word{pronunciation.playing === vowel.word && <span aria-hidden="true"> ♪</span>}
                   </button>
-                  <button
-                    onClick={() => setStrokeKana(vowel.kana)}
+                  {vowel.kana.length === 1 && <button
+                    onClick={() => setStrokeKana(vowel.kana as StrokeKana)}
                     aria-label={`Stroke order for ${vowel.kana}`}
                     aria-controls={strokeKana === vowel.kana ? 'stroke-order' : undefined}
                     aria-pressed={strokeKana === vowel.kana}
                   >
                     Stroke order
-                  </button>
+                  </button>}
                 </div>
               </li>
             ))}

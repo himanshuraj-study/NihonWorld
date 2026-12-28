@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { assessmentItems, basicLessonIds, courseKanaCount, isLessonUnlocked, lessonIds, lessons, scoreAssessment } from '../src/vowels.ts'
 import { kanaMark, kanaRecordingPath } from '../src/modifiedKana.ts'
+import { toKatakana } from '../src/yoon.ts'
 
 const correct = assessmentItems.map(item => item.reading)
 
@@ -114,8 +115,8 @@ test('every basic kana has a recording and every course kana has an assessment a
     for (const card of cards) {
       const { kana, reading, recording: audio = reading } = card
       const mark = kanaMark(kana)
-      assert.ok(strokes[mark?.base ?? kana]?.length, `${kana} must have base stroke data`)
-      if (mark) {
+      if (kana.length === 1) assert.ok(strokes[mark?.base ?? kana]?.length, `${kana} must have base stroke data`)
+      if (mark || kana.length > 1) {
         assert.equal(kanaRecordingPath(kana, reading, '/'), undefined)
         continue
       }
@@ -127,9 +128,8 @@ test('every basic kana has a recording and every course kana has an assessment a
 
 test('modified kana rows unlock sequentially and share their grading keys with Supabase', () => {
   const migration = readFileSync(new URL('../../../supabase/migrations/20261226000200_modified_kana_progress.sql', import.meta.url), 'utf8')
-  const newRows = lessonIds.slice(basicLessonIds.length)
+  const newRows = lessonIds.slice(basicLessonIds.length, 15)
   assert.equal(newRows.length, 5)
-  assert.equal(courseKanaCount, 71)
   for (const [index, id] of newRows.entries()) {
     const previous = lessonIds[basicLessonIds.length + index - 1]
     const { cards, assessment } = lessons[id]
@@ -144,4 +144,24 @@ test('modified kana rows unlock sequentially and share their grading keys with S
     assert.ok(migration.includes(`when '${id}' then ${sqlArray(cards.map(card => card.reading))}`))
   }
   assert.deepEqual(lessons['hiragana-d-row'].cards.slice(1, 3).map(card => card.reading), ['ji', 'zu'])
+})
+
+test('small kana keep both characters in Katakana and are graded in both scripts', () => {
+  const migration = readFileSync(new URL('../../../supabase/migrations/20261228000100_yoon_progress.sql', import.meta.url), 'utf8')
+  assert.equal(courseKanaCount, 83)
+  assert.equal(toKatakana('きゃ'), 'キャ')
+  assert.equal(toKatakana('じゅ'), 'ジュ')
+  for (const [id, previous, position] of [
+    ['hiragana-yoon-basics', 'hiragana-p-row', 16],
+    ['hiragana-yoon-more', 'hiragana-yoon-basics', 17],
+  ]) {
+    assert.equal(isLessonUnlocked(id, {}), false)
+    assert.equal(isLessonUnlocked(id, { [previous]: { completed: true } }), true)
+    const answers = lessons[id].assessment.map(card => card.reading)
+    assert.equal(scoreAssessment([...answers.slice(0, 4), 'x', 'x'], id)?.passed, false)
+    assert.equal(scoreAssessment([...answers.slice(0, 5), 'x'], id)?.passed, true)
+    const key = `array[${answers.map(answer => `'${answer}'`).join(',')}]`
+    assert.ok(migration.includes(`(${position}, '${id}', ${key})`))
+    assert.ok(migration.includes(`when '${id}' then ${key}`))
+  }
 })
