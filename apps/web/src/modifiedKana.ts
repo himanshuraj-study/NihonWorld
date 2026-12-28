@@ -39,11 +39,12 @@ export const modifiedKanaRows = {
 export type ModifiedHiragana = (typeof modifiedKanaRows)[keyof typeof modifiedKanaRows][number]['kana']
 
 export function kanaMark(kana: string) {
+  if (kana.length !== 1) return
   const [base, mark] = kana.normalize('NFD')
   if (mark === '\u3099') return { base, name: 'dakuten', symbol: '゛' }
   if (mark === '\u309A') return { base, name: 'handakuten', symbol: '゜' }
 }
 
 export function kanaRecordingPath(kana: string, reading: string, baseUrl: string) {
-  return kanaMark(kana) ? undefined : `${baseUrl}audio/ja/${reading}.ogg`
+  return kana.length > 1 || kanaMark(kana) ? undefined : `${baseUrl}audio/ja/${reading}.ogg`
 }

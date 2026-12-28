@@ -6,13 +6,18 @@ import { KanaLessonPath } from './KanaLessonPath.tsx'
 import { usePronunciation } from './usePronunciation.ts'
 import { StrokeOrder, type StrokeKana } from './StrokeOrder.tsx'
 import { kanaMark, kanaRecordingPath } from './modifiedKana.ts'
+import { toKatakana } from './yoon.ts'
+import { rhythmLesson, rhythmRecordingPath } from './kanaRhythm.ts'
+import { KanaRhythmListening } from './KanaRhythmListening.tsx'
 
 const rows = lessonIds.map(id => ({
   id, label: lessons[id].label,
-  cards: [...lessons[id].cards].map(card => ({
-    kana: String.fromCodePoint(card.kana.codePointAt(0)! + 0x60) as StrokeKana, reading: card.reading,
-    recording: 'recording' in card ? card.recording : card.reading,
-  })),
+  cards: rhythmLesson(id)?.katakana.map(card => ({ ...card, recording: card.reading })) ??
+    [...lessons[id].cards].map(card => ({
+      kana: toKatakana(card.kana), reading: card.reading,
+      recording: 'recording' in card ? card.recording : card.reading,
+      meaning: undefined,
+    })),
 }))
 const readings = rows.flatMap(row => row.cards.map(card => card.reading))
 const loanwords = [
@@ -25,6 +30,8 @@ const markedWords: Partial<Record<LessonId, readonly (readonly [string, string, 
   'hiragana-d-row': [['ドア', 'doa', 'door'], ['ダンス', 'dansu', 'dance']],
   'hiragana-b-row': [['バス', 'basu', 'bus'], ['ベッド', 'beddo', 'bed']],
   'hiragana-p-row': [['パン', 'pan', 'bread'], ['ピアノ', 'piano', 'piano']],
+  'hiragana-yoon-basics': [['キャンプ', 'kyanpu', 'camping'], ['シャツ', 'shatsu', 'shirt'], ['ショー', 'shō', 'show']],
+  'hiragana-yoon-more': [['チャンス', 'chansu', 'chance'], ['チョコ', 'choko', 'chocolate'], ['ジュース', 'jūsu', 'juice']],
 }
 
 export function KatakanaLessons({ owner, onHome }: { owner: string | null; onHome: () => void }) {
@@ -43,6 +50,7 @@ export function KatakanaLessons({ owner, onHome }: { owner: string | null; onHom
   const next = useRef<HTMLButtonElement>(null)
   const row = rows.find(item => item.id === rowId) ?? rows[0]
   const lessonTitle = `Katakana ${row.label}`
+  const rhythm = rhythmLesson(row.id)
   const lessonMark = kanaMark(row.cards[0].kana)
   const pronunciation = usePronunciation(!path && answers === null)
   const question = answers && row.cards[answers.length]
@@ -147,7 +155,7 @@ export function KatakanaLessons({ owner, onHome }: { owner: string | null; onHom
     return <main className="welcome study assessment">
       <p className="eyebrow">Question {answers.length + 1} of {row.cards.length}</p>
       <progress className="level-progress" aria-label="Assessment progress" value={answers.length + 1} max={row.cards.length} />
-      <h1 tabIndex={-1} ref={heading}>Read the kana</h1>
+      <h1 tabIndex={-1} ref={heading}>{rhythm ? 'Read the word' : 'Read the kana'}</h1>
       <p>Choose the reading that matches. The pass mark is {passMark}%.</p>
       <div className="prompt kana" lang="ja">{question.kana}</div>
       <KanaChoices options={[...options.slice(offset), ...options.slice(0, offset)]}
@@ -186,11 +194,16 @@ export function KatakanaLessons({ owner, onHome }: { owner: string | null; onHom
     </main>
   }
 
-  return <main className="welcome study lesson">
+  return <main className={`welcome study lesson${rhythm ? ' rhythm-study' : ''}`}>
     <p className="eyebrow">Katakana · Lesson {rows.indexOf(row) + 1} of {rows.length}</p>
     <h1 tabIndex={-1} ref={heading}>{lessonTitle}</h1>
-    <p>Read each character and listen to its pronunciation.</p>
+    {!rhythm && <p>Read each character and listen to its pronunciation.</p>}
     {lessonMark && <p className="notice">Add {lessonMark.name} <span lang="ja">{lessonMark.symbol}</span> to the base kana to change its sound. For example, <span lang="ja">{lessonMark.base} → {row.cards[0].kana}</span>.</p>}
+    {rhythm ? <aside className="rhythm-note">
+      <p>{rhythm.note.katakana}</p>
+      <a href="#rhythm-listening">Jump to listening practice ↓</a>
+    </aside> :
+      row.cards[0].kana.length > 1 && <p className="notice">Small <span lang="ja">ャ・ュ・ョ</span> join the kana before them into one beat. Compare <span lang="ja">キヤ</span> (ki · ya, two beats) with <span lang="ja">キャ</span> (kya, one beat).</p>}
     {row.id === 'hiragana-d-row' && <p><span lang="ja">ヂ／ジ</span> share the reading <strong>ji</strong>, and <span lang="ja">ヅ／ズ</span> share <strong>zu</strong> in standard Japanese.</p>}
     <button className="romaji" aria-controls="kana-cards" onClick={() => setRomaji(value => !value)}>
       {romaji ? 'Hide Romaji' : 'Show Romaji'}
@@ -199,19 +212,23 @@ export function KatakanaLessons({ owner, onHome }: { owner: string | null; onHom
       {row.cards.map(card => <li key={card.kana} className="kana-card">
         <strong className="kana" lang="ja">{card.kana}</strong>
         {romaji && <strong className="reading-hint">{card.reading}</strong>}
-        <div className="audio-actions"><button aria-label={`Hear kana ${card.kana}`} onClick={() =>
-          pronunciation.play(card.kana, kanaRecordingPath(card.kana, card.recording, import.meta.env.BASE_URL))}>
-          Hear kana{pronunciation.playing === card.kana && <span aria-hidden="true"> ♪</span>}
+        {card.meaning && <span>{card.meaning}</span>}
+        <div className="audio-actions"><button aria-label={`Hear ${rhythm ? 'word' : 'kana'} ${card.kana}`} onClick={() =>
+          pronunciation.play(card.kana, rhythm
+            ? rhythmRecordingPath(card.kana, import.meta.env.BASE_URL)
+            : kanaRecordingPath(card.kana, card.recording, import.meta.env.BASE_URL))}>
+          {rhythm ? 'Hear word' : 'Hear kana'}{!pronunciation.source && pronunciation.playing === card.kana && <span aria-hidden="true"> ♪</span>}
         </button>
-          <button aria-label={`Stroke order for ${card.kana}`}
+          {card.kana.length === 1 && <button aria-label={`Stroke order for ${card.kana}`}
             aria-pressed={strokeKana === card.kana}
             aria-controls={strokeKana === card.kana ? 'stroke-order' : undefined}
-            onClick={() => setStrokeKana(card.kana)}>Stroke order</button>
+            onClick={() => setStrokeKana(card.kana as StrokeKana)}>Stroke order</button>}
         </div>
       </li>)}
     </ul>
     {row.id === 'hiragana-final-kana' && <p><span lang="ja">ヲ</span> is usually pronounced “o” in modern Japanese. The chart uses “wo” to distinguish it from <span lang="ja">オ</span>.</p>}
-    {pronunciation.message && <p className="notice" role="status">{pronunciation.message}</p>}
+    {!pronunciation.source && pronunciation.message && <p className="notice" role="status">{pronunciation.message}</p>}
+    {rhythm && <KanaRhythmListening key={row.id} pairs={rhythm.listening.katakana} pronunciation={pronunciation} />}
     {strokeKana && <StrokeOrder key={strokeKana} kana={strokeKana} />}
     <div className="actions">
       <button className="primary" disabled={saving} onClick={() => void save(row.id, [])}>Start assessment</button>
@@ -219,12 +236,14 @@ export function KatakanaLessons({ owner, onHome }: { owner: string | null; onHom
       <button onClick={onHome}>Home</button>
     </div>
     {saveStatus}
-    <h3>Try common loanwords</h3>
-    <p>The mark <span lang="ja">ー</span> lengthens the vowel before it. In <span lang="ja">ケーキ</span>, the first e sound is held longer.</p>
-    <ul className="library-grid word-list">
-      {(markedWords[row.id] ?? loanwords).map(([word, reading, meaning]) => <li key={word} className="library-card">
-        <strong lang="ja">{word}</strong><span>{reading} · {meaning}</span>
-      </li>)}
-    </ul>
+    {!rhythm && <>
+      <h3>Try common loanwords</h3>
+      <p>The mark <span lang="ja">ー</span> lengthens the vowel before it. In <span lang="ja">ケーキ</span>, the first e sound is held longer.</p>
+      <ul className="library-grid word-list">
+        {(markedWords[row.id] ?? loanwords).map(([word, reading, meaning]) => <li key={word} className="library-card">
+          <strong lang="ja">{word}</strong><span>{reading} · {meaning}</span>
+        </li>)}
+      </ul>
+    </>}
   </main>
 }

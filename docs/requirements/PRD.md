@@ -157,6 +157,12 @@ Signed-in learners resume their last Katakana row and saved quiz checkpoint acro
 
 Both kana paths include four dakuten rows and the handakuten P-row. Each row has five study cards and a graded quiz. Hiragana unlocks them in order after the basic rows. Katakana keeps open row selection. New scores use the same storage as the existing rows, and the Basic Hiragana badge still requires the original ten rows.
 
+Both paths also introduce small ゃ・ゅ・ょ and ャ・ュ・ョ through two lessons with six common combinations each. These lessons compare the timing of full-size and small kana and use the existing quiz and progress flows.
+
+Each path includes a lesson on small っ or ッ and a lesson on long vowels. The five-word quizzes use examples specific to each script. The [bundled word audio](AUDIO-CREDITS.md#timing-lesson-words) plays on lesson cards and in listening drills without a Japanese system voice.
+
+These timing lessons also include optional listening drills. Play a word to enable its two spelling choices, replay it as needed and see the answer after selecting a choice. The drills show a practice score and the separate lesson assessment determines saved completion.
+
 Kanji opens to study cards, with the last lesson selected for signed-in learners. A saved quiz checkpoint can be resumed from the study cards across devices. The lesson selector marks lessons with a best score of at least 70% on a full quiz as completed. Guest Kanji practice is session-only.
 
 Each beginner Kanji study card offers an animated stroke-order diagram with numbered starting points, replay and individual stroke controls.

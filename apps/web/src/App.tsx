@@ -36,6 +36,8 @@ import { GuestVillage } from './GuestVillage.tsx'
 import { villageStart } from './villageMap.ts'
 import { basicLessonIds, isLessonUnlocked, lessonIds, lessons, nextLesson, passMark, scoreAssessment, type AssessmentResult, type LessonId } from './vowels.ts'
 import { kanaMark, kanaRecordingPath } from './modifiedKana.ts'
+import { rhythmLesson, rhythmRecordingPath } from './kanaRhythm.ts'
+import { KanaRhythmListening } from './KanaRhythmListening.tsx'
 
 type Page = 'welcome' | 'lesson' | 'assessment' | 'result' | 'practice' | 'village' | 'journal' | 'quest' | 'trailQuest' | 'account' | 'tutor' | 'library' | 'players'
 type SaveStatus = 'idle' | 'saving' | 'saved' | 'error'
@@ -212,6 +214,7 @@ function LearningApp({ user, accountNotice }: {
   const basicKanaComplete = basicLessonIds.every(id => progress[id]?.completed)
   const courseComplete = lessonIds.every(id => progress[id]?.completed)
   const lessonMark = kanaMark(cards[0].kana)
+  const rhythm = rhythmLesson(lessonId)
   const completedLessons = lessonIds.filter(id => progress[id]?.completed)
   const guestLook = earnedLook(settings.look, completedLessons.length)
   const profileLook = owner ? earnedLook(accountAvatar?.look ?? defaultLook, completedLessons.length) : guestLook
@@ -266,7 +269,8 @@ function LearningApp({ user, accountNotice }: {
     setAutomatic(true)
     if (settings.audio) {
       const first = lessons[id].cards[0]
-      pronunciation.play(first.kana, kanaRecordingPath(first.kana, first.reading, import.meta.env.BASE_URL))
+      pronunciation.play(first.kana, rhythmRecordingPath(first.kana, import.meta.env.BASE_URL)
+        ?? kanaRecordingPath(first.kana, first.reading, import.meta.env.BASE_URL))
     }
     setStrokeKana(null)
     setQuestionIndex(0)
@@ -327,7 +331,7 @@ function LearningApp({ user, accountNotice }: {
   const title = {
     welcome: 'NihonWorld',
     lesson: lessonTitle,
-    assessment: 'Read the kana',
+    assessment: rhythm ? 'Read the word' : 'Read the kana',
     result: result?.passed ? 'Lesson passed' : 'Review your answers',
     practice: 'Mixed Hiragana practice',
     village: 'Village',
@@ -614,7 +618,7 @@ function LearningApp({ user, accountNotice }: {
   }
 
   return (
-    <main className={`welcome study ${page}`}>
+    <main className={`welcome study ${page}${rhythm && page === 'lesson' ? ' rhythm-study' : ''}`}>
       {!owner && page !== 'result' && <StudyTime active minutes={settings.minutes} />}
       <p className="eyebrow">{page === 'assessment' ? `Question ${questionIndex + 1} of ${assessmentItems.length}` : `Hiragana · Lesson ${lessonIds.indexOf(lessonId) + 1} of ${lessonIds.length}`}</p>
       {page === 'assessment' && <progress className="level-progress" aria-label="Assessment progress" value={questionIndex + 1} max={assessmentItems.length} />}
@@ -622,7 +626,7 @@ function LearningApp({ user, accountNotice }: {
 
       {page === 'lesson' && (
         <>
-          <p>Read each character and see how it appears in a word.</p>
+          {!rhythm && <p>Read each character and see how it appears in a word.</p>}
           {lessonId === 'hiragana-t-row' && showRomaji && (
             <p className="notice">In this row, <span lang="ja">ち</span> is <strong>chi</strong> and <span lang="ja">つ</span> is <strong>tsu</strong>. Listen to each sound before the assessment.</p>
           )}
@@ -630,6 +634,11 @@ function LearningApp({ user, accountNotice }: {
             <p className="notice"><span lang="ja">ふ</span> is written <strong>fu</strong> in Romaji. As particles, <span lang="ja">は</span> is read <strong>wa</strong> and <span lang="ja">へ</span> is read <strong>e</strong>. This assessment uses their basic readings, <strong>ha</strong> and <strong>he</strong>.</p>
           )}
           {lessonMark && <p className="notice">Add {lessonMark.name} <span lang="ja">{lessonMark.symbol}</span> to the base kana to change its sound. For example, <span lang="ja">{lessonMark.base} → {cards[0].kana}</span>.</p>}
+          {rhythm ? <aside className="rhythm-note">
+            <p>{rhythm.note.hiragana}</p>
+            <a href="#rhythm-listening">Jump to listening practice ↓</a>
+          </aside> :
+            cards[0].kana.length > 1 && <p className="notice">Small <span lang="ja">ゃ・ゅ・ょ</span> join the kana before them into one beat. Compare <span lang="ja">きや</span> (ki · ya, two beats) with <span lang="ja">きゃ</span> (kya, one beat).</p>}
           {lessonId === 'hiragana-d-row' && <p><span lang="ja">ぢ／じ</span> share the reading <strong>ji</strong>, and <span lang="ja">づ／ず</span> share <strong>zu</strong> in standard Japanese. Learn which spelling each word uses.</p>}
           {lessonId === 'hiragana-final-kana' && showRomaji && (
             <p className="notice"><span lang="ja">を</span> is labeled <strong>wo</strong> in the kana chart. As a particle, it marks the object of a verb and usually sounds like <strong>o</strong>. The recording uses this common pronunciation. <span lang="ja">ん</span> is a nasal sound, as in <span lang="ja">ほん</span> (<strong>hon</strong>).</p>
@@ -646,31 +655,35 @@ function LearningApp({ user, accountNotice }: {
                 data-recalls={automatic ? Math.min(4, evidence.get(vowel.kana)?.recalls ?? 0) : 0}>
                 <strong className="kana" lang="ja">{vowel.kana}</strong>
                 {showRomaji && <strong className="reading-hint">{vowel.reading}</strong>}
-                <span className="example" lang="ja">{vowel.word}</span>
-                {showRomaji && <span className="reading-hint">{vowel.wordReading}</span>}
+                {!rhythm && <span className="example" lang="ja">{vowel.word}</span>}
+                {!rhythm && showRomaji && <span className="reading-hint">{vowel.wordReading}</span>}
                 <span>{vowel.meaning}</span>
                 <div className="audio-actions">
-                  <button onClick={() => pronunciation.play(vowel.kana, kanaRecordingPath(vowel.kana, 'recording' in vowel ? vowel.recording : vowel.reading, import.meta.env.BASE_URL))} aria-label={`Hear kana ${vowel.kana}`}>
-                    Hear kana{pronunciation.playing === vowel.kana && <span aria-hidden="true"> ♪</span>}
+                  <button onClick={() => pronunciation.play(vowel.kana, rhythm
+                    ? rhythmRecordingPath(vowel.kana, import.meta.env.BASE_URL)
+                    : kanaRecordingPath(vowel.kana, 'recording' in vowel ? vowel.recording : vowel.reading, import.meta.env.BASE_URL))}
+                    aria-label={`Hear ${rhythm ? 'word' : 'kana'} ${vowel.kana}`}>
+                    {rhythm ? 'Hear word' : 'Hear kana'}{!pronunciation.source && pronunciation.playing === vowel.kana && <span aria-hidden="true"> ♪</span>}
                   </button>
-                  <button onClick={() => pronunciation.play(vowel.word)} aria-label={`Hear word ${vowel.word}`}>
+                  {!rhythm && <button onClick={() => pronunciation.play(vowel.word)} aria-label={`Hear word ${vowel.word}`}>
                     Hear word{pronunciation.playing === vowel.word && <span aria-hidden="true"> ♪</span>}
-                  </button>
-                  <button
-                    onClick={() => setStrokeKana(vowel.kana)}
+                  </button>}
+                  {vowel.kana.length === 1 && <button
+                    onClick={() => setStrokeKana(vowel.kana as StrokeKana)}
                     aria-label={`Stroke order for ${vowel.kana}`}
                     aria-controls={strokeKana === vowel.kana ? 'stroke-order' : undefined}
                     aria-pressed={strokeKana === vowel.kana}
                   >
                     Stroke order
-                  </button>
+                  </button>}
                 </div>
               </li>
             ))}
           </ul>
           <div role="status">
-            {pronunciation.message && <p className="notice">{pronunciation.message}</p>}
+            {!pronunciation.source && pronunciation.message && <p className="notice">{pronunciation.message}</p>}
           </div>
+          {rhythm && <KanaRhythmListening key={lessonId} pairs={rhythm.listening.hiragana} pronunciation={pronunciation} />}
           {strokeKana && <StrokeOrder key={strokeKana} kana={strokeKana} />}
           <div className="actions">
             <button className="primary" onClick={startAssessment}>Start assessment</button>
@@ -683,7 +696,7 @@ function LearningApp({ user, accountNotice }: {
         <>
           <p>{lessonId === 'hiragana-final-kana' ? 'Choose the matching kana chart label.' : 'Choose the reading that matches.'} The pass mark is {passMark}%.</p>
           <div className="prompt kana" lang="ja">{item.kana}</div>
-          <KanaChoices options={cards.map(card => card.reading)} answer={submitted} correctAnswer={item.reading}
+          <KanaChoices options={cards.map((_, index) => cards[(index + (rhythm ? questionIndex * 2 + 1 : 0)) % cards.length].reading)} answer={submitted} correctAnswer={item.reading}
             onSelect={reading => setAnswers(previous => previous.length === questionIndex ? [...previous, reading] : previous)} />
           {submitted !== undefined && (
             <p className="notice study-feedback" data-correct={submitted === item.reading} role="status">

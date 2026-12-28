@@ -53,4 +53,12 @@ The local Ogg Vorbis clips in `apps/web/public/audio/ja` are from Wikimedia Comm
 | を | `o.ogg` | Shares the recording for お to demonstrate the usual particle pronunciation. [Hiragana guide](https://guidetojapanese.org/learn/complete/hiragana) |
 | ん | `n.ogg` | Hakatanoshio117117 · [Japanese N.ogg](https://commons.wikimedia.org/wiki/File:Japanese_N.ogg) |
 
-The example words use the browser's Japanese speech synthesis voice when one is available. [Speech synthesis voice selection](https://developer.mozilla.org/en-US/docs/Web/API/SpeechSynthesisUtterance/voice)
+Example words outside the timing lessons use the browser's Japanese speech synthesis voice when one is available. [Speech synthesis voice selection](https://developer.mozilla.org/en-US/docs/Web/API/SpeechSynthesisUtterance/voice)
+
+## Timing lesson words
+
+The 21 WAV files in `apps/web/public/audio/ja/rhythm` cover the four small-tsu and long-vowel lessons and their listening drills. They were synthesized with [Open JTalk](https://open-jtalk.sourceforge.net/) using [pyopenjtalk-plus 0.4.1.post11](https://pypi.org/project/pyopenjtalk-plus/0.4.1.post11/). The clips were volume-normalized and saved as 24 kHz mono PCM.
+
+HTS Voice “Mei (Normal)” © 2009–2013 Nagoya Institute of Technology, released by the MMDAgent Project Team. [MMDAgent licensing](https://mmdagent.wordpress.com/tag/license/) · [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
+
+The Hiragana inputs for the voiced clips were 来て, 切手, 坂, 作家, 切符, おばさん, おばあさん, おじさん, おじいさん and 氷. The Katakana inputs use the displayed spellings, including バグ and バッグ.

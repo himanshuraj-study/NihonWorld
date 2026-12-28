@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 
+type PlaybackOptions = { onHeard?: () => void; source?: 'listening' }
+
 export function usePronunciation(enabled: boolean) {
   const utterance = useRef<SpeechSynthesisUtterance | null>(null)
   const clip = useRef<HTMLAudioElement | null>(null)
   const [message, setMessage] = useState('')
   const [playing, setPlaying] = useState<string | null>(null)
+  const [source, setSource] = useState<PlaybackOptions['source']>()
 
   useEffect(() => {
     if (!enabled) return
@@ -28,8 +31,9 @@ export function usePronunciation(enabled: boolean) {
     }
   }
 
-  function play(text: string, recording?: string, onHeard?: () => void) {
+  function play(text: string, recording?: string, { onHeard, source }: PlaybackOptions = {}) {
     cancelPlayback()
+    setSource(source)
     setPlaying(null)
     setMessage('')
 
@@ -61,7 +65,7 @@ export function usePronunciation(enabled: boolean) {
         void audio.play().catch((error: unknown) => {
           if (clip.current !== audio) return
           if (error instanceof DOMException && error.name === 'NotAllowedError') {
-            finish('The browser blocked audio playback. Allow sound for this site, then select Hear kana again.')
+            finish('The browser blocked audio playback. Allow sound for this site, then select the audio button again.')
           } else {
             retryRecording()
           }
@@ -76,7 +80,7 @@ export function usePronunciation(enabled: boolean) {
           tryPlayback()
           return
         }
-        finish('The recording could not load or play. Reload this page and try Hear kana again.')
+        finish('The recording could not load or play. Select the audio button to try again.')
       }
       tryPlayback()
       return
@@ -125,9 +129,10 @@ export function usePronunciation(enabled: boolean) {
 
   function stop() {
     cancelPlayback()
+    setSource(undefined)
     setPlaying(null)
     setMessage('')
   }
 
-  return { message, playing, play, stop }
+  return { message, playing, source, play, stop }
 }
