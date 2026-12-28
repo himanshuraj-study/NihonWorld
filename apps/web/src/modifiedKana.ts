@@ -39,6 +39,7 @@ export const modifiedKanaRows = {
 export type ModifiedHiragana = (typeof modifiedKanaRows)[keyof typeof modifiedKanaRows][number]['kana']
 
 export function kanaMark(kana: string) {
+  if (kana.length !== 1) return
   const [base, mark] = kana.normalize('NFD')
   if (mark === '\u3099') return { base, name: 'dakuten', symbol: '゛' }
   if (mark === '\u309A') return { base, name: 'handakuten', symbol: '゜' }

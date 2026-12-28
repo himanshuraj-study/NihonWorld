@@ -29,7 +29,7 @@ export function AccountDashboard({ owner, progress, available, onLesson, onPract
             <p><strong>{completed.length} of {lessonIds.length}</strong> lessons passed</p>
             <progress className="level-progress" aria-label="Hiragana lessons passed"
               value={completed.length} max={lessonIds.length} />
-            <p>{kanaCovered} of {courseKanaCount} kana covered in completed lessons</p>
+            <p>{kanaCovered} of {courseKanaCount} study cards covered in completed lessons</p>
           </section>
           {completed.length ? <ReviewDashboard key={owner} owner={owner} completed={completed} onPractice={onPractice} /> : (
             <section className="stats" aria-labelledby="account-practice">
