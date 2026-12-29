@@ -551,6 +551,10 @@ function LearningApp({ user, accountNotice }: {
             </div>
         </section>
         <nav className="library-shortcuts" aria-label="Explore Japanese learning">
+          {accountsAvailable && <button onClick={() => owner ? navigateHome('players') : openAccount()}>
+            <span className="library-glyph" aria-hidden="true">1v1</span>
+            <span><strong>1v1 Duel</strong><small>{owner ? 'Challenge a friend to Hiragana' : 'Sign in to challenge a friend'}</small></span>
+          </button>}
           <button className="sensei-shortcut" onClick={() => navigateHome('tutor')}>
             <span className="library-glyph" lang="ja" aria-hidden="true">先</span>
             <span><strong>Ask Sensei</strong><small>{owner ? 'Japanese explanations and practice' : 'Try the scripted tutor demo'}</small></span>
