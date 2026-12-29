@@ -8,7 +8,7 @@ import { StrokeOrder, type StrokeKana } from './StrokeOrder.tsx'
 import { kanaMark, kanaRecordingPath } from './modifiedKana.ts'
 import { toKatakana } from './yoon.ts'
 import { rhythmLesson, rhythmRecordingPath } from './kanaRhythm.ts'
-import { KanaRhythmListening } from './KanaRhythmListening.tsx'
+import { JumpToRhythmListening, KanaRhythmListening } from './KanaRhythmListening.tsx'
 
 const rows = lessonIds.map(id => ({
   id, label: lessons[id].label,
@@ -34,13 +34,28 @@ const markedWords: Partial<Record<LessonId, readonly (readonly [string, string, 
   'hiragana-yoon-more': [['チャンス', 'chansu', 'chance'], ['チョコ', 'choko', 'chocolate'], ['ジュース', 'jūsu', 'juice']],
 }
 
-export function KatakanaLessons({ owner, onHome }: { owner: string | null; onHome: () => void }) {
-  const [path, setPath] = useState(true)
+export type KatakanaScreen = { rowId: LessonId; quiz: boolean }
+
+export function KatakanaLessons({ owner, screen, onScreen, onHome }: {
+  owner: string | null
+  screen?: KatakanaScreen
+  onScreen: (screen?: KatakanaScreen) => void
+  onHome: () => void
+}) {
+  const path = !screen
   const [romaji, setRomaji] = useState(true)
   const [strokeKana, setStrokeKana] = useState<StrokeKana>()
-  const [rowId, setRowId] = useState<LessonId>(lessonIds[0])
-  const [answers, setAnswers] = useState<string[] | null>(null)
+  const [savedRow, setRowId] = useState<LessonId>(lessonIds[0])
+  const [checkpoint, setAnswers] = useState<string[] | null>(null)
+  const rowId = screen?.rowId ?? savedRow
+  const answers = (path || screen?.quiz) && rowId === savedRow ? checkpoint : null
   const [selected, setSelected] = useState<string>()
+  const [previousScreen, rememberScreen] = useState(screen)
+  if (screen !== previousScreen) {
+    rememberScreen(screen)
+    setStrokeKana(undefined)
+    setSelected(undefined)
+  }
   const [scores, setScores] = useState<Partial<Record<LessonId, number>>>({})
   const [loadState, setLoadState] = useState<'loading' | 'ready' | 'failed'>(owner ? 'loading' : 'ready')
   const [attempt, setAttempt] = useState(0)
@@ -132,7 +147,7 @@ export function KatakanaLessons({ owner, onHome }: { owner: string | null; onHom
       <h1 ref={heading} tabIndex={-1}>{lessonTitle}</h1>
       <p className="sample" lang="ja">{row.cards.map(card => card.kana).join('　')}</p>
     </section>
-    <div className="actions"><button className="primary" onClick={() => setPath(false)}>
+    <div className="actions"><button className="primary" onClick={() => onScreen({ rowId, quiz: answers !== null })}>
       {answers?.length === row.cards.length ? 'View last result' : answers ? 'Resume assessment' : 'Open lesson'} →
     </button></div>
     <div className="section-title"><h2>Katakana path</h2><span>{rows.filter(item => completed(item.id)).length} / {rows.length} lessons</span></div>
@@ -142,7 +157,7 @@ export function KatakanaLessons({ owner, onHome }: { owner: string | null; onHom
       status: scores[item.id] !== undefined ? `${completed(item.id) ? '✓ ' : 'Retry · '}${scores[item.id]}%` :
         item.id === rowId ? 'Up next →' : 'Open →',
       open: async () => {
-        if (item.id === rowId || await save(item.id, null)) setPath(false)
+        if (item.id === rowId || await save(item.id, null)) onScreen({ rowId: item.id, quiz: item.id === rowId && answers !== null })
       },
     }))} />
     {saveStatus}
@@ -168,8 +183,8 @@ export function KatakanaLessons({ owner, onHome }: { owner: string | null; onHom
           onClick={() => { if (selected !== undefined) void save(row.id, [...answers, selected]) }}>
           {answers.length + 1 === row.cards.length ? 'See results' : 'Next question'}
         </button>
-        <button disabled={saving} onClick={() => void save(row.id, null)}>Back to lesson</button>
-        <button disabled={saving} onClick={() => setPath(true)}>Katakana path</button>
+        <button disabled={saving} onClick={() => onScreen({ rowId, quiz: false })}>Back to lesson</button>
+        <button disabled={saving} onClick={() => onScreen()}>Katakana path</button>
       </div>
       {saveStatus}
     </main>
@@ -187,8 +202,8 @@ export function KatakanaLessons({ owner, onHome }: { owner: string | null; onHom
         {missed.map(card => <li key={card.kana}><span lang="ja">{card.kana}</span> · {card.reading}</li>)}</ul>}
       <div className="actions">
         <button disabled={saving} onClick={() => void save(row.id, [])}>Try this row again</button>
-        <button disabled={saving} onClick={() => void save(row.id, null)}>Back to lesson</button>
-        <button disabled={saving} onClick={() => setPath(true)}>Katakana path</button>
+        <button disabled={saving} onClick={() => onScreen({ rowId, quiz: false })}>Back to lesson</button>
+        <button disabled={saving} onClick={() => onScreen()}>Katakana path</button>
       </div>
       {saveStatus}
     </main>
@@ -201,7 +216,7 @@ export function KatakanaLessons({ owner, onHome }: { owner: string | null; onHom
     {lessonMark && <p className="notice">Add {lessonMark.name} <span lang="ja">{lessonMark.symbol}</span> to the base kana to change its sound. For example, <span lang="ja">{lessonMark.base} → {row.cards[0].kana}</span>.</p>}
     {rhythm ? <aside className="rhythm-note">
       <p>{rhythm.note.katakana}</p>
-      <a href="#rhythm-listening">Jump to listening practice ↓</a>
+      <JumpToRhythmListening />
     </aside> :
       row.cards[0].kana.length > 1 && <p className="notice">Small <span lang="ja">ャ・ュ・ョ</span> join the kana before them into one beat. Compare <span lang="ja">キヤ</span> (ki · ya, two beats) with <span lang="ja">キャ</span> (kya, one beat).</p>}
     {row.id === 'hiragana-d-row' && <p><span lang="ja">ヂ／ジ</span> share the reading <strong>ji</strong>, and <span lang="ja">ヅ／ズ</span> share <strong>zu</strong> in standard Japanese.</p>}
@@ -231,8 +246,13 @@ export function KatakanaLessons({ owner, onHome }: { owner: string | null; onHom
     {rhythm && <KanaRhythmListening key={row.id} pairs={rhythm.listening.katakana} pronunciation={pronunciation} />}
     {strokeKana && <StrokeOrder key={strokeKana} kana={strokeKana} />}
     <div className="actions">
-      <button className="primary" disabled={saving} onClick={() => void save(row.id, [])}>Start assessment</button>
-      <button onClick={() => setPath(true)}>Katakana path</button>
+      {checkpoint && rowId === savedRow && <button disabled={saving} onClick={() => onScreen({ rowId, quiz: true })}>
+        {checkpoint.length === row.cards.length ? 'View last result' : 'Resume assessment'}
+      </button>}
+      <button className="primary" disabled={saving} onClick={async () => {
+        if (await save(row.id, [])) onScreen({ rowId, quiz: true })
+      }}>Start assessment</button>
+      <button onClick={() => onScreen()}>Katakana path</button>
       <button onClick={onHome}>Home</button>
     </div>
     {saveStatus}

@@ -146,6 +146,8 @@ A completed duel earns each player 5 XP if they answered at least once correctly
 
 **Usability.** Check keyboard navigation, focus return, readable Japanese text, accessible feedback, audio controls and narrow-screen layouts. Test the learning flow on desktop and mobile before release.
 
+Browser Back and Forward restore in-app screens, including learning library views and lesson or practice screens. Answering a question stays within the current assessment history entry.
+
 ## Boundaries
 
 The public learning library explains why to learn Japanese, how to study it, and how Hiragana, Katakana and Kanji work together. Its starter vocabulary list reuses words from the Hiragana and Kanji lessons and supports filtering by script or lesson. Kanji entries include an example sentence with a kana reading and an English translation. The full 100-word curriculum remains separate.

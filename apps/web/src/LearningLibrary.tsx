@@ -1,12 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
 import { KanjiStarter } from './KanjiStarter.tsx'
-import { KatakanaLessons } from './KatakanaLessons.tsx'
+import { KatakanaLessons, type KatakanaScreen } from './KatakanaLessons.tsx'
 import { JapaneseGuideDetails, JapaneseGuideTopics } from './JapaneseGuide.tsx'
 import { GuideRoadmap } from './GuideRoadmap.tsx'
 import { GuideKanaMarks } from './GuideKanaMarks.tsx'
 import { jlptCourses, searchVocabulary, vocabulary, vocabularyGroups, type CourseLevel } from './learningLibrary.ts'
 
 export type LibraryView = 'guide' | 'kana-marks' | 'vocabulary' | 'courses' | 'katakana' | 'kanji' | CourseLevel
+export type LibraryScreen = {
+  view: LibraryView
+  katakana?: KatakanaScreen
+  kanji?: { index: number; practice: boolean }
+}
 
 const scripts = [
   { id: 'hiragana', name: 'Hiragana', glyph: 'あ', example: 'たべる', reading: 'taberu', meaning: 'to eat', explanation: 'Hiragana represents sounds. It’s used for particles such as を, grammatical endings such as ます, and words written without kanji. Learn it first so you can read basic Japanese without relying on romaji.' },
@@ -20,13 +25,15 @@ const tabs = [
   ['courses', 'Course catalog'],
 ] as const
 
-export function LearningLibrary({ owner, view, onNavigate, onReturn, onHiragana }: {
+export function LearningLibrary({ owner, screen, onNavigate, onScreen, onReturn, onHiragana }: {
   owner: string | null
-  view: LibraryView
+  screen: LibraryScreen
   onNavigate: (view: LibraryView) => void
+  onScreen: (screen: LibraryScreen) => void
   onReturn: () => void
   onHiragana: () => void
 }) {
+  const { view } = screen
   const heading = useRef<HTMLHeadingElement>(null)
   const [query, setQuery] = useState('')
   const course = jlptCourses.find(item => item.level === view)
@@ -38,7 +45,8 @@ export function LearningLibrary({ owner, view, onNavigate, onReturn, onHiragana 
 
   useEffect(() => { heading.current?.focus() }, [view])
 
-  if (view === 'katakana') return <KatakanaLessons key={owner ?? 'guest'} owner={owner} onHome={onReturn} />
+  if (view === 'katakana') return <KatakanaLessons key={owner ?? 'guest'} owner={owner}
+    screen={screen.katakana} onScreen={katakana => onScreen(katakana ? { view, katakana } : { view })} onHome={onReturn} />
 
   return <main className="dashboard learning-library">
     <header className="library-header">
@@ -113,7 +121,8 @@ export function LearningLibrary({ owner, view, onNavigate, onReturn, onHiragana 
     </section>}
 
     {view === 'kanji' && <>
-      <KanjiStarter key={owner ?? 'guest'} owner={owner} />
+      <KanjiStarter key={owner ?? 'guest'} owner={owner} screen={screen.kanji}
+        onScreen={kanji => onScreen({ view, kanji })} />
       <p className="library-source"><a href="https://www.irodori.jpf.go.jp/assets/data/Kanji_all.pdf">The Japan Foundation’s Irodori Kanji reference</a></p>
     </>}
   </main>
