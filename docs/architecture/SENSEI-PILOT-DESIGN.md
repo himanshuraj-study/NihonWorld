@@ -1,10 +1,18 @@
 # Sensei provider and consent design
 
-**Status — proposed for owner and technical review.** No provider is selected for deployment and no live learner data may be sent under this proposal. Related evaluation issue [#26](https://github.com/himanshuraj-study/NihonWorld/issues/26) covers the benchmark. Create a separate implementation issue after review.
+**Status — first slice implemented, production activation pending.** The live pilot requires configured server credentials and deployment verification. Related evaluation issue [#26](https://github.com/himanshuraj-study/NihonWorld/issues/26) covers the benchmark.
+
+## Opt-in pilot implementation
+
+The first implementation uses OpenAI GPT‑6 Luna for explanations of missed multiple-choice Hiragana questions. The Vercel function verifies the Supabase session and rebuilds the submitted kana chart facts from the curriculum. OpenAI receives those facts after consent. The request uses `store: false` and caps output at 450 tokens. [Model and pricing](https://developers.openai.com/api/docs/models/gpt-6-luna) · [API data controls](https://developers.openai.com/api/docs/guides/your-data).
+
+Apply the [pilot migration](../../supabase/migrations/20261230000100_sensei_explanation_pilot.sql) after the existing server allowance migration. The migration shares the five-request UTC daily allowance and caps live explanations at 100 per UTC day across the site. A request ID can reserve usage once per learner. A provider error after reservation keeps that request counted.
+
+The pilot is off by default. To enable an approved deployment, set `VITE_SENSEI_LIVE=1` for the browser build and `SENSEI_LIVE_ENABLED=1` on the server alongside `OPENAI_API_KEY` and `SUPABASE_SERVICE_ROLE_KEY`. Use the existing Supabase URL and publishable key. Add the two secret keys only in server environment settings. Verify the deployment with a test account before opening it to learners.
 
 ## Scope and evidence
 
-The first slice covers signed-in learners requesting an explanation of one missed curriculum question. Guests keep the scripted tutor. The [benchmark](../requirements/SENSEI-EVALUATION.md) found 46/48 for both GPT-6 Luna and Gemini 3.8 Flash on six fictional cases. Their timing methods differed. Gemini is the proposed development candidate because a free playground tier was available. Production provider, data handling terms and spending limits remain open.
+The first slice covers signed-in learners requesting an explanation of one missed curriculum question. Guests keep the scripted tutor. The [benchmark](../requirements/SENSEI-EVALUATION.md) found 46/48 for both GPT-6 Luna and Gemini 3.8 Flash on six fictional cases. Their timing methods differed. The pilot uses Luna for explanations.
 
 Question generation, voice, general chat, NPC changes, billing and course expansion are outside this slice. The existing preview remains available until a reviewed implementation replaces it.
 
@@ -20,7 +28,7 @@ Question generation, voice, general chat, NPC changes, billing and course expans
 
 The browser sends a curriculum version, question ID, bounded answer reference and explicit consent for the displayed payload to an authenticated server endpoint. The server derives the learner from the session, validates the IDs and reconstructs verified notes from the pinned curriculum. For free-text answers, decide on a separate redaction and consent design before enabling them. Reject unknown IDs, stale content and missing consent. The browser never holds provider credentials or chooses an arbitrary model or prompt.
 
-The server calls a replaceable adapter with a narrow explanation request containing the verified question, answer, correction and notes. Its result contains bounded English and Japanese text plus usage counters and model metadata for server accounting. Validate structure and length, reject unexpected fields and render text safely. Do not accept model-generated grades, rewards or retry questions. The application supplies the verified retry.
+The server sends a narrow explanation request containing the verified question, answer, correction and notes. It validates the length and structure of both explanations and records provider token usage separately from learner-facing replies. The application supplies the verified retry.
 
 Start with a deterministic mock adapter and the six fictional evaluation cases. A Gemini adapter and a Luna adapter can implement the same contract after provider review. Disable tools and external browsing. Keep secrets in server-side environment configuration and out of Git. Treat all answer content as data.
 
@@ -42,14 +50,7 @@ Reserve before provider dispatch. Record request status, model, elapsed time and
 | Keyboard and narrow screen | Dialog is readable, focus stays inside while open and returns to the trigger on close. |
 | Privacy | No credentials, raw history, email or unrelated progress in provider payloads or logs. |
 
-Proposed implementation touches the Sensei UI, a server endpoint and adapter, quota migration and tests, and setup documentation. The repository currently has a web app and Supabase migrations; choose the server hosting boundary during technical review. This document adds no runtime code or migrations.
-
-## Open decisions
-
-- Approve the first-slice scope and consent wording.
-- Select the pilot provider after reviewing current data terms, free-tier limits and budget. Real learner data requires an approved handling policy.
-- Choose the server host, global spending ceiling, timeout, output cap and quota migration strategy.
-- Create a GitHub issue for implementation and link the reviewed design before starting the next phase.
+Before production activation, review the consent wording and data-handling policy, verify the configured provider and quota behavior on Vercel with test accounts, and confirm the budget for broader availability.
 
 ## Development mock
 
