@@ -11,6 +11,16 @@ type Props = {
 
 type Prompt = { word: string; options: readonly string[] }
 
+export function JumpToRhythmListening() {
+  return <a href="#rhythm-listening" onClick={event => {
+    const section = document.getElementById('rhythm-listening')
+    if (!section) return
+    event.preventDefault()
+    section.focus({ preventScroll: true })
+    section.scrollIntoView({ block: 'start' })
+  }}>Jump to listening practice ↓</a>
+}
+
 export function KanaRhythmListening({ pairs, pronunciation }: Props) {
   const [prompts, setPrompts] = useState<Prompt[]>([])
   const [index, setIndex] = useState(0)

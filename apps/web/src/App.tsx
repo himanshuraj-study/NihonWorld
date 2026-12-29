@@ -15,7 +15,7 @@ import { defaultLook } from './avatar.ts'
 import { GuestSettings } from './GuestSettings.tsx'
 import { DemoAccount } from './DemoAccount.tsx'
 import { AccountDashboard } from './AccountDashboard.tsx'
-import { LearningLibrary, type LibraryView } from './LearningLibrary.tsx'
+import { LearningLibrary, type LibraryScreen, type LibraryView } from './LearningLibrary.tsx'
 import { Players } from './Players.tsx'
 import { EmailAccount } from './EmailAccount.tsx'
 import { accountDisplayName, accountHome, applyAccountSession, type AccountSession } from './accountSession.ts'
@@ -37,10 +37,18 @@ import { villageStart } from './villageMap.ts'
 import { basicLessonIds, isLessonUnlocked, lessonIds, lessons, nextLesson, passMark, scoreAssessment, type AssessmentResult, type LessonId } from './vowels.ts'
 import { kanaMark, kanaRecordingPath } from './modifiedKana.ts'
 import { rhythmLesson, rhythmRecordingPath } from './kanaRhythm.ts'
-import { KanaRhythmListening } from './KanaRhythmListening.tsx'
+import { JumpToRhythmListening, KanaRhythmListening } from './KanaRhythmListening.tsx'
+import { useScreenHistory } from './useScreenHistory.ts'
 
 type Page = 'welcome' | 'lesson' | 'assessment' | 'result' | 'practice' | 'village' | 'journal' | 'quest' | 'trailQuest' | 'account' | 'tutor' | 'library' | 'players'
 type SaveStatus = 'idle' | 'saving' | 'saved' | 'error'
+type Screen = {
+  page: Page
+  lessonId?: LessonId
+  attempt?: number
+  library?: LibraryScreen
+  createAccount?: boolean
+}
 
 function App() {
   const [account, setAccount] = useState<AccountSession>(() => ({
@@ -95,18 +103,24 @@ function LearningApp({ user, accountNotice }: {
   user: User | null; accountNotice: string
 }) {
   const owner = user?.id ?? null
-  const [page, setPage] = useState<Page>(() =>
-    auth && !owner && initialAuthCallback !== 'none'
-      ? 'account' : 'welcome',
-  )
-  const [libraryView, setLibraryView] = useState<LibraryView>('guide')
+  const { route, navigate } = useScreenHistory<Screen>({
+    page: auth && !owner && initialAuthCallback !== 'none' ? 'account' : 'welcome',
+  })
+  const [attempt, setAttempt] = useState(0)
+  const page = (route.page === 'assessment' || route.page === 'result') && route.attempt !== attempt
+    ? 'lesson' : route.page
+  const lessonId = route.lessonId ?? 'hiragana-vowels'
+  const library = route.library ?? { view: 'guide' }
+  const createAccount = route.createAccount ?? false
+  function setPage(next: Page) {
+    navigate(next === 'lesson' ? { page: next, lessonId } : { page: next })
+  }
   const [demoHandle, setDemoHandle] = useState(readDemoSession)
   const [villagePosition, setVillagePosition] = useState(villageStart)
   const pronunciation = usePronunciation(page === 'lesson')
   const [progress, setProgress] = useState<LessonProgress>({})
   const [loading, setLoading] = useState(true)
   const [loadAttempt, setLoadAttempt] = useState(0)
-  const [lessonId, setLessonId] = useState<LessonId>('hiragana-vowels')
   const [lastAccountLesson, setLastAccountLesson] = useState(() => owner ? loadLastAccountLesson(owner) : undefined)
   const [storageWarning, setStorageWarning] = useState(false)
   const [settings, setSettings] = useState(loadSettings)
@@ -122,7 +136,6 @@ function LearningApp({ user, accountNotice }: {
   const aboutSettings = useRef<HTMLDetailsElement>(null)
   const menu = useRef<HTMLDetailsElement>(null)
   const [settingsSession, setSettingsSession] = useState(0)
-  const [createAccount, setCreateAccount] = useState(false)
   const [signingOut, setSigningOut] = useState(false)
   const [accountMessage, setAccountMessage] = useState('')
   const accountsAvailable = Boolean(auth) || import.meta.env.DEV
@@ -148,8 +161,7 @@ function LearningApp({ user, accountNotice }: {
 
   function openAccount(create = false) {
     if (!accountsAvailable) return
-    setCreateAccount(create)
-    setPage('account')
+    navigate({ page: 'account', createAccount: create })
   }
 
   async function signOutFromSettings() {
@@ -185,8 +197,7 @@ function LearningApp({ user, accountNotice }: {
 
   function openLibrary(view: LibraryView) {
     if (menu.current) menu.current.open = false
-    setLibraryView(view)
-    setPage('library')
+    navigate({ page: 'library', library: { view } })
   }
   const [showRomaji, setShowRomaji] = useState(settings.romaji)
   const [earned, setEarned] = useState(0)
@@ -273,11 +284,11 @@ function LearningApp({ user, accountNotice }: {
         ?? kanaRecordingPath(first.kana, first.reading, import.meta.env.BASE_URL))
     }
     setStrokeKana(null)
+    setAttempt(attempt + 1)
     setQuestionIndex(0)
     setAnswers([])
     setResult(null)
-    setLessonId(id)
-    setPage('lesson')
+    navigate({ page: 'lesson', lessonId: id })
   }
 
   function startAssessment() {
@@ -286,7 +297,8 @@ function LearningApp({ user, accountNotice }: {
     setQuestionIndex(0)
     setResult(null)
     setSaveStatus('idle')
-    setPage('assessment')
+    setAttempt(attempt + 1)
+    navigate({ page: 'assessment', lessonId, attempt: attempt + 1 })
   }
 
   async function persistResult(completed: AssessmentResult) {
@@ -319,7 +331,7 @@ function LearningApp({ user, accountNotice }: {
     const completed = scoreAssessment(answers, lessonId)
     if (!completed) return
     setResult(completed)
-    setPage('result')
+    navigate({ page: 'result', lessonId, attempt }, true)
     void persistResult(completed)
   }
 
@@ -345,7 +357,8 @@ function LearningApp({ user, accountNotice }: {
   }[page]
 
   if (page === 'players' && owner) return <Players onClose={() => setPage('welcome')} />
-  if (page === 'library') return <LearningLibrary owner={owner} view={libraryView} onNavigate={setLibraryView}
+  if (page === 'library') return <LearningLibrary owner={owner} screen={library}
+    onNavigate={openLibrary} onScreen={screen => navigate({ page: 'library', library: screen })}
     onReturn={() => setPage('welcome')} onHiragana={() => {
       if (owner && (loading || storageWarning)) setPage('welcome')
       else openLesson(lessonIds[0])
@@ -636,7 +649,7 @@ function LearningApp({ user, accountNotice }: {
           {lessonMark && <p className="notice">Add {lessonMark.name} <span lang="ja">{lessonMark.symbol}</span> to the base kana to change its sound. For example, <span lang="ja">{lessonMark.base} → {cards[0].kana}</span>.</p>}
           {rhythm ? <aside className="rhythm-note">
             <p>{rhythm.note.hiragana}</p>
-            <a href="#rhythm-listening">Jump to listening practice ↓</a>
+            <JumpToRhythmListening />
           </aside> :
             cards[0].kana.length > 1 && <p className="notice">Small <span lang="ja">ゃ・ゅ・ょ</span> join the kana before them into one beat. Compare <span lang="ja">きや</span> (ki · ya, two beats) with <span lang="ja">きゃ</span> (kya, one beat).</p>}
           {lessonId === 'hiragana-d-row' && <p><span lang="ja">ぢ／じ</span> share the reading <strong>ji</strong>, and <span lang="ja">づ／ず</span> share <strong>zu</strong> in standard Japanese. Learn which spelling each word uses.</p>}

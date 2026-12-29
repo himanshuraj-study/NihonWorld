@@ -5,14 +5,31 @@ import { buildKanjiPractice, kanjiLessons, scoreKanjiPractice, type KanjiQuestio
 import { supabase } from './auth.ts'
 import { passMark } from './vowels.ts'
 
-export function KanjiStarter({ owner }: { owner: string | null }) {
-  const [questions, setQuestions] = useState<KanjiQuestion[]>([])
-  const [showPractice, setShowPractice] = useState(false)
-  const [lessonIndex, setLessonIndex] = useState(0)
+type KanjiScreen = { index: number; practice: boolean }
+const emptyQuestions: KanjiQuestion[] = []
+
+export function KanjiStarter({ owner, screen, onScreen }: {
+  owner: string | null
+  screen?: KanjiScreen
+  onScreen: (screen: KanjiScreen) => void
+}) {
+  const [savedQuestions, setQuestions] = useState<KanjiQuestion[]>([])
+  const [savedIndex, setLessonIndex] = useState(0)
+  const [initialIndex, setInitialIndex] = useState(0)
+  const lessonIndex = screen?.index ?? initialIndex
+  const showPractice = screen?.practice ?? false
   const [strokeKanji, setStrokeKanji] = useState<StrokeKanji>()
   const strokeTrigger = useRef<HTMLButtonElement>(null)
-  const [answers, setAnswers] = useState<string[]>([])
+  const [savedAnswers, setAnswers] = useState<string[]>([])
+  const questions = savedIndex === lessonIndex ? savedQuestions : emptyQuestions
+  const answers = savedIndex === lessonIndex ? savedAnswers : []
   const [selected, setSelected] = useState<string>()
+  const [previousScreen, rememberScreen] = useState(screen)
+  if (screen !== previousScreen) {
+    rememberScreen(screen)
+    setStrokeKanji(undefined)
+    setSelected(undefined)
+  }
   const [scores, setScores] = useState<Record<string, number>>({})
   const [loadState, setLoadState] = useState<'loading' | 'ready' | 'failed'>(owner ? 'loading' : 'ready')
   const [attempt, setAttempt] = useState(0)
@@ -40,6 +57,7 @@ export function KanjiStarter({ owner }: { owner: string | null }) {
           setScores(data.best_scores)
           if (index >= 0) {
             setLessonIndex(index)
+            setInitialIndex(index)
             const pool = new Map(buildKanjiPractice(Math.random, kanjiLessons[index].cards).map(item => [item.id, item]))
             const round = (data.question_ids as string[]).flatMap(id => {
               const item = pool.get(id)
@@ -95,13 +113,13 @@ export function KanjiStarter({ owner }: { owner: string | null }) {
     setQuestions(round)
     setAnswers(submitted)
     setSelected(undefined)
-    setShowPractice(round.length > 0)
+    onScreen({ index, practice: round.length > 0 })
   }
 
   function backToStudyCards() {
     setSaveError(false)
     setSelected(undefined)
-    setShowPractice(false)
+    onScreen({ index: lessonIndex, practice: false })
   }
 
   if (loadState !== 'ready') return <section className="library-section">
@@ -199,11 +217,11 @@ export function KanjiStarter({ owner }: { owner: string | null }) {
       strokeTrigger.current?.focus()
     }} />}
     <div className="actions">
-      {question ? <button className="primary" disabled={saving} onClick={() => setShowPractice(true)}>
+      {question ? <button className="primary" disabled={saving} onClick={() => onScreen({ index: lessonIndex, practice: true })}>
         Resume practice · Question {answers.length + 1} of {questions.length}
       </button> : <button className="primary" disabled={saving}
         onClick={() => void save(lessonIndex, buildKanjiPractice(Math.random, lesson.cards))}>Start lesson practice</button>}
-      {result && <button disabled={saving} onClick={() => setShowPractice(true)}>View last practice result</button>}
+      {result && <button disabled={saving} onClick={() => onScreen({ index: lessonIndex, practice: true })}>View last practice result</button>}
     </div>
     {saveStatus}
   </section>
