@@ -2,9 +2,15 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { parsePlayerId } from './playerId.ts'
 import { HiraganaDuel } from './HiraganaDuel.tsx'
 import { DuelHistory } from './DuelHistory.tsx'
+import { Avatar } from './AvatarPreview.tsx'
+import type { Look } from './avatar.ts'
 import { inviteToDuel, loadDuelInvites, respondToDuel, type DuelInvite, type DuelResponse } from './duelInvitations.ts'
 import { changeFriendship, findPlayerById, loadFriendships, loadMyPlayerId,
   type FriendAction, type Friendship, type PlayerMatch } from './playerDirectory.ts'
+import './players.css'
+
+const sakuraRival: Look = { style: 'Crop', color: 'Sakura' }
+const skyRival: Look = { style: 'Bun', color: 'Sky' }
 
 const friendGroups = [
   { status: 'incoming', title: 'Incoming requests', actions: [['accept', 'Accept'], ['decline', 'Decline']] },
@@ -14,6 +20,9 @@ const friendGroups = [
 
 export function Players({ onClose }: { onClose: () => void }) {
   const heading = useRef<HTMLHeadingElement>(null)
+  const searchInput = useRef<HTMLInputElement>(null)
+  const friendsHeading = useRef<HTMLHeadingElement>(null)
+  const invitesHeading = useRef<HTMLHeadingElement>(null)
   const [id, setId] = useState('')
   const [loadError, setLoadError] = useState(false)
   const [attempt, setAttempt] = useState(0)
@@ -37,8 +46,10 @@ export function Players({ onClose }: { onClose: () => void }) {
   const [activeDuel, setActiveDuel] = useState<{ id: string; opponent: string }>()
   const friendship = friends.find(friend => friend.player_id === match?.player_id)
   const friendsBusy = friendsLoading || savingFriend
+  const incomingDuelCount = duelInvites.filter(invite => invite.direction === 'incoming' &&
+    !invite.accepted && Date.parse(invite.expires_at) > duelTime).length
 
-  useEffect(() => { heading.current?.focus() }, [])
+  useEffect(() => { if (!activeDuel) heading.current?.focus() }, [activeDuel])
   useEffect(() => {
     let active = true
     void loadMyPlayerId().then(saved => {
@@ -159,100 +170,125 @@ export function Players({ onClose }: { onClose: () => void }) {
     refreshFriends()
   }} />
 
-  return <main className="welcome study players">
-    <h1 ref={heading} tabIndex={-1}>Find players</h1>
-    <section className="stats" aria-labelledby="your-player-id">
-      <h2 id="your-player-id">Your Player ID</h2>
-      {loadError ? <>
-        <p role="status">Couldn’t load your Player ID.</p>
-        <button onClick={() => { setLoadError(false); setAttempt(value => value + 1) }}>Try again</button>
-      </> : id ? <>
-        <p>Share your 8-digit ID so another signed-in learner can find you.</p>
-        <div className="actions player-id-actions">
-          <input aria-label="Your Player ID" readOnly value={id} />
-          <button onClick={() => void copyId()}>Copy ID</button>
-        </div>
-        <p role="status">{copyMessage}</p>
-      </> : <p role="status">Loading your Player ID…</p>}
-    </section>
-    <section className="stats" aria-labelledby="player-search">
-      <h2 id="player-search">Search by Player ID</h2>
-      <form className="guest-settings" onSubmit={event => void search(event)}>
-        <label>Player ID
-          <input value={query} onChange={event => setQuery(event.target.value)} autoComplete="off"
-            placeholder="8-digit Player ID"
-            spellCheck={false} maxLength={80} readOnly={searching} required />
-        </label>
-        <button className="primary" disabled={searching}>{searching ? 'Searching…' : 'Find player'}</button>
-      </form>
-      <p role="status">{searchMessage}</p>
-      {match && <article className="player-match" aria-label="Matching player">
-        <h3>{match.display_name}{match.player_id === id && ' (you)'}</h3>
-        <p>{match.player_id}</p>
-        {id && match.player_id !== id && !friendsError && (
-          friendship ? <p role="status">{friendship.status === 'friend' ? 'Already friends' :
-            friendship.status === 'outgoing' ? 'Request sent' : 'See incoming requests below'}</p> :
-            <button disabled={friendsBusy} onClick={() => void updateFriend(match, 'send')}>Send friend request</button>
-        )}
-      </article>}
-    </section>
-    <section className="stats" aria-labelledby="friendships-heading">
-      <h2 id="friendships-heading">Friends and requests</h2>
-      <button disabled={friendsBusy || duelSaving || duelLoading} onClick={refreshFriends}>
-        {friendsError || duelError ? 'Try again' : 'Refresh friends and invitations'}
+  return <main className="players">
+    <button className="arena-back" onClick={onClose}>← Back to learning</button>
+    <header className="arena-hero">
+      <div className="arena-intro">
+        <p className="arena-kicker"><span className="arena-flag" role="img" aria-label="Flag of Japan" /> Hiragana arena</p>
+        <h1 ref={heading} tabIndex={-1}>Find players</h1>
+        <p>Find a friend and go head-to-head in a 1v1 Hiragana duel.</p>
+        <ul className="arena-rules" aria-label="Duel rules">
+          <li><strong>10</strong> questions</li>
+          <li><strong>10s</strong> per question</li>
+          <li><strong>1v1</strong> with friends</li>
+        </ul>
+      </div>
+      <div className="arena-showdown" aria-hidden="true">
+        <div className="arena-rival arena-rival-sakura"><span lang="ja">あ</span><Avatar look={sakuraRival} /></div>
+        <span className="arena-versus">VS</span>
+        <div className="arena-rival arena-rival-sky"><span lang="ja">か</span><Avatar look={skyRival} /></div>
+      </div>
+    </header>
+    <nav className="arena-shortcuts" aria-label="Arena shortcuts">
+      <button className="primary" onClick={() => searchInput.current?.focus()}>Find a player ↓</button>
+      <button onClick={() => friendsHeading.current?.focus()}>Friends</button>
+      <button onClick={() => invitesHeading.current?.focus()}>Duel invitations
+        {!duelLoading && !duelError && incomingDuelCount > 0 && <span className="arena-count"> {incomingDuelCount} new</span>}
       </button>
-      <p role="status">{friendsLoading ? 'Loading friends and requests…' :
-        friendsError ? 'Couldn’t load friends and requests.' : friendsMessage}</p>
-      {!friendsError && (friends.length ? friendGroups.map(group => {
-        const players = friends.filter(friend => friend.status === group.status)
-        if (!players.length) return null
-        return <div key={group.status}>
-          <h3>{group.title}</h3>
-          {players.map(player => <article className="player-match" key={player.player_id}>
-            <h4>{player.display_name}</h4>
-            <p>Player ID {player.player_id}</p>
-            <div className="actions">
-              {group.status === 'friend' && <button
-                disabled={duelError || duelLoading || duelSaving || duelInvites.some(invite =>
-                  invite.player_id === player.player_id && !invite.accepted && Date.parse(invite.expires_at) > duelTime)}
-                aria-label={`Invite ${player.display_name} to a Hiragana duel`}
-                onClick={() => void updateDuel(player)}>Invite to Hiragana duel</button>}
-              {group.actions.map(([action, label]) => <button key={action} disabled={friendsBusy}
-                aria-label={`${label} · ${player.display_name}`}
-                onClick={() => void updateFriend(player, action)}>{label}</button>)}
-            </div>
-          </article>)}
-        </div>
-      }) : !friendsLoading && <p>Find a learner by Player ID to send your first friend request.</p>)}
-    </section>
-    <section className="stats" aria-labelledby="duel-invites-heading">
-      <h2 id="duel-invites-heading">Hiragana duel invitations</h2>
-      <p>Invitations expire after 15 minutes. Both players need to join to start the duel.</p>
-      <p role="status">{duelLoading ? 'Loading duel invitations…' :
-        duelError ? 'Couldn’t load duel invitations.' : duelMessage}</p>
-      {!duelError && duelInvites.map(invite => {
-        const incoming = invite.direction === 'incoming'
-        const expired = Date.parse(invite.expires_at) <= duelTime
-        return <article className="player-match" key={invite.id}>
-          <h3>{incoming ? 'From' : 'To'} {invite.display_name}</h3>
-          <p>{invite.accepted ? 'Accepted' : expired ? 'Expired' :
-            incoming ? 'Awaiting your response' : 'Invitation sent'}</p>
-          {invite.accepted && <button onClick={() => setActiveDuel({ id: invite.id, opponent: invite.display_name })}>
-            Open Hiragana duel
-          </button>}
-          {!invite.accepted && !expired && <div className="actions">
-            {incoming && <button disabled={duelLoading || duelSaving}
-              onClick={() => void updateDuel(invite, { id: invite.id, action: 'accept' })}>Accept duel invitation</button>}
-            <button disabled={duelLoading || duelSaving}
-              onClick={() => void updateDuel(invite, { id: invite.id, action: incoming ? 'decline' : 'cancel' })}>
-              {incoming ? 'Decline duel invitation' : 'Cancel duel invitation'}
-            </button>
-          </div>}
-        </article>
-      })}
-      {!duelLoading && !duelError && !duelInvites.length && <p>No duel invitations.</p>}
-    </section>
+    </nav>
+    <div className="arena-grid">
+      <section className="stats arena-panel" aria-labelledby="player-search">
+        <h2 id="player-search">Search by Player ID</h2>
+        <form className="arena-search" onSubmit={event => void search(event)}>
+          <label>Player ID
+            <input ref={searchInput} value={query} onChange={event => setQuery(event.target.value)} autoComplete="off"
+              placeholder="8-digit Player ID"
+              spellCheck={false} maxLength={80} readOnly={searching} required />
+          </label>
+          <button className="primary" disabled={searching}>{searching ? 'Searching…' : 'Find player'}</button>
+        </form>
+        <p role="status">{searchMessage}</p>
+        {match && <article className="player-match" aria-label="Matching player">
+          <h3>{match.display_name}{match.player_id === id && ' (you)'}</h3>
+          <p>{match.player_id}</p>
+          {id && match.player_id !== id && !friendsError && (
+            friendship ? <p role="status">{friendship.status === 'friend' ? 'Already friends' :
+              friendship.status === 'outgoing' ? 'Request sent' : 'See incoming requests below'}</p> :
+              <button disabled={friendsBusy} onClick={() => void updateFriend(match, 'send')}>Send friend request</button>
+          )}
+        </article>}
+      </section>
+      <section className="stats arena-panel arena-pass" aria-labelledby="your-player-id">
+        <h2 id="your-player-id">Your Player ID</h2>
+        {loadError ? <>
+          <p role="status">Couldn’t load your Player ID.</p>
+          <button onClick={() => { setLoadError(false); setAttempt(value => value + 1) }}>Try again</button>
+        </> : id ? <>
+          <p>Share your 8-digit ID so another signed-in learner can find you.</p>
+          <div className="actions player-id-actions">
+            <input aria-label="Your Player ID" readOnly value={id} />
+            <button onClick={() => void copyId()}>Copy ID</button>
+          </div>
+          <p role="status">{copyMessage}</p>
+        </> : <p role="status">Loading your Player ID…</p>}
+      </section>
+      <section className="stats arena-panel" aria-labelledby="friendships-heading">
+        <h2 id="friendships-heading" ref={friendsHeading} tabIndex={-1}>Friends and requests</h2>
+        <button disabled={friendsBusy || duelSaving || duelLoading} onClick={refreshFriends}>
+          {friendsError || duelError ? 'Try again' : 'Refresh friends and invitations'}
+        </button>
+        <p role="status">{friendsLoading ? 'Loading friends and requests…' :
+          friendsError ? 'Couldn’t load friends and requests.' : friendsMessage}</p>
+        {!friendsError && (friends.length ? friendGroups.map(group => {
+          const players = friends.filter(friend => friend.status === group.status)
+          if (!players.length) return null
+          return <div key={group.status}>
+            <h3>{group.title}</h3>
+            {players.map(player => <article className="player-match" key={player.player_id}>
+              <h4>{player.display_name}</h4>
+              <p>Player ID {player.player_id}</p>
+              <div className="actions">
+                {group.status === 'friend' && <button
+                  disabled={duelError || duelLoading || duelSaving || duelInvites.some(invite =>
+                    invite.player_id === player.player_id && !invite.accepted && Date.parse(invite.expires_at) > duelTime)}
+                  aria-label={`Invite ${player.display_name} to a Hiragana duel`}
+                  onClick={() => void updateDuel(player)}>Invite to Hiragana duel</button>}
+                {group.actions.map(([action, label]) => <button key={action} disabled={friendsBusy}
+                  aria-label={`${label} · ${player.display_name}`}
+                  onClick={() => void updateFriend(player, action)}>{label}</button>)}
+              </div>
+            </article>)}
+          </div>
+        }) : !friendsLoading && <p className="arena-empty">Find a learner by Player ID to send your first friend request.</p>)}
+      </section>
+      <section className="stats arena-panel" aria-labelledby="duel-invites-heading">
+        <h2 id="duel-invites-heading" ref={invitesHeading} tabIndex={-1}>Hiragana duel invitations</h2>
+        <p>Invitations expire after 15 minutes. Both players need to join to start the duel.</p>
+        <p role="status">{duelLoading ? 'Loading duel invitations…' :
+          duelError ? 'Couldn’t load duel invitations.' : duelMessage}</p>
+        {!duelError && duelInvites.map(invite => {
+          const incoming = invite.direction === 'incoming'
+          const expired = Date.parse(invite.expires_at) <= duelTime
+          return <article className="player-match" key={invite.id}>
+            <h3>{incoming ? 'From' : 'To'} {invite.display_name}</h3>
+            <p>{invite.accepted ? 'Accepted' : expired ? 'Expired' :
+              incoming ? 'Awaiting your response' : 'Invitation sent'}</p>
+            {invite.accepted && <button className="primary" onClick={() => setActiveDuel({ id: invite.id, opponent: invite.display_name })}>
+              Open Hiragana duel
+            </button>}
+            {!invite.accepted && !expired && <div className="actions">
+              {incoming && <button className="primary" disabled={duelLoading || duelSaving}
+                onClick={() => void updateDuel(invite, { id: invite.id, action: 'accept' })}>Accept duel invitation</button>}
+              <button disabled={duelLoading || duelSaving}
+                onClick={() => void updateDuel(invite, { id: invite.id, action: incoming ? 'decline' : 'cancel' })}>
+                {incoming ? 'Decline duel invitation' : 'Cancel duel invitation'}
+              </button>
+            </div>}
+          </article>
+        })}
+        {!duelLoading && !duelError && !duelInvites.length && <p className="arena-empty">No invitations yet. Challenge a friend to start a duel.</p>}
+      </section>
+    </div>
     <DuelHistory key={refresh} />
-    <button onClick={onClose}>Back to learning</button>
   </main>
 }

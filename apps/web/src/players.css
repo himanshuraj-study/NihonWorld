@@ -1,0 +1,210 @@
+.players {
+  width: 100%;
+  margin: clamp(16px, 4vw, 48px) auto;
+}
+
+.arena-back { margin-bottom: 16px; }
+
+.arena-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+  padding: clamp(20px, 5vw, 52px);
+  border: 1px solid #a4678580;
+  border-radius: 24px;
+  background:
+    linear-gradient(110deg, #130c22fa 14%, #2b153bd9 50%, #2a173c78),
+    url('/dusk.png') center 52% / cover;
+  box-shadow: 0 20px 50px #10082060;
+}
+
+.arena-intro h1 {
+  margin: 8px 0;
+  color: #fff2f7;
+  font: 500 clamp(2.45rem, 5.8vw, 5rem)/.99 Georgia, serif;
+  letter-spacing: -.05em;
+}
+
+.arena-intro p { margin: 0; color: #f4dfec; }
+
+.arena-intro .arena-kicker {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #ffc0d9;
+  font-size: .8rem;
+  font-weight: 800;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+.arena-flag {
+  width: 27px;
+  aspect-ratio: 3 / 2;
+  border-radius: 2px;
+  background: radial-gradient(circle, #bc002d 0 29%, #fff 31%);
+}
+
+.arena-rules, .arena-shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.arena-rules { margin: 22px 0 0; padding: 0; list-style: none; }
+.arena-rules li {
+  padding: 4px 10px;
+  border: 1px solid #f0b9d454;
+  border-radius: 6px;
+  background: #180f25d9;
+  font-size: .84rem;
+}
+.arena-rules strong { color: #ffd996; }
+
+.arena-showdown {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  text-align: center;
+}
+
+.arena-rival {
+  --rival-accent: #ffa6c7;
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  aspect-ratio: 1;
+  isolation: isolate;
+}
+
+.arena-rival-sky { --rival-accent: #a4deff; }
+
+.arena-rival::before {
+  position: absolute;
+  inset: 2%;
+  z-index: -1;
+  border: 1px solid var(--rival-accent);
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--rival-accent) 33%, #231735), #241635d9 72%);
+  box-shadow: 0 0 24px color-mix(in srgb, var(--rival-accent) 35%, transparent);
+  content: '';
+}
+
+.arena-rival > span {
+  position: absolute;
+  top: 1%;
+  left: 14%;
+  font-size: clamp(1.6rem, 5vw, 3.4rem);
+  font-weight: 800;
+  color: var(--rival-accent);
+  opacity: .55;
+}
+
+.arena-rival-sky > span { left: auto; right: 14%; }
+.arena-rival .avatar {
+  width: 94%;
+  border-radius: 0;
+  background: transparent;
+  filter: drop-shadow(0 6px 0 #110b226e);
+}
+
+.arena-versus {
+  z-index: 1;
+  margin-inline: -.15em;
+  color: #ffe8b6;
+  font: italic 900 clamp(1.65rem, 5vw, 4rem)/1 system-ui, sans-serif;
+  text-shadow: 2px 3px #7e384f, 0 0 12px #1d0d2a;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .arena-rival .avatar { animation: arena-stance 1.65s ease-in-out infinite alternate; }
+  .arena-rival-sky .avatar { animation-delay: -.8s; }
+  @keyframes arena-stance {
+    to { transform: translateY(-5%) rotate(-3deg); }
+  }
+}
+
+.arena-shortcuts { margin: 16px 0; }
+.arena-count {
+  margin-inline-start: 5px;
+  padding: 2px 7px;
+  border-radius: 20px;
+  background: #ffb0ca;
+  color: #241428;
+  font-size: .78rem;
+  font-weight: 800;
+}
+
+.arena-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+.players .arena-panel { margin: 0; }
+.players .stats {
+  padding: clamp(16px, 3vw, 25px);
+  border-color: #65425f;
+  background: linear-gradient(145deg, #312139, var(--plum) 65%);
+}
+.players .stats h2 { margin: 0 0 12px; font: 500 clamp(1.4rem, 3vw, 1.85rem)/1.13 Georgia, serif; }
+.players .stats h3, .players .stats h4 { margin: 0 0 6px; }
+.players .stats p { color: var(--dim); }
+.players .stats [tabindex], .arena-search input { scroll-margin-top: 20px; }
+
+.arena-search { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: end; }
+.arena-search label { display: grid; gap: 4px; }
+.players .arena-search input, .players .player-id-actions input {
+  min-width: 0;
+  width: 100%;
+  padding: 10px;
+  border: 1px solid #8a5d7a;
+  border-radius: 10px;
+  background: #150f23;
+  color: #fff0f6;
+  font: inherit;
+}
+.players .player-id-actions input {
+  flex: 1 1 10ch;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .16em;
+}
+.players .arena-pass { border-color: #99617f; }
+
+.players .player-match, .players .arena-empty {
+  margin: 12px 0 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #160f2566;
+  overflow-wrap: anywhere;
+}
+.players .arena-empty { border-style: dashed; }
+.arena-outcome {
+  display: inline-block;
+  margin-inline-end: 9px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: #44324f;
+  color: #f0dff1;
+  font-size: .78rem;
+}
+.arena-outcome[data-outcome="win"] { background: #25483e; color: #b9f3d6; }
+.arena-outcome[data-outcome="loss"] { background: #5c3049; color: #ffd0e0; }
+.players .player-match .actions { margin-top: 8px; }
+.players .stats > div:has(> .player-match) { margin-top: 16px; }
+.players .actions { flex-wrap: wrap; }
+.players [role="status"]:empty, .players .actions:empty { display: none; }
+
+@media (max-width: 660px) {
+  .arena-hero, .arena-grid { grid-template-columns: minmax(0, 1fr); }
+  .arena-showdown { width: min(100%, 285px); justify-self: center; }
+}
+
+@media (max-width: 380px) {
+  .arena-search { grid-template-columns: minmax(0, 1fr); }
+}

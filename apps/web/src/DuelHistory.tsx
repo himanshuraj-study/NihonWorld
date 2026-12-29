@@ -31,9 +31,9 @@ export function DuelHistory() {
       setFailed(false)
       setRetry(value => value + 1)
     }}>Try again</button></p> : !rows ? <p role="status">Loading match history…</p> : <>
-      {!rows.length && <p>No matches on this page.</p>}
+      {!rows.length && <p className="arena-empty">Your completed and canceled duels will appear here.</p>}
       {rows.slice(0, pageSize).map(match => <article className="player-match" key={match.match_id}>
-        <h3>{labels[match.outcome]} · {match.opponent_name}</h3>
+        <h3><span className="arena-outcome" data-outcome={match.outcome}>{labels[match.outcome]}</span>{match.opponent_name}</h3>
         <p><time dateTime={match.played_at}>{date.format(new Date(match.played_at))}</time></p>
         {match.score !== null && <p>You {match.score}/10 · Opponent {match.opponent_score}/10</p>}
         <p>{match.xp > 0 ? `+${match.xp} XP` : '0 XP'}</p>
