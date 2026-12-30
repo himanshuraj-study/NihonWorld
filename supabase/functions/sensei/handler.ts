@@ -31,6 +31,18 @@ export async function handle(request: Request, config: Config, send = fetch) {
         typeof body.question !== 'string' || !body.question.trim() || body.question.length > 500)
       return reply({}, 400)
 
+    const contents = []
+    if (body.previous !== undefined) {
+      const turn = body.previous
+      if (body.sharePrevious !== true ||
+          typeof turn?.question !== 'string' || !turn.question.trim() || turn.question.length > 500 ||
+          typeof turn.answer !== 'string' || !turn.answer.trim() || turn.answer.length > 4000)
+        return reply({}, 400)
+      contents.push({ role: 'user', parts: [{ text: turn.question }] },
+        { role: 'model', parts: [{ text: turn.answer }] })
+    }
+    contents.push({ role: 'user', parts: [{ text: body.question.trim() }] })
+
     // Reserve once under the verified user's session before contacting Google.
     const reservation = await send(base + '/rest/v1/rpc/sensei_allowance', {
       method: 'POST', headers: { ...auth, 'Content-Type': 'application/json' },
@@ -47,7 +59,7 @@ export async function handle(request: Request, config: Config, send = fetch) {
       headers: { 'x-goog-api-key': key, 'Content-Type': 'application/json' },
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: 'Tutor adult beginners in Japanese only. Explain in concise English with a short Japanese example, kana reading and meaning. For practice, give one exercise and a hint. For corrections explain the mistake kindly. Refuse unrelated tasks. Never ask for personal details. Plain text under 120 words.' }] },
-        contents: [{ role: 'user', parts: [{ text: body.question.trim() }] }],
+        contents,
         generationConfig: { maxOutputTokens: 1024, temperature: 0.3 },
       }),
     })

@@ -206,3 +206,7 @@ The guest profile shows the last seven local dates through today. Selecting a da
 ### Private Sensei pilot (#47)
 
 The owner approved testing Gemini 3.1 Flash-Lite on one verified adult account in India only. Keep billing unlinked. Use the server secrets GEMINI_API_KEY and SENSEI_PILOT_USER_ID. Remove the pilot secret to disable access before any billing change. Public AI rollout and paid access remain unapproved. Only send an explicitly submitted question, with a free-tier data-use notice. Reserve one of five daily requests shared with quiz and voice previews before each call. Built-in explanations remain free even during outages. AI answers never update grades or XP.
+
+### Sensei follow-ups (#49)
+
+New questions send only the current prompt. A follow-up may include the immediately preceding question and reply when explicitly selected. Show that choice before submission and reset it on success. Save up to five exchanges per account in the current browser tab with a clear action. Keep the existing shared limit and private eligibility. Respect reduced motion for the tutor portrait.
