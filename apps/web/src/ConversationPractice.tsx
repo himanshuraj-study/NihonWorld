@@ -4,6 +4,7 @@ import { sceneBadges, sceneXp, unlocked, type Completion } from './conversationR
 import { localDay } from './rewards.ts'
 import { conversations, type Line, type Scene } from './conversations.ts'
 import { Listen } from './SenseiAudio.tsx'
+import { SpeakingReply } from './SpeakingReply.tsx'
 import './conversation.css'
 
 function Phrase({ line, help = true }: { line: Line; help?: boolean }) {
@@ -128,7 +129,7 @@ export function ConversationPractice({ owner }: { owner: string | null }) {
         <input type="checkbox" checked={help} onChange={e => setHelp(e.target.checked)} />
         Show romaji and English
       </label>
-      <strong>Say your reply aloud, then choose it.</strong>
+      <strong>Choose a reply, then practise saying it.</strong>
       <div className="roleplay-options" key={scene.id + step}>
         {turn.replies.map((item, i) => <button key={item.ja}
           aria-pressed={choice === i} disabled={Boolean(selected?.next) && choice !== i}
@@ -145,7 +146,7 @@ export function ConversationPractice({ owner }: { owner: string | null }) {
           {!help && <small>{selected.reading} · {selected.meaning}</small>}</p>}
       </div>
       {selected?.next && <>
-        <Listen answer={spoken(selected)} />
+        <SpeakingReply key={step} target={selected.ja} audio={spoken(selected)} reading={selected.reading} />
         <button className="primary" onClick={() => {
           if (!selected.next) return
           const replies = answers + choice
