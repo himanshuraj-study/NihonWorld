@@ -214,3 +214,7 @@ New questions send only the current prompt. A follow-up may include the immediat
 ### Sensei pronunciation (#51)
 
 Tap Listen or Slow to hear Japanese passages in tutor replies and study summaries using a browser voice. Tap Stop to interrupt. Prefer installed Japanese voices and disclose that the browser may use an online voice. Playback uses no Gemini quota and does not require microphone access. Keep answers readable when a voice is unavailable.
+
+### Everyday conversations (#53)
+
+Guests and signed-in learners can practise ordering a meal, shopping or meeting Aoi in Ask Sensei. Each three-turn dialogue has branching replies, optional romaji and English, browser pronunciation, corrective hints and a replayable recap. Learners choose from scripted replies. Practice is session-only, consumes no AI requests and awards no XP.
