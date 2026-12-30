@@ -1,4 +1,4 @@
-import { practiceTimeline, type PracticeSession } from './practice.ts'
+import { passedChallenge, practiceTimeline, type PracticeSession } from './practice.ts'
 import { basicLessonIds } from './vowels.ts'
 import { defaultLook, type Look } from './avatar.ts'
 import { noticeboardQuest, trailQuest } from './noticeboardQuest.ts'
@@ -26,6 +26,22 @@ export function earnedLook(look: Look, completed: number): Look {
 export function localDay(timestamp = Date.now()) {
   const date = new Date(timestamp)
   return Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000
+}
+
+export const challengeBonus = 5
+export const challengeBadges = [
+  { title: 'First challenge', icon: '★', hint: 'Pass a daily Hiragana challenge', days: 1 },
+  { title: 'Seven challenges', icon: '✦', hint: 'Pass challenges on seven different days', days: 7 },
+]
+
+export function challengeDays(history: PracticeSession[]) {
+  return new Set(history.filter(passedChallenge).map(session => session.activityDay ?? localDay(session.finishedAt)))
+}
+
+export function practiceEarned(history: PracticeSession[], id: string) {
+  const previous = history.filter(item => item.id !== id)
+  const base = practiceTimeline(history).rewardedSessions > practiceTimeline(previous).rewardedSessions ? 10 : 0
+  return base + (challengeDays(history).size - challengeDays(previous).size) * challengeBonus
 }
 
 export function streakFor(days: number[], today = localDay()) {
@@ -68,7 +84,8 @@ export function activityWeek(days: number[], today = localDay()) {
 export function guestRewards(completed: number, days: number[], history: PracticeSession[], questXp: number, trailXp = 0,
   duel = { xp: 0, firstDuel: false }) {
   const { rewardedSessions } = practiceTimeline(history)
-  const xp = completed * 20 + rewardedSessions * 10 + questXp + trailXp + duel.xp
+  const challenges = challengeDays(history).size
+  const xp = completed * 20 + rewardedSessions * 10 + questXp + trailXp + duel.xp + challenges * challengeBonus
   let level = 1
   let remaining = xp
   let target = 100
@@ -81,6 +98,7 @@ export function guestRewards(completed: number, days: number[], history: Practic
   const activity = streakFor(activityDays)
   const badges: string[] = outfitRewards.filter(item => completed >= item.required).map(item => item.badge)
   if (history.length) badges.push('First practice')
+  for (const badge of challengeBadges) if (challenges >= badge.days) badges.push(badge.title)
   if (activity.best >= 3) badges.push('Three-day streak')
   if (activity.best >= 7) badges.push('Seven-day streak')
   if (questXp) badges.push('Noticeboard restored')

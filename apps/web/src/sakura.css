@@ -1171,3 +1171,13 @@ dialog .notice { background: transparent; border: 0; padding: 0; }
 }
 .guide-options input { flex: none; margin: 0; accent-color: var(--pink); }
 .guide-feedback:empty { position: absolute; }
+.study .notice.daily-challenge {
+  margin-block: 18px;
+  padding: clamp(18px, 4vw, 32px);
+  text-align: left;
+  border-color: #b0788c;
+  background: linear-gradient(105deg, #21122efc 10%, #321834ed 55%, #1c122a66), url('/dusk.png') center 55% / cover;
+}
+.daily-challenge h2 { margin: 0; color: #ffdcab; font: 500 1.75rem Georgia, serif; }
+.daily-challenge p { max-width: 32ch; margin: 8px 0; color: #fff1f5; }
+.daily-challenge button { margin-top: 8px; }

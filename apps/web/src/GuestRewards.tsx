@@ -3,7 +3,7 @@ import { noticeboardQuest, trailQuest } from './noticeboardQuest.ts'
 import { loadQuestReward, loadPracticeHistory, type GuestProgress } from './guestProgress.ts'
 import { loadAccountActivity, loadAccountPractice } from './accountLearning.ts'
 import { loadDuelRewards } from './duelInvitations.ts'
-import { accountRewardInputs, activityWeek, guestRewards, outfitRewards } from './rewards.ts'
+import { accountRewardInputs, activityWeek, challengeBadges, guestRewards, outfitRewards } from './rewards.ts'
 import { lessonIds, lessons, type LessonId } from './vowels.ts'
 import { mastery, type Skill } from './mastery.ts'
 
@@ -56,6 +56,7 @@ function KanaMastery({ evidence, completed }: { evidence: ReturnType<typeof mast
 const collection = [
   ...outfitRewards.map(item => ({ title: item.badge, icon: '✿', hint: `Pass ${item.required} ${item.required === 1 ? 'lesson' : 'lessons'}` })),
   { title: 'First practice', icon: '◎', hint: 'Finish a practice session' },
+  ...challengeBadges,
   { title: 'Three-day streak', icon: '☀', hint: 'Reach a 3-day streak' },
   { title: 'Seven-day streak', icon: '☀', hint: 'Reach a 7-day streak' },
   { title: 'Noticeboard restored', icon: '✦', hint: 'Complete the school square quest' },

@@ -8,7 +8,9 @@ import { mastery, recommend } from './mastery.ts'
 import { ListeningPrompt, Matching, TypingPrompt } from './PracticePrompts.tsx'
 import { mistakeNotebook, practiceLength, ratings } from './practice.ts'
 import { loadPracticeHistory, savePracticeSession } from './guestProgress.ts'
-import { loadAccountPractice, practiceEarned, saveAccountPractice } from './accountLearning.ts'
+import { loadAccountPractice, saveAccountPractice } from './accountLearning.ts'
+import { challengeBonus, challengeDays, localDay, practiceEarned } from './rewards.ts'
+import { challengeSize, challengeTarget, dailyQuestions, passedChallenge } from './practice.ts'
 import { buildPractice, missedQuestions, practiceReview, type PracticeQuestion, type PracticeSession } from './practice.ts'
 import type { LessonId } from './vowels.ts'
 
@@ -44,11 +46,14 @@ export function MixedPractice({ completed, owner, onClose }: {
   const [loaded, setLoaded] = useState(false)
   const [earned, setEarned] = useState(0)
   const [now, setNow] = useState(Date.now)
+  const [daily, setDaily] = useState(false)
+  const wins = useMemo(() => challengeDays(history), [history])
+  const wonToday = wins.has(localDay(now))
   const { due, next: nextDue, recent, review } = practiceReview(history, completed, now)
   const suggestion = recommend(completed, evidence, due, review.map(item => item.kana))
   useEffect(() => {
-    if (!nextDue) return
-    const timer = window.setTimeout(() => setNow(Date.now()), Math.max(0, nextDue - Date.now()))
+    const midnight = new Date(now).setHours(24, 0, 0, 0)
+    const timer = window.setTimeout(() => setNow(Date.now()), Math.max(0, Math.min(nextDue ?? midnight, midnight) - Date.now()))
     return () => window.clearTimeout(timer)
   }, [nextDue, now])
   const heading = useRef<HTMLHeadingElement>(null)
@@ -85,8 +90,14 @@ export function MixedPractice({ completed, owner, onClose }: {
     begin('mixed', round.filter(question => selected.has(question.kana)))
   }
 
-  function begin(mode: Mode, session: PracticeQuestion[]) {
+  function startChallenge() {
+    const focus = [...new Set([...due, ...review.map(item => item.kana)])]
+    begin('mixed', dailyQuestions(completed, focus), true)
+  }
+
+  function begin(mode: Mode, session: PracticeQuestion[], challenge = false) {
     if (session.length === 0) return
+    setDaily(challenge)
     setQuestions(session)
     setFirstAnswers([])
     setRetryAnswers([])
@@ -98,7 +109,7 @@ export function MixedPractice({ completed, owner, onClose }: {
   }
 
   function finish(result: PracticeSession) {
-    const session = { ...result, mode }
+    const session = { ...result, mode, activityDay: localDay(result.finishedAt) }
     setFinished(session)
     setPhase('results')
     void persist(session)
@@ -141,6 +152,7 @@ export function MixedPractice({ completed, owner, onClose }: {
         id: crypto.randomUUID(),
         finishedAt: Date.now(),
         answers: questions.map(({ lessonId, kana, reading }, i) => ({
+          ...(daily && { dailyChallenge: true }),
           lessonId, kana, expected: reading, submitted: firstAnswers[i], correction: correctionByKana.get(kana),
         })),
       }
@@ -150,7 +162,7 @@ export function MixedPractice({ completed, owner, onClose }: {
 
   const flashResults = finished?.answers[0]?.rating !== undefined
   const title = retry ? 'Try missed kana again' : phase === 'results' ? 'Practice results' :
-    phase === 'ready' ? 'Hiragana practice' : labels[mode]
+    phase === 'ready' ? 'Hiragana practice' : daily ? 'Daily challenge' : labels[mode]
 
   return (
     <main className={`welcome study practice ${phase}`}>
@@ -168,6 +180,15 @@ export function MixedPractice({ completed, owner, onClose }: {
       )}
       {phase === 'ready' && (
         <>
+          {loaded && !historyFailed && completed.length > 0 && (
+            <section className="notice daily-challenge">
+              <h2>{wonToday ? '✓ Daily challenge complete' : 'Daily challenge'}</h2>
+              <p>{wonToday ? `Today’s +${challengeBonus} XP bonus is saved. Come back tomorrow for another challenge.` :
+                `Get ${challengeTarget} of ${challengeSize} right on your first try for +${challengeBonus} bonus XP. Due and missed kana come first.`}</p>
+              {wins.size > 0 && <p>Challenge days won · {wins.size}</p>}
+              {!wonToday && <button className="primary" onClick={startChallenge}>Start daily challenge →</button>}
+            </section>
+          )}
           <p>Review up to 10 kana from lessons you’ve passed.</p>
           {loaded && !historyFailed && suggestion.focus.length > 0 && (
             <section className="notice recommended">
@@ -289,6 +310,15 @@ export function MixedPractice({ completed, owner, onClose }: {
 
       {phase === 'results' && (
         <>
+          {daily && finished && saveState === 'saved' && (
+            <section className="notice daily-challenge">
+              <h2>{passedChallenge(finished) ? 'Challenge passed!' : 'Keep practising'}</h2>
+              {wonToday ? <p>Today’s bonus is saved · {wins.size} challenge days won</p> : <>
+                <p>Aim for {challengeTarget} correct before the correction round.</p>
+                <button onClick={startChallenge}>Retry daily challenge</button>
+              </>}
+            </section>
+          )}
           {flashResults ? (
             <section>
               <h2>First ratings</h2>
