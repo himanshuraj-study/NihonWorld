@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from './auth.ts'
+import { Listen } from './SenseiAudio.tsx'
 import { lessons, type LessonId } from './vowels.ts'
 
 type Turn = { question: string; answer: string }
@@ -125,5 +126,6 @@ function Exchange({ turn }: { turn: Turn }) {
     <p><strong>You</strong>{turn.question}</p>
     <p><strong>Sensei</strong>{turn.answer.split(/(\*\*[^*]+\*\*)/g).map((part, i) =>
       i % 2 ? <b key={i}>{part.slice(2, -2)}</b> : part)}</p>
+    <Listen answer={turn.answer} />
   </article>
 }

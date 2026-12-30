@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { SenseiSummary } from './SenseiSummary.tsx'
 import { LiveSensei } from './LiveSensei.tsx'
+import { Listen, SenseiAudio } from './SenseiAudio.tsx'
 import { SenseiPortrait } from './SenseiPortrait.tsx'
 import './sensei.css'
 import { SenseiVoice } from './SenseiVoice.tsx'
@@ -86,7 +87,7 @@ export function SenseiTutor({ owner, completed, onClose }: { owner: string | nul
 
   const latest = history.at(-1)
   return (
-    <main className="welcome sensei-screen">
+    <SenseiAudio><main className="welcome sensei-screen">
       <header className="sensei-banner">
         <div>
           <p className="eyebrow">Japanese study room</p>
@@ -112,7 +113,8 @@ export function SenseiTutor({ owner, completed, onClose }: { owner: string | nul
           <article ref={reply} tabIndex={-1} className="tutor-reply notice" aria-label="Sensei’s reply">
             <h2>{topics[latest].question}</h2>
             <div className="tutor-languages">
-              <div><strong>Japanese</strong><p lang="ja">{topics[latest].japanese}</p></div>
+              <div><strong>Japanese</strong><p lang="ja">{topics[latest].japanese}</p>
+                <Listen answer={topics[latest].japanese} /></div>
               <div><strong>English</strong><p lang="en">{topics[latest].english}</p></div>
             </div>
           </article>
@@ -123,6 +125,7 @@ export function SenseiTutor({ owner, completed, onClose }: { owner: string | nul
                 <details key={`${index}-${topic}`}>
                   <summary>{topics[topic].question}</summary>
                   <p lang="ja">{topics[topic].japanese}</p>
+                  <Listen answer={topics[topic].japanese} />
                   <p>{topics[topic].english}</p>
                 </details>
               ))}
@@ -138,6 +141,6 @@ export function SenseiTutor({ owner, completed, onClose }: { owner: string | nul
         <button onClick={onClose}>Back to lessons</button>
         {history.length > 0 && <button disabled={busy} onClick={clear}>Clear built-in history</button>}
       </div>
-    </main>
+    </main></SenseiAudio>
   )
 }

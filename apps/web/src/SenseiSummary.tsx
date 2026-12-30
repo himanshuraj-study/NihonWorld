@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { loadAccountLessons } from './accountProgress.ts'
+import { Listen } from './SenseiAudio.tsx'
 import { lessonIds, lessons } from './vowels.ts'
 
 type Focus = { label: string; score: number }
@@ -32,6 +33,9 @@ export function SenseiSummary({ owner }: { owner: string | null }) {
   }
 
   const hasFocus = phase === 'ready' && focus.length > 0
+  const tip = hasFocus
+    ? 'このレッスンをもう一度見て、ローマ字を隠してから読んでみましょう。'
+    : 'ひらがなを三つ選んで、見ないで読んだり書いたりしてみましょう。'
   const title = phase === 'ask' ? 'Use your lesson scores?' : phase === 'generic' ? 'General study tip' :
     phase === 'ready' ? owner ? 'Your study summary' : 'Example study summary' : 'Study summary'
 
@@ -54,9 +58,7 @@ export function SenseiSummary({ owner }: { owner: string | null }) {
       )}
       {(phase === 'generic' || phase === 'ready') && (
         <div className="tutor-languages">
-          <div><strong>Japanese</strong><p lang="ja">{hasFocus
-            ? 'このレッスンをもう一度見て、ローマ字を隠してから読んでみましょう。'
-            : 'ひらがなを三つ選んで、見ないで読んだり書いたりしてみましょう。'}</p></div>
+          <div><strong>Japanese</strong><p lang="ja">{tip}</p><Listen answer={tip} /></div>
           <div><strong>English</strong><p>{hasFocus
             ? 'Revisit these lessons and try reading each kana with the Romaji hidden.'
             : 'Pick three kana and try to say and write them from memory.'}</p></div>
