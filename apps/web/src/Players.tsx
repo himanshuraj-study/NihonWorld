@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { parsePlayerId } from './playerId.ts'
 import { HiraganaDuel } from './HiraganaDuel.tsx'
 import { DuelHistory } from './DuelHistory.tsx'
+import { FriendsLeaderboard } from './FriendsLeaderboard.tsx'
 import { Avatar } from './AvatarPreview.tsx'
 import type { Look } from './avatar.ts'
 import { inviteToDuel, loadDuelInvites, respondToDuel, type DuelInvite, type DuelResponse } from './duelInvitations.ts'
@@ -23,6 +24,7 @@ export function Players({ onClose }: { onClose: () => void }) {
   const searchInput = useRef<HTMLInputElement>(null)
   const friendsHeading = useRef<HTMLHeadingElement>(null)
   const invitesHeading = useRef<HTMLHeadingElement>(null)
+  const standings = useRef<HTMLDivElement>(null)
   const [id, setId] = useState('')
   const [loadError, setLoadError] = useState(false)
   const [attempt, setAttempt] = useState(0)
@@ -195,6 +197,7 @@ export function Players({ onClose }: { onClose: () => void }) {
       <button onClick={() => invitesHeading.current?.focus()}>Duel invitations
         {!duelLoading && !duelError && incomingDuelCount > 0 && <span className="arena-count"> {incomingDuelCount} new</span>}
       </button>
+      <button onClick={() => standings.current?.focus()}>Leaderboard</button>
     </nav>
     <div className="arena-grid">
       <section className="stats arena-panel" aria-labelledby="player-search">
@@ -288,6 +291,9 @@ export function Players({ onClose }: { onClose: () => void }) {
         })}
         {!duelLoading && !duelError && !duelInvites.length && <p className="arena-empty">No invitations yet. Challenge a friend to start a duel.</p>}
       </section>
+    </div>
+    <div ref={standings} tabIndex={-1}>
+      <FriendsLeaderboard key={refresh} />
     </div>
     <DuelHistory key={refresh} />
   </main>

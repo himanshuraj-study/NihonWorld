@@ -5,6 +5,59 @@
 
 .arena-back { margin-bottom: 16px; }
 
+.standings-header, .duel-ranks li {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+}
+.standings-header { flex-wrap: wrap; }
+.players .standings-header h2 { margin: 0; }
+.standings ol, .standings ul { list-style: none; padding: 0; margin: 18px 0 0; }
+.standings li { overflow-wrap: anywhere; }
+.standings li[data-me="true"] span { color: var(--pink); font-weight: 800; }
+.duel-podium {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  align-items: end;
+  gap: 10px;
+}
+.duel-podium li {
+  --medal: #ffd487;
+  display: grid;
+  justify-items: center;
+  gap: 9px;
+  padding: 24px 12px;
+  text-align: center;
+  background: linear-gradient(155deg, #50334d, #21172f);
+  border-radius: 18px 18px 6px 6px;
+  border-bottom: 4px solid var(--medal);
+}
+.duel-podium [data-place="2"] { --medal: #d5e1fa; padding-block: 17px; }
+.duel-podium [data-place="3"] { --medal: #ffad91; padding-block: 12px; }
+.duel-podium strong {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  color: #261627;
+  background: var(--medal);
+  box-shadow: 0 0 0 4px #ffffff14;
+  font-size: 1.25rem;
+}
+.duel-podium b { color: var(--medal); }
+.duel-ranks li { padding: 12px 4px; border-top: 1px solid var(--line); }
+.duel-ranks span { flex: 1; }
+.duel-ranks strong { min-width: 3ch; color: var(--dim); }
+@media (prefers-reduced-motion: no-preference) {
+  .duel-podium li { animation: podium-rise .45s ease-out both; }
+  .duel-podium [data-place="1"] { animation-delay: .15s; }
+  @keyframes podium-rise {
+    from { opacity: 0; transform: translateY(14px); }
+  }
+}
+
 .arena-hero {
   display: grid;
   grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);

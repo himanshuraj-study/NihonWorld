@@ -4,6 +4,15 @@ export type PlayerMatch = { player_id: string; display_name: string }
 export type Friendship = PlayerMatch & { status: 'incoming' | 'outgoing' | 'friend' }
 export type FriendAction = 'send' | 'accept' | 'decline' | 'cancel' | 'remove'
 
+export type Standing = { display_name: string; is_me: boolean; weekly_xp: number; place: number | null }
+
+export async function weeklyStandings(): Promise<Standing[]> {
+  if (!supabase) throw new Error('Leaderboard unavailable.')
+  const { data, error } = await supabase.rpc('weekly_duel_standings')
+  if (error) throw error
+  return data as Standing[]
+}
+
 export async function loadFriendships(): Promise<Friendship[]> {
   if (!supabase) throw new Error('Friends are unavailable.')
   const { data, error } = await supabase.rpc('list_my_friends')
