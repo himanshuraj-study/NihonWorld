@@ -20,11 +20,22 @@ export function practiceExplanationContext(item: PracticeQuestion, submitted: st
   return { kana: card.kana, submitted, correct: card.reading, submittedKana }
 }
 
-export function mockSenseiExplanation(context: ExplanationContext, consent: boolean) {
-  if (!consent) return
+export function localSenseiExplanation(context: ExplanationContext) {
   const { kana, submitted, correct, submittedKana } = context
+  const base = kana.normalize('NFD')
+  const other = submittedKana.find(value => value.normalize('NFD').replace(/[\u3099\u309a]/g, '') ===
+    base.replace(/[\u3099\u309a]/g, ''))
+  let englishTip = ''
+  let japaneseTip = ''
+  if (other) {
+    englishTip = ' Check the upper right for two strokes (dakuten) or a circle (handakuten).'
+    japaneseTip = '右上に濁点（゛）や半濁点（゜）があるか見てみましょう。'
+  } else if (kana.length === 2 && 'ゃゅょ'.includes(kana[1])) {
+    englishTip = ' Read the small kana together with the first one in a single beat.'
+    japaneseTip = '小さい文字を前の文字と合わせて、一拍で読みます。'
+  }
   return {
-    english: `On the kana chart, ${kana} is labeled “${correct}.” The label “${submitted}” belongs to ${submittedKana.join(' or ')}.`,
-    japanese: `ひらがな表では「${kana}」のローマ字は「${correct}」です。「${submitted}」は「${submittedKana.join('」または「')}」のローマ字です。`,
+    english: `On the chart, ${kana} is “${correct}”. You chose “${submitted}”, which matches ${submittedKana.join(' or ')}.${englishTip}`,
+    japanese: `ひらがな表では「${kana}」は「${correct}」です。「${submitted}」は「${submittedKana.join('」または「')}」のローマ字です。${japaneseTip}`,
   }
 }

@@ -1,17 +1,25 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { mockSenseiExplanation, practiceExplanationContext } from '../src/senseiExplanation.ts'
+import { localSenseiExplanation, practiceExplanationContext } from '../src/senseiExplanation.ts'
 
 const question = { lessonId: 'hiragana-k-row', kana: 'き', reading: 'ki', options: ['ki', 'sa'] }
 
-test('mock explanation uses curriculum readings and requires affirmative consent', () => {
+test('local explanation compares curriculum readings in both languages', () => {
   const context = practiceExplanationContext(question, 'sa')
   assert.deepEqual(context, { kana: 'き', submitted: 'sa', correct: 'ki', submittedKana: ['さ'] })
-  assert.equal(mockSenseiExplanation(context, false), undefined)
-  const reply = mockSenseiExplanation(context, true)
+  const reply = localSenseiExplanation(context)
   for (const text of [reply.english, reply.japanese]) {
     assert.match(text, /き.*ki.*sa.*さ/)
   }
+})
+
+test('Sensei highlights voicing marks and small kana when relevant', () => {
+  const marks = localSenseiExplanation({ kana: 'ぱ', correct: 'pa', submitted: 'ba', submittedKana: ['ば'] })
+  assert.match(marks.english, /handakuten/)
+  assert.match(marks.japanese, /半濁点/)
+  const combination = localSenseiExplanation({ kana: 'きゃ', correct: 'kya', submitted: 'ki', submittedKana: ['き'] })
+  assert.match(combination.english, /single beat/)
+  assert.match(combination.japanese, /一拍/)
 })
 
 test('context excludes correct answers, free text and mismatched curriculum items', () => {

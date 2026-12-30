@@ -798,6 +798,10 @@ dialog .notice { background: transparent; border: 0; padding: 0; }
 .tutor-reply h2 { margin: 0 0 12px; font-size: 1.25rem; }
 .tutor-languages { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .tutor-languages p { margin-top: 6px; }
+.sensei-correction summary { cursor: pointer; color: var(--pink); font-weight: 700; }
+.sensei-correction .tutor-languages { margin-block: 16px; text-align: left; }
+.sensei-correction .actions { justify-content: center; margin-block: 10px; }
+.sensei-correction button { font-size: 1.5rem; min-width: 4rem; }
 @media (max-width: 520px) {
   .tutor-languages { grid-template-columns: 1fr; }
 }

@@ -51,8 +51,6 @@ Proposed implementation touches the Sensei UI, a server endpoint and adapter, qu
 - Choose the server host, global spending ceiling, timeout, output cap and quota migration strategy.
 - Create a GitHub issue for implementation and link the reviewed design before starting the next phase.
 
-## Development mock
+## Free practice feedback
 
-Run `npm run dev` and use a test account with a completed Hiragana lesson. In **Practice → Mixed practice**, choose a wrong answer and open **Ask Sensei about this mistake**. Check that **Keep local feedback** and Escape return focus to the trigger. Reopen the dialog and choose **Show mock explanation** to see both languages. Advance to the next question and verify that the previous explanation is cleared. Repeat with a keyboard and on a narrow screen.
-
-The development mock covers multiple-choice Hiragana readings and runs in the browser. It spends no allowance. A [database migration](../../supabase/migrations/20261226000100_sensei_server_allowance.sql) adds a server-only reservation that shares the preview counter. The future provider endpoint must call this reservation after verifying the session. Provider adapters, duplicate request protection and the global budget remain open.
+In **Practice → Mixed practice**, choose a wrong Hiragana answer and open **Ask Sensei about this mistake**. Guests and signed-in learners can compare both readings in English and Japanese and try a two-choice follow-up. This interaction runs locally, has no effect on scoring and uses no daily allowance. The provider workflow above is deferred.
