@@ -48,3 +48,20 @@
 }
 @keyframes tutor-nod { 50% { transform: translateY(3px) rotate(-4deg); } }
 @keyframes tutor-blink { 0%, 91%, 97%, 100% { transform: scaleY(1); } 94% { transform: scaleY(.08); } }
+
+.sensei-audio { margin-top: 12px; }
+.sensei-audio [role="group"] { display: flex; flex-wrap: wrap; gap: 6px; }
+.sensei-audio button {
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: 22px;
+  background: #39263f;
+  color: #ffcee2;
+  border: 1px solid #98667f;
+}
+.sensei-audio small[role="status"] {
+  display: block;
+  margin-top: 6px;
+  font-size: .82rem;
+  color: #decfde;
+}

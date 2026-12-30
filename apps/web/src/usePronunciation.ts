@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 
-type PlaybackOptions = { onHeard?: () => void; source?: 'listening' }
+type PlaybackOptions = { onHeard?: () => void; source?: 'listening'; rate?: number }
 
 export function usePronunciation(enabled: boolean) {
   const utterance = useRef<SpeechSynthesisUtterance | null>(null)
@@ -31,7 +31,7 @@ export function usePronunciation(enabled: boolean) {
     }
   }
 
-  function play(text: string, recording?: string, { onHeard, source }: PlaybackOptions = {}) {
+  function play(text: string, recording?: string, { onHeard, source, rate = 0.85 }: PlaybackOptions = {}) {
     cancelPlayback()
     setSource(source)
     setPlaying(null)
@@ -102,7 +102,7 @@ export function usePronunciation(enabled: boolean) {
     const next = new SpeechSynthesisUtterance(text)
     next.voice = voice
     next.lang = voice.lang
-    next.rate = 0.85
+    next.rate = rate
     utterance.current = next
 
     function finish(error?: string) {
@@ -121,6 +121,8 @@ export function usePronunciation(enabled: boolean) {
     }
     next.onerror = () => finish('Pronunciation could not play. Select the audio button to try again.')
     try {
+      // Make Stop available while the browser is starting the voice.
+      setPlaying(text)
       speech.speak(next)
     } catch {
       finish('Pronunciation could not play. Select the audio button to try again.')

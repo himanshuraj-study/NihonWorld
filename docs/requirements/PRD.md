@@ -210,3 +210,7 @@ The owner approved testing Gemini 3.1 Flash-Lite on one verified adult account i
 ### Sensei follow-ups (#49)
 
 New questions send only the current prompt. A follow-up may include the immediately preceding question and reply when explicitly selected. Show that choice before submission and reset it on success. Save up to five exchanges per account in the current browser tab with a clear action. Keep the existing shared limit and private eligibility. Respect reduced motion for the tutor portrait.
+
+### Sensei pronunciation (#51)
+
+Tap Listen or Slow to hear Japanese passages in tutor replies and study summaries using a browser voice. Tap Stop to interrupt. Prefer installed Japanese voices and disclose that the browser may use an online voice. Playback uses no Gemini quota and does not require microphone access. Keep answers readable when a voice is unavailable.
