@@ -4,6 +4,8 @@ import { loadQuestReward, loadPracticeHistory, type GuestProgress } from './gues
 import { loadAccountActivity, loadAccountPractice } from './accountLearning.ts'
 import { loadDuelRewards } from './duelInvitations.ts'
 import { loadConversations } from './conversationProgress.ts'
+import { loadGrammar } from './grammarProgress.ts'
+import { grammar, passedGrammar } from './grammar.ts'
 import { sceneBadges } from './conversationRewards.ts'
 import { accountRewardInputs, activityWeek, challengeBadges, guestRewards, outfitRewards } from './rewards.ts'
 import { lessonIds, lessons, type LessonId } from './vowels.ts'
@@ -84,6 +86,7 @@ export function GuestRewards({ progress, profile = false, owner }: {
   progress: Partial<Record<LessonId, GuestProgress>>; profile?: boolean; owner?: string
 }) {
   const [stats, setStats] = useState<ReturnType<typeof guestRewards>>()
+  const [grammarCount, setGrammarCount] = useState(0)
   const [levelUp, setLevelUp] = useState(false)
   const [evidence, setEvidence] = useState<ReturnType<typeof mastery>>()
   const [failed, setFailed] = useState(false)
@@ -94,11 +97,12 @@ export function GuestRewards({ progress, profile = false, owner }: {
       try {
         const lessons = Object.values(progress)
         const days = lessons.flatMap(item => item.days ?? [])
-        const [inputs, scenes] = await Promise.all([loadRewardInputs(owner), loadConversations(owner)])
+        const [inputs, scenes, attempts] = await Promise.all([loadRewardInputs(owner), loadConversations(owner), loadGrammar(owner)])
         if (!active) return
+        setGrammarCount(passedGrammar(attempts).length)
         if (profile) setEvidence(mastery(inputs.history))
         const nextStats = guestRewards(lessons.filter(item => item.completed).length,
-          days.concat(inputs.days), inputs.history, inputs.questXp, inputs.trailXp, inputs.duel, scenes)
+          days.concat(inputs.days), inputs.history, inputs.questXp, inputs.trailXp, inputs.duel, scenes, attempts)
         setStats(previous => {
           if (previous && nextStats.level > previous.level) setLevelUp(true)
           return nextStats
@@ -121,6 +125,7 @@ export function GuestRewards({ progress, profile = false, owner }: {
   const completed = lessonIds.filter(id => progress[id]?.completed)
   return <>
     <RewardSummary stats={stats} profile={profile} levelUp={levelUp} account={Boolean(owner)} />
+    {profile && <p>N5 grammar · {grammarCount} of {grammar.length} lessons passed</p>}
     {profile && evidence && completed.length > 0 && <KanaMastery completed={completed} evidence={evidence} />}
   </>
 }

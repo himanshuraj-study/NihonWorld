@@ -9,6 +9,8 @@ import { lessons } from './vowels.ts'
 import { loadConversations, saveConversation } from './conversationProgress.ts'
 import { conversations } from './conversations.ts'
 import { loadDuelRewards } from './duelInvitations.ts'
+import { loadGrammar, saveGrammar } from './grammarProgress.ts'
+import { grammar, grammarScore } from './grammar.ts'
 
 const activityLabels = { lesson: 'Lesson activity', noticeboard: 'Sensei’s noticeboard', trail: 'Aoi’s trail cards' }
 const practiceLabels = { mixed: 'Mixed practice', listening: 'Listening', typing: 'Typing', matching: 'Matching', cards: 'Flashcards' }
@@ -19,11 +21,11 @@ function countLabel(count: number, singular: string, plural = `${singular}s`) {
 }
 
 async function readAccount(owner: string): Promise<ImportRecords> {
-  const [lessons, history, days, scenes, duel] = await Promise.all([
+  const [lessons, history, days, scenes, duel, attempts] = await Promise.all([
     loadAccountLessons(owner), loadAccountPractice(owner), loadAccountActivity(owner),
-    loadConversations(owner), loadDuelRewards(),
+    loadConversations(owner), loadDuelRewards(), loadGrammar(owner),
   ])
-  return { lessons, history, days, scenes, duel }
+  return { lessons, history, days, scenes, duel, grammar: attempts }
 }
 
 async function readGuest(): Promise<ImportRecords> {
@@ -34,7 +36,7 @@ async function readGuest(): Promise<ImportRecords> {
     .map(activity_day => ({ source: 'lesson', activity_day }))
   if (board) for (const activity_day of board.days?.length ? board.days : [-1]) days.push({ source: 'noticeboard', activity_day })
   if (trail) for (const activity_day of trail.days?.length ? trail.days : [-1]) days.push({ source: 'trail', activity_day })
-  return { lessons, history, days, scenes: await loadConversations() }
+  return { lessons, history, days, scenes: await loadConversations(), grammar: await loadGrammar() }
 }
 
 export function GuestLessonImport({ owner }: { owner: string }) {
@@ -68,14 +70,14 @@ export function GuestLessonImport({ owner }: { owner: string }) {
   </div>
   if (!records) return <p role="status">Comparing guest progress with your account…</p>
   const { guest, account } = records
-  if (!Object.keys(guest.lessons).length && !guest.history.length && !guest.days.length && !guest.scenes?.length) {
+  if (!Object.keys(guest.lessons).length && !guest.history.length && !guest.days.length && !guest.scenes?.length && !guest.grammar?.length) {
     return <p role="status">This browser has no saved guest learning progress to import.</p>
   }
   if (state === 'saved') return <p className="notice" role="status">Guest progress copied to your account.</p>
   if (state === 'declined') return <p role="status">Guest progress stays in this browser.</p>
 
   const plan = planGuestImport(guest, account)
-  const hasChanges = Boolean(plan.scoreChanges.length || plan.history.length || plan.days.length || plan.scenes.length)
+  const hasChanges = Boolean(plan.scoreChanges.length || plan.history.length || plan.days.length || plan.scenes.length || plan.grammar.length)
   const skipped = plan.unchangedScores + plan.duplicateSessions + plan.duplicateActivity
   const newBadges = plan.after.badges.filter(badge => !plan.before.badges.includes(badge))
   const lostBadges = plan.before.badges.filter(badge => !plan.after.badges.includes(badge))
@@ -96,6 +98,7 @@ export function GuestLessonImport({ owner }: { owner: string }) {
       if (plan.scoreChanges.length) await uploadLessons(owner, { import_scores: plan.importScores })
       await importAccountActivity(owner, plan.history, plan.days)
       for (const row of plan.scenes) await saveConversation(owner, row)
+      for (const row of plan.grammar) await saveGrammar(owner, row)
       setState('saved')
     } catch {
       setState('failed')
@@ -110,6 +113,7 @@ export function GuestLessonImport({ owner }: { owner: string }) {
       {hasChanges && <ul>
         <li>{countLabel(plan.scoreChanges.length, 'lesson score')} to add or improve</li>
         <li>{countLabel(plan.history.length, 'new practice session')}</li>
+        {plan.grammar.map(row => <li key={row.lesson}>Grammar · {grammar.find(item => item.id === row.lesson)?.title} · New best {grammarScore(row)}%</li>)}
         {plan.scenes.map(row => <li key={row.scene}>Conversation · {conversations.find(item => item.id === row.scene)?.title}</li>)}
         <li>{countLabel(plan.newDates.length, 'new study date')}</li>
         <li>{countLabel(plan.newQuestBadges.length, 'newly credited quest')}</li>
