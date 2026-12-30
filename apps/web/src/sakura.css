@@ -802,6 +802,22 @@ dialog .notice { background: transparent; border: 0; padding: 0; }
 .sensei-correction .tutor-languages { margin-block: 16px; text-align: left; }
 .sensei-correction .actions { justify-content: center; margin-block: 10px; }
 .sensei-correction button { font-size: 1.5rem; min-width: 4rem; }
+.mistake-notebook { margin-block: 16px; text-align: left; }
+.mistake-notebook summary { cursor: pointer; font-weight: 700; color: var(--pink); }
+.mistake-notebook p { margin-block: 12px; }
+.mistake-notebook ul { padding: 0; max-height: 24rem; overflow: auto; }
+.mistake-notebook li {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  border-top: 1px solid var(--line);
+  padding: 12px 4px;
+  overflow-wrap: anywhere;
+}
+.mistake-notebook li strong { font-size: 1.8rem; color: var(--pink); }
+.mistake-notebook li div { flex: 1 1 12rem; min-width: 0; }
+.mistake-notebook small { display: block; color: var(--dim); }
 @media (max-width: 520px) {
   .tutor-languages { grid-template-columns: 1fr; }
 }

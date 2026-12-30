@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { KanaChoices } from './KanaChoices.tsx'
 import { Flashcards } from './Flashcards.tsx'
 import { SenseiCorrection } from './SenseiCorrection.tsx'
 import { StudyTime } from './StudyTime.tsx'
 import { mastery, recommend } from './mastery.ts'
 import { ListeningPrompt, Matching, TypingPrompt } from './PracticePrompts.tsx'
-import { ratings } from './practice.ts'
+import { mistakeNotebook, practiceLength, ratings } from './practice.ts'
 import { loadPracticeHistory, savePracticeSession } from './guestProgress.ts'
 import { loadAccountPractice, practiceEarned, saveAccountPractice } from './accountLearning.ts'
 import { buildPractice, missedQuestions, practiceReview, type PracticeQuestion, type PracticeSession } from './practice.ts'
@@ -32,6 +32,10 @@ export function MixedPractice({ completed, owner, onClose }: {
   const [mode, setMode] = useState<Mode>('mixed')
   const [history, setHistory] = useState<PracticeSession[]>([])
   const [historyFailed, setHistoryFailed] = useState(false)
+  const notebook = useMemo(() => mistakeNotebook(history, completed), [history, completed])
+  const [showRecovered, setShowRecovered] = useState(false)
+  const pending = notebook.filter(entry => !entry.recovered)
+  const entries = showRecovered ? notebook.filter(entry => entry.recovered) : pending
   const [finished, setFinished] = useState<PracticeSession>()
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'failed'>('idle')
   const evidence = mastery(history)
@@ -71,7 +75,16 @@ export function MixedPractice({ completed, owner, onClose }: {
   }, [owner])
 
   function start(mode: Mode, priority = [...practiceReview(history, completed).due, ...review.map(item => item.kana)]) {
-    const session = buildPractice(completed, Math.random, [...new Set(priority)].slice(0, 10), mode === 'listening')
+    begin(mode, buildPractice(completed, Math.random, [...new Set(priority)].slice(0, practiceLength), mode === 'listening'))
+  }
+
+  function reviewMistakes(kana: string[]) {
+    const selected = new Set(kana.slice(0, practiceLength))
+    const round = buildPractice(completed, Math.random, [...selected])
+    begin('mixed', round.filter(question => selected.has(question.kana)))
+  }
+
+  function begin(mode: Mode, session: PracticeQuestion[]) {
     if (session.length === 0) return
     setQuestions(session)
     setFirstAnswers([])
@@ -171,6 +184,36 @@ export function MixedPractice({ completed, owner, onClose }: {
               <p>For を, use the sentence to identify the particle that sounds like お.</p>
             </details>
           )}
+          {loaded && !historyFailed && (
+            <details className="notice mistake-notebook">
+              <summary>Mistake notebook · {pending.length} to review</summary>
+              {notebook.length === 0 ? <p>Missed kana will appear here after you finish a practice session.</p> : <>
+                <div className="actions" role="group" aria-label="Notebook filter">
+                  <button aria-pressed={!showRecovered} onClick={() => setShowRecovered(false)}>To review ({pending.length})</button>
+                  <button aria-pressed={showRecovered} onClick={() => setShowRecovered(true)}>Recalled ({notebook.length - pending.length})</button>
+                </div>
+                <p>{showRecovered ? 'You got these right on the first try in a later session.' :
+                  'A first-try success in a later session moves a kana to Recalled.'}</p>
+                {entries.length > 0 && <>
+                  <button className="primary" onClick={() => reviewMistakes(entries.map(entry => entry.kana))}>
+                    Practise {Math.min(entries.length, practiceLength)} kana
+                  </button>
+                  <ul>
+                    {entries.map(entry => (
+                      <li key={entry.kana}>
+                        <strong lang="ja">{entry.kana}</strong>
+                        <div>
+                          <b>{entry.reading}</b> · {entry.submitted ? `You answered “${entry.submitted}”` : 'Forgot on a flashcard'}
+                          <small>Missed {entry.misses} {entry.misses === 1 ? 'time' : 'times'} · Last missed {new Date(entry.lastMiss).toLocaleDateString()}</small>
+                        </div>
+                        <button aria-label={`Practise ${entry.kana}`} onClick={() => reviewMistakes([entry.kana])}>Practise</button>
+                      </li>
+                    ))}
+                  </ul>
+                </>}
+              </>}
+            </details>
+          )}
           <div className="modes">
             {modes.map(([id, icon, description]) => (
               <button key={id} disabled={!loaded} onClick={() => start(id)}>
@@ -180,9 +223,6 @@ export function MixedPractice({ completed, owner, onClose }: {
               </button>
             ))}
           </div>
-          {review.length > 0 && (
-            <p className="notice">Review focus · <span lang="ja">{review.slice(0, 10).map(item => item.kana).join('、')}</span></p>
-          )}
           {recent.length > 0 && (
             <section className="notice" aria-labelledby="recent-practice-heading">
               <h2 id="recent-practice-heading">Recent practice</h2>
