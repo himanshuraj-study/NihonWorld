@@ -202,3 +202,7 @@ The editor supports idle breathing, walking and automatic blinking. Pause shows 
 Profile shows XP, level, streak, badges and Hiragana completion separately from mastery. Signed-in learners sync practice sessions, study dates, and avatar appearance. Streaks and badges are calculated from that account history. Learners can explicitly open the guest learning import from the account screen, review proposed score changes, new records and projected rewards, and confirm before anything is copied. Change the account name and avatar separately in the profile editor.
 
 The guest profile shows the last seven local dates through today. Selecting a date reveals its study status and streak. A protected day preserves the streak without counting as a study day.
+
+### Private Sensei pilot (#47)
+
+The owner approved testing Gemini 3.1 Flash-Lite on one verified adult account in India only. Keep billing unlinked. Use the server secrets GEMINI_API_KEY and SENSEI_PILOT_USER_ID. Remove the pilot secret to disable access before any billing change. Public AI rollout and paid access remain unapproved. Only send an explicitly submitted question, with a free-tier data-use notice. Reserve one of five daily requests shared with quiz and voice previews before each call. Built-in explanations remain free even during outages. AI answers never update grades or XP.

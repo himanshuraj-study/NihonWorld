@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { SenseiSummary } from './SenseiSummary.tsx'
+import { LiveSensei } from './LiveSensei.tsx'
 import { SenseiVoice } from './SenseiVoice.tsx'
 import { SenseiQuiz } from './SenseiQuiz.tsx'
 import { useSenseiAllowance } from './useSenseiAllowance.ts'
@@ -59,8 +60,7 @@ export function SenseiTutor({ owner, completed, onClose }: { owner: string | nul
   const { remaining, failed, busy, check } = useSenseiAllowance(owner)
   const blocked = Boolean(owner && (busy || failed || remaining === 0 || remaining === undefined))
 
-  async function ask(topic: Topic) {
-    if (!await check('chat')) return
+  function ask(topic: Topic) {
     const updated = [...history, topic].slice(-historyLimit)
     setHistory(updated)
     try {
@@ -85,18 +85,20 @@ export function SenseiTutor({ owner, completed, onClose }: { owner: string | nul
   const latest = history.at(-1)
   return (
     <main className="welcome sensei-screen">
-      <p className="eyebrow">Scripted demo</p>
+      <p className="eyebrow">Japanese study room</p>
       <h1 ref={heading} tabIndex={-1}>Ask Sensei</h1>
       {owner && <aside className="notice">
         <strong role="status">{failed ? 'Allowance unavailable' : remaining === undefined ? 'Checking allowance…' :
           `${remaining} of 5 preview requests left · Resets at midnight UTC`}</strong>
-        <p>Each reply, generated quiz or speaking check uses one request. Local practice and study summaries are free.</p>
+        <p>Live questions, generated quizzes and speaking checks share this limit. Built-in explanations are free.</p>
         {(failed || remaining === 0) && <p>Use the free quiz below or return to lessons.</p>}
         {failed && <button disabled={busy} onClick={() => void check('status')}>Check again</button>}
       </aside>}
+      {owner && <LiveSensei key={owner} lesson={completed.at(-1)} blocked={blocked} refresh={() => void check('status')} />}
+      <h2>Free explanations</h2>
       <p>Choose a question to see an explanation in Japanese and English.</p>
       <div className="actions" role="group" aria-label="Questions for Sensei">
-        {topicKeys.map(topic => <button key={topic} disabled={blocked} onClick={() => void ask(topic)}>{topics[topic].question}</button>)}
+        {topicKeys.map(topic => <button key={topic} onClick={() => ask(topic)}>{topics[topic].question}</button>)}
       </div>
       {latest && (
         <>
