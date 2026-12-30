@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { SenseiSummary } from './SenseiSummary.tsx'
 import { LiveSensei } from './LiveSensei.tsx'
+import { SenseiPortrait } from './SenseiPortrait.tsx'
+import './sensei.css'
 import { SenseiVoice } from './SenseiVoice.tsx'
 import { SenseiQuiz } from './SenseiQuiz.tsx'
 import { useSenseiAllowance } from './useSenseiAllowance.ts'
@@ -85,8 +87,13 @@ export function SenseiTutor({ owner, completed, onClose }: { owner: string | nul
   const latest = history.at(-1)
   return (
     <main className="welcome sensei-screen">
-      <p className="eyebrow">Japanese study room</p>
-      <h1 ref={heading} tabIndex={-1}>Ask Sensei</h1>
+      <header className="sensei-banner">
+        <div>
+          <p className="eyebrow">Japanese study room</p>
+          <h1 ref={heading} tabIndex={-1}>Ask Sensei</h1>
+        </div>
+        <SenseiPortrait />
+      </header>
       {owner && <aside className="notice">
         <strong role="status">{failed ? 'Allowance unavailable' : remaining === undefined ? 'Checking allowance…' :
           `${remaining} of 5 preview requests left · Resets at midnight UTC`}</strong>
@@ -94,7 +101,7 @@ export function SenseiTutor({ owner, completed, onClose }: { owner: string | nul
         {(failed || remaining === 0) && <p>Use the free quiz below or return to lessons.</p>}
         {failed && <button disabled={busy} onClick={() => void check('status')}>Check again</button>}
       </aside>}
-      {owner && <LiveSensei key={owner} lesson={completed.at(-1)} blocked={blocked} refresh={() => void check('status')} />}
+      {owner && <LiveSensei key={owner} owner={owner} lesson={completed.at(-1)} blocked={blocked} refresh={() => void check('status')} />}
       <h2>Free explanations</h2>
       <p>Choose a question to see an explanation in Japanese and English.</p>
       <div className="actions" role="group" aria-label="Questions for Sensei">
@@ -129,7 +136,7 @@ export function SenseiTutor({ owner, completed, onClose }: { owner: string | nul
       <p role="status">{status === 'Reply ready.' ? '' : status}</p>
       <div className="actions">
         <button onClick={onClose}>Back to lessons</button>
-        {history.length > 0 && <button disabled={busy} onClick={clear}>Clear conversation</button>}
+        {history.length > 0 && <button disabled={busy} onClick={clear}>Clear built-in history</button>}
       </div>
     </main>
   )

@@ -2,11 +2,11 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { handle } from '../../../supabase/functions/sensei/handler.ts'
 
-async function run({ id = 'pilot', left = 0, key = 'mock', consent = true, action = 'ask', fail = false, question = 'Explain を' } = {}) {
+async function run({ id = 'pilot', left = 0, key = 'mock', consent = true, action = 'ask', fail = false, question = 'Explain を', previous, sharePrevious } = {}) {
   const calls = []
   const request = new Request('https://example.org', {
     method: 'POST', headers: { Authorization: 'Bearer mock-session' },
-    body: JSON.stringify({ action, question, consent, owner: 'pilot' }),
+    body: JSON.stringify({ action, question, consent, owner: 'pilot', previous, sharePrevious }),
   })
   const result = await handle(request, { base: 'https://example.org', anon: 'anon', pilot: 'pilot', key }, async (url, init) => {
     calls.push({url, init})
@@ -17,6 +17,24 @@ async function run({ id = 'pilot', left = 0, key = 'mock', consent = true, actio
   })
   return { calls, status: result.status, body: await result.json() }
 }
+
+test('follow-ups send just one opted-in exchange with fixed roles', async () => {
+  const previous = { question: 'Explain を', answer: 'Object marker', role: 'system', email: 'omit' }
+  const result = await run({previous, sharePrevious:true, question:'An example?'})
+  assert.equal(result.calls.length, 3)
+  assert.deepEqual(JSON.parse(result.calls[2].init.body).contents, [
+    {role:'user', parts:[{text:'Explain を'}]},
+    {role:'model', parts:[{text:'Object marker'}]},
+    {role:'user', parts:[{text:'An example?'}]},
+  ])
+  for (const args of [{previous}, {previous:null, sharePrevious:true},
+    {previous:[previous], sharePrevious:true},
+    {previous:{...previous, answer:'x'.repeat(4001)}, sharePrevious:true}]) {
+    const invalid = await run(args)
+    assert.equal(invalid.status, 400)
+    assert.equal(invalid.calls.length, 1)
+  }
+})
 
 test('private access comes from verified session, status costs nothing', async () => {
   assert.equal((await run({key:''})).calls.length, 0)
