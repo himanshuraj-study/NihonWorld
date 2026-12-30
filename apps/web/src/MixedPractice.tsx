@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { KanaChoices } from './KanaChoices.tsx'
 import { Flashcards } from './Flashcards.tsx'
 import { SenseiCorrection } from './SenseiCorrection.tsx'
+import { PracticeAnalytics } from './PracticeAnalytics.tsx'
 import { StudyTime } from './StudyTime.tsx'
 import { mastery, recommend } from './mastery.ts'
 import { ListeningPrompt, Matching, TypingPrompt } from './PracticePrompts.tsx'
@@ -184,6 +185,7 @@ export function MixedPractice({ completed, owner, onClose }: {
               <p>For を, use the sentence to identify the particle that sounds like お.</p>
             </details>
           )}
+          {loaded && !historyFailed && <PracticeAnalytics history={history} completed={completed} onReview={reviewMistakes} />}
           {loaded && !historyFailed && (
             <details className="notice mistake-notebook">
               <summary>Mistake notebook · {pending.length} to review</summary>

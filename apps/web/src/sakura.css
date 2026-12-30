@@ -802,8 +802,26 @@ dialog .notice { background: transparent; border: 0; padding: 0; }
 .sensei-correction .tutor-languages { margin-block: 16px; text-align: left; }
 .sensei-correction .actions { justify-content: center; margin-block: 10px; }
 .sensei-correction button { font-size: 1.5rem; min-width: 4rem; }
-.mistake-notebook { margin-block: 16px; text-align: left; }
-.mistake-notebook summary { cursor: pointer; font-weight: 700; color: var(--pink); }
+.mistake-notebook, .practice-analytics { margin-block: 16px; text-align: left; }
+.mistake-notebook summary, .practice-analytics summary { cursor: pointer; font-weight: 700; color: var(--pink); }
+.practice-analytics :is(h2, h3, p) { margin: 12px 0 6px; }
+.practice-analytics ul { list-style: none; padding: 0; margin: 14px 0; }
+.accuracy-chart { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
+.accuracy-chart li { text-align: center; font-size: clamp(.65rem, 2.6vw, .9rem); }
+.accuracy-chart span {
+  display: flex;
+  align-items: end;
+  height: 88px;
+  width: min(72%, 42px);
+  margin: 6px auto;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #ffffff12;
+}
+.accuracy-chart i { width: 100%; background: linear-gradient(#ffda9f, var(--pink)); }
+.accuracy-kana { display: flex; gap: 8px; flex-wrap: wrap; }
+.accuracy-kana li { border-radius: 10px; padding: 6px 12px; background: var(--plum); }
+.accuracy-kana strong { color: var(--pink); font-size: 1.25rem; }
 .mistake-notebook p { margin-block: 12px; }
 .mistake-notebook ul { padding: 0; max-height: 24rem; overflow: auto; }
 .mistake-notebook li {
