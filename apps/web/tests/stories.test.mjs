@@ -1,6 +1,32 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { stories, readingParts, missed } from '../src/stories.ts'
+import { readFileSync } from 'node:fs'
+import { checkpoint, spokenLine, validReading } from '../src/readingState.ts'
+
+test('narration reads the original Japanese once without pronunciation annotations', () => {
+  assert.equal(spokenLine(stories[0].lines[0][0]), '毎朝、わたしは七時に起きます。')
+  for (const s of stories) for (const [line] of s.lines)
+    assert.equal(spokenLine(line), line.replace(/\[.*?\]/g, ''))
+})
+
+test('saved checkpoints preserve high scores and agree with the server answer keys', () => {
+  const sql = readFileSync(new URL('../../../supabase/migrations/20261231000500_reading_progress.sql', import.meta.url), 'utf8')
+  for (const story of stories) {
+    const correct = story.questions.map(q => q.correct)
+    assert.ok(sql.includes("when '" + story.id + "' then '" + correct.join('') + "'"))
+    const partial = checkpoint(story, correct.slice(0, 3))
+    assert.equal(partial.best, -1)
+    assert.deepEqual([...partial.answers].map(Number), correct.slice(0,3))
+    assert.ok(validReading(JSON.parse(JSON.stringify(partial))))
+    const full = checkpoint(story, correct, partial)
+    assert.equal(full.best, 4)
+    assert.equal(checkpoint(story, [0], full).best, 4)
+    assert.equal(checkpoint(story, [0,0,0,0], full).best, 4)
+    assert.throws(() => checkpoint(story, [3]))
+    for (const answers of ['123', '00000', null]) assert.ok(!validReading({...full, answers}))
+  }
+})
 
 test('story readings cover every kanji and keep kana endings outside ruby', () => {
   assert.deepEqual(readingParts('飲[の]みます。'), [{text:'飲', reading:'の'}, {text:'みます。', reading:undefined}])

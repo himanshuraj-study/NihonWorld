@@ -74,7 +74,7 @@ export function LearningLibrary({ owner, screen, onNavigate, onScreen, onReturn,
             'Explore the planned video courses, from beginner Japanese at N5 to advanced Japanese at N1.')}</p>
     </section>
 
-    {view === 'reading' && <Reading key={owner ?? 'guest'} selected={screen.storyId}
+    {view === 'reading' && <Reading key={owner ?? 'guest'} owner={owner} selected={screen.storyId}
       choose={storyId => onScreen({ view, storyId })} />}
     {view === 'grammar' && <GrammarLessons key={owner ?? 'guest'} owner={owner} selected={screen.grammarId}
       choose={grammarId => onScreen({ view, grammarId })} />}

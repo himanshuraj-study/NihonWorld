@@ -237,4 +237,8 @@ Completed grammar quizzes queue missed questions even on lower scores. Review up
 
 ### Short reading practice (#63)
 
-Guests and members can freely choose three beginner stories, toggle furigana and translations, and consult a glossary. Each four-question check explains answers using a numbered line from the story. Learners can repeat just the missed questions or restart the quiz. Results apply to the current session only and do not affect lesson unlocks or XP.
+Guests and members can freely choose three beginner stories, toggle furigana and translations, and consult a glossary. Each four-question check explains answers using a numbered line from the story. Learners can repeat just the missed questions or restart the quiz. Results do not affect lesson unlocks or XP.
+
+### Story listening and progress (#65)
+
+Play the whole passage or individual sentences with a Japanese browser voice, highlighting the active line. Changing speed replays the current sentence. Full quizzes save after each advance and retain the best completed score. Resume the most recent unfinished quiz. Guest results stay in the browser and members sync via their account. Missed-only retries and playback position are temporary.
