@@ -22,6 +22,7 @@
   min-width: 2em;
 }
 .grammar nav [aria-current] { background: #573347; border-color: var(--pink); }
+.grammar nav .grammar-review { grid-column: 1 / -1; display: flex; justify-content: center; background: linear-gradient(115deg,#533353,#312947); }
 .grammar small { display: block; color: var(--dim); margin-block: 3px; }
 .grammar-panel { gap: 18px; background: linear-gradient(145deg, #35243e, #21182e); }
 .grammar-panel p, .grammar-panel h2 { margin: 0; }

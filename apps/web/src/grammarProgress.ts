@@ -1,6 +1,35 @@
 import { supabase } from './auth.ts'
 import { grammar, grammarPath, grammarScore, type GrammarAttempt } from './grammar.ts'
 import { passMark } from './vowels.ts'
+import { reviewKey, type Review } from './grammarReview.ts'
+
+const reviewPrefix = 'nihonworld.guest.grammar-review.'
+
+export async function loadReviews(owner: string | null): Promise<Review[]> {
+  if (!owner) {
+    const items: Review[] = []
+    for (const key of Object.keys(localStorage).filter(k => k.startsWith(reviewPrefix))) {
+      const raw = localStorage.getItem(key)
+      try { if (raw) items.push(JSON.parse(raw)) } catch { /* Ignore damaged entries. */ }
+    }
+    return items
+  }
+  if (!supabase) throw new Error('Account unavailable')
+  const { data, error } = await supabase.from('grammar_reviews').select('lesson,slot,stage,due').eq('user_id', owner)
+  if (error) throw error
+  return data
+}
+
+export async function saveReviews(owner: string | null, items: Review[]) {
+  if (!items.length) return
+  if (!owner) {
+    for (const item of items) localStorage.setItem(reviewPrefix + reviewKey(item), JSON.stringify(item))
+    return
+  }
+  if (!supabase) throw new Error('Account unavailable')
+  const { error } = await supabase.from('grammar_reviews').upsert(items.map(item => ({ ...item, user_id: owner })))
+  if (error) throw error
+}
 
 const prefix = 'nihonworld.guest.grammar.'
 

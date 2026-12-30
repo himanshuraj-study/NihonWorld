@@ -230,3 +230,7 @@ After selecting a valid reply in any scene, guests and members may practise it u
 ### Free beginner grammar (#59)
 
 Six N5-level grammar lessons teach topic marking, questions, noun connections, objects, action locations and clock times. Each includes examples, a guided sentence builder and four quiz items with explanations. Three correct answers meet the 70% threshold. Save best completed quiz scores locally for guests and on the account for members. Resume at the first unpassed lesson. Each first pass earns 20 XP and a study day. Only import improved results after preview and confirmation. The separate JLPT video and certificate courses remain previews.
+
+### Grammar review (#61)
+
+Completed grammar quizzes queue missed questions even on lower scores. Review up to ten due questions at a time, explain answers, repeat errors and schedule successful corrections after 1, 3, 7 and 14 days. Reviews preserve lesson scores and award no extra XP. Guest schedules stay local and signed-in schedules sync privately. Existing best answers supply missing history when available.

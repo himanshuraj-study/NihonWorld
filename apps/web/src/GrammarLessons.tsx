@@ -1,22 +1,30 @@
 import { useEffect, useRef, useState } from 'react'
 import { grammar, grammarScore, passedGrammar, type GrammarAttempt } from './grammar.ts'
-import { loadGrammar, saveGrammar } from './grammarProgress.ts'
+import { loadGrammar, loadReviews, saveGrammar, saveReviews } from './grammarProgress.ts'
+import { gradeReview, missedQuestions, reviewKey, reviewRound, reviewSchedule, type Review } from './grammarReview.ts'
 import { localDay } from './rewards.ts'
 import { passMark } from './vowels.ts'
 import './grammar.css'
-import './grammar.css'
+
+function nextReview(days: number) {
+  return days === 1 ? 'Next review tomorrow' : 'Next review in ' + days + ' days'
+}
 
 export function GrammarLessons({ owner, selected, choose }: {
   owner: string | null; selected?: string; choose: (id: string) => void
 }) {
   const [rows, setRows] = useState<GrammarAttempt[]>([])
+  const [reviews, setReviews] = useState<Review[]>([])
+  const [reviewError, setReviewError] = useState(false)
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading')
   const [retry, setRetry] = useState(0)
   const [initial, setInitial] = useState(0)
   useEffect(() => {
     let active = true
-    loadGrammar(owner).then(saved => {
+    Promise.all([loadGrammar(owner), loadReviews(owner).catch(() => null)]).then(([saved, history]) => {
       if (!active) return
+      setReviewError(history === null)
+      setReviews(history ?? [])
       setRows(saved)
       setInitial(Math.min(passedGrammar(saved).length, grammar.length - 1))
       setState('ready')
@@ -25,6 +33,15 @@ export function GrammarLessons({ owner, selected, choose }: {
   }, [owner, retry])
 
   const count = passedGrammar(rows).length
+  const schedule = reviewSchedule(rows, reviews)
+  const today = localDay()
+  const due = schedule.filter(r => r.due <= today).length
+  const reviewing = selected === 'review' && !reviewError
+  async function record(items: Review[]) {
+    await saveReviews(owner, items)
+    const keys = new Set(items.map(reviewKey))
+    setReviews(previous => [...previous.filter(r => !r || !keys.has(reviewKey(r))), ...items])
+  }
   const index = selected ? grammar.findIndex(item => item.id === selected) : initial
   const current = index < 0 || index > count ? Math.min(count, grammar.length - 1) : index
 
@@ -37,23 +54,36 @@ export function GrammarLessons({ owner, selected, choose }: {
       <strong>{count} of {grammar.length} lessons passed</strong>
       <progress className="level-progress" aria-label="Grammar progress" max={grammar.length} value={count} />
       <small>{count * 20} XP earned · 20 XP per first pass</small>
+      <button className="grammar-review" aria-current={reviewing ? 'page' : undefined}
+        disabled={!due && !reviewError} onClick={() => {
+          if (reviewError) { setState('loading'); setRetry(n => n + 1) }
+          else choose('review')
+        }}>
+        <span aria-hidden="true">↻</span>
+        <span>Review mistakes<small>{reviewError ? 'Couldn’t load · Retry' : due ? due + ' due now' :
+          schedule.length ? nextReview(schedule[0].due - today) : 'No questions due'}</small></span>
+      </button>
       {grammar.map((item, i) => <button key={item.id} disabled={i > count}
-        aria-current={i === current ? 'step' : undefined} onClick={() => choose(item.id)}>
+        aria-current={!reviewing && i === current ? 'step' : undefined} onClick={() => choose(item.id)}>
         <span lang="ja">{item.mark}</span>
         <span>{item.title}<small>{i > count ? 'Locked' : rows[i] ?
           (i < count ? '✓ Passed' : 'Retry') + ' · Best ' + grammarScore(rows[i]) + '%' : 'Up next'}</small></span>
       </button>)}
       <small>{owner ? 'Best scores sync to your account.' : 'Best scores stay in this browser.'}</small>
     </nav>
+    {reviewing ? <ReviewSession schedule={schedule} record={record} back={() => choose(grammar[Math.min(count, grammar.length - 1)].id)} /> :
     <Lesson key={current} index={current} onNext={() => choose(grammar[current + 1].id)}
+      review={() => choose('review')} due={reviewError ? 0 : due}
       save={async row => {
         await saveGrammar(owner, row)
+        await record(missedQuestions(row))
         setRows(await loadGrammar(owner))
-      }} />
+      }} />}
   </section>
 }
 
-function Lesson({ index, onNext, save }: {
+function Lesson({ index, onNext, save, review, due }: {
+  review: () => void; due: number
   index: number; onNext: () => void; save: (row: GrammarAttempt) => Promise<void>
 }) {
   const lesson = grammar[index]
@@ -124,10 +154,70 @@ function Lesson({ index, onNext, save }: {
         <button onClick={() => void finish(answers)}>Couldn’t save · Retry save</button>}</div>
       {passed && saving === 'saved' && index + 1 < grammar.length &&
         <button className="primary" onClick={onNext}>Next · {grammar[index + 1].title} →</button>}
+      {saving === 'saved' && due > 0 && <button onClick={review}>Review mistakes · {due} due →</button>}
       {saving !== 'busy' && <button onClick={() => reset('quiz')}>Retry quiz</button>}
     </>}
     {stage !== 'study' && !(stage === 'result' && saving === 'busy') &&
       <button onClick={() => reset('study')}>Back to examples</button>}
+  </article>
+}
+
+function ReviewSession({ schedule, record, back }: {
+  schedule: Review[]; record: (items: Review[]) => Promise<void>; back: () => void
+}) {
+  const [queue, setQueue] = useState(() => reviewRound(schedule, localDay()))
+  const [cleared, setCleared] = useState(0)
+  const [picked, setPicked] = useState<number>()
+  const [status, setStatus] = useState<'ready' | 'saving' | 'failed'>('ready')
+  const heading = useRef<HTMLHeadingElement>(null)
+  useEffect(() => { heading.current?.focus() }, [queue])
+  const item = queue[0]
+  const more = reviewRound(schedule, localDay())
+  if (!item) return <article className="grammar-panel">
+    <h2 ref={heading} tabIndex={-1}>{cleared ? 'Review complete' : 'All caught up'}</h2>
+    {cleared > 0 && <p>You corrected {cleared} {cleared === 1 ? 'question' : 'questions'}.</p>}
+    {more.length ? <button className="primary" onClick={() => {
+      setCleared(0)
+      setQueue(more)
+    }}>Review next {more.length} →</button> :
+      <p>{schedule.length ? nextReview(schedule[0].due - localDay()) + '.' :
+        'No more mistakes to review. Keep going with your lessons.'}</p>}
+    <button onClick={back}>Back to lessons</button>
+  </article>
+  const lesson = grammar.find(l => l.id === item.lesson)!
+  const question = lesson.quiz[item.slot]
+  const right = picked === question.correct
+  async function advance() {
+    setStatus('saving')
+    const next = gradeReview(item, right, localDay())
+    try {
+      await record([next])
+      setPicked(undefined)
+      if (right) setCleared(n => n + 1)
+      setQueue(right ? queue.slice(1) : [...queue.slice(1), next])
+      setStatus('ready')
+    } catch { setStatus('failed') }
+  }
+  return <article className="grammar-panel">
+    <p className="eyebrow">Review mistakes · {queue.length} left</p>
+    <h2 ref={heading} tabIndex={-1}>{lesson.title}</h2>
+    <progress className="level-progress" aria-label="Questions corrected" max={queue.length + cleared} value={cleared} />
+    <p className="grammar-prompt">{question.prompt}</p>
+    {question.choices.map((option, i) => <button key={option} disabled={picked !== undefined}
+      data-answer={picked === undefined ? undefined : i === question.correct ? 'right' : i === picked ? 'wrong' : undefined}
+      onClick={() => setPicked(i)}>{option}</button>)}
+    {picked !== undefined && <>
+      <div className="grammar-example" role="status">
+        <strong>{right ? 'Correct!' : 'Answer: ' + question.choices[question.correct]}</strong>
+        <p>{question.why}</p>
+        {!right && <small>You’ll try this one again in this round.</small>}
+      </div>
+      <button className="primary" disabled={status === 'saving'} onClick={advance}>
+        {status === 'failed' ? 'Couldn’t save · Retry' : status === 'saving' ? 'Saving…' :
+          queue.length > 1 ? 'Save and continue →' : right ? 'Finish review' : 'Try again'}</button>
+    </>}
+    <small>Review won’t change your quiz score or XP.</small>
+    <button onClick={back} disabled={status === 'saving'}>Back to lessons</button>
   </article>
 }
 
