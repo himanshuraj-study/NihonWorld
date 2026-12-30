@@ -3,6 +3,8 @@ import { noticeboardQuest, trailQuest } from './noticeboardQuest.ts'
 import { loadQuestReward, loadPracticeHistory, type GuestProgress } from './guestProgress.ts'
 import { loadAccountActivity, loadAccountPractice } from './accountLearning.ts'
 import { loadDuelRewards } from './duelInvitations.ts'
+import { loadConversations } from './conversationProgress.ts'
+import { sceneBadges } from './conversationRewards.ts'
 import { accountRewardInputs, activityWeek, challengeBadges, guestRewards, outfitRewards } from './rewards.ts'
 import { lessonIds, lessons, type LessonId } from './vowels.ts'
 import { mastery, type Skill } from './mastery.ts'
@@ -57,6 +59,7 @@ const collection = [
   ...outfitRewards.map(item => ({ title: item.badge, icon: '✿', hint: `Pass ${item.required} ${item.required === 1 ? 'lesson' : 'lessons'}` })),
   { title: 'First practice', icon: '◎', hint: 'Finish a practice session' },
   ...challengeBadges,
+  ...sceneBadges,
   { title: 'Three-day streak', icon: '☀', hint: 'Reach a 3-day streak' },
   { title: 'Seven-day streak', icon: '☀', hint: 'Reach a 7-day streak' },
   { title: 'Noticeboard restored', icon: '✦', hint: 'Complete the school square quest' },
@@ -91,11 +94,11 @@ export function GuestRewards({ progress, profile = false, owner }: {
       try {
         const lessons = Object.values(progress)
         const days = lessons.flatMap(item => item.days ?? [])
-        const inputs = await loadRewardInputs(owner)
+        const [inputs, scenes] = await Promise.all([loadRewardInputs(owner), loadConversations(owner)])
         if (!active) return
         if (profile) setEvidence(mastery(inputs.history))
         const nextStats = guestRewards(lessons.filter(item => item.completed).length,
-          days.concat(inputs.days), inputs.history, inputs.questXp, inputs.trailXp, inputs.duel)
+          days.concat(inputs.days), inputs.history, inputs.questXp, inputs.trailXp, inputs.duel, scenes)
         setStats(previous => {
           if (previous && nextStats.level > previous.level) setLevelUp(true)
           return nextStats
@@ -155,7 +158,7 @@ function RewardSummary({ stats, profile, account = false, levelUp = false }: {
             <small>{unlocked ? outfit ? `Earned · Equip ${outfit.color} in ${account ? 'Edit profile' : 'Guest settings'}` : 'Earned' : hint}</small>
           </li>
         })}</ul>
-        <p>Earn 20 XP for each new lesson passed, 10 XP for each new practice mode or session with due reviews, and 30 XP for a new quest.</p>
+        <p>Earn 20 XP for each new lesson passed, 10 XP for each new conversation, practice mode or session with due reviews, and 30 XP for a new quest.</p>
         {account && <p>Earn 5 XP for finishing a duel with at least one correct answer, up to 3 rewarded duels per UTC day.</p>}
         <p>Every seven active days in a streak earns a freeze. You can hold one. It automatically protects one missed day.</p>
       </details>

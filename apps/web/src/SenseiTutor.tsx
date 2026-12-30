@@ -96,7 +96,7 @@ export function SenseiTutor({ owner, completed, onClose }: { owner: string | nul
         </div>
         <SenseiPortrait />
       </header>
-      <ConversationPractice />
+      <ConversationPractice key={owner ?? 'guest'} owner={owner} />
       {owner && <aside className="notice">
         <strong role="status">{failed ? 'Allowance unavailable' : remaining === undefined ? 'Checking allowance…' :
           `${remaining} of 5 preview requests left · Resets at midnight UTC`}</strong>
