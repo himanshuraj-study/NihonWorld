@@ -1,12 +1,11 @@
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { SenseiPlayer } from './useStopSenseiAudio.ts'
 import { usePronunciation } from './usePronunciation.ts'
 import { japaneseSpeech } from './senseiSpeech.ts'
 
-const Current = createContext<{ current: (() => void) | null } | null>(null)
-
 export function SenseiAudio({ children }: { children: ReactNode }) {
   const current = useRef<(() => void) | null>(null)
-  return <Current.Provider value={current}>{children}</Current.Provider>
+  return <SenseiPlayer.Provider value={current}>{children}</SenseiPlayer.Provider>
 }
 
 export function Listen({ answer }: { answer: string }) {
@@ -15,7 +14,7 @@ export function Listen({ answer }: { answer: string }) {
 }
 
 function Playback({ text }: { text: string }) {
-  const playerRef = useContext(Current)
+  const playerRef = useContext(SenseiPlayer)
   const { play, playing, stop, message } = usePronunciation(true)
   const [slow, setSlow] = useState(false)
   const group = useRef<HTMLDivElement>(null)

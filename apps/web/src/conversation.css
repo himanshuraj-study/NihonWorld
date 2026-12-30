@@ -42,3 +42,35 @@
   .roleplay-scenes button { grid-template-columns: auto 1fr; column-gap: 14px; padding: 10px; }
   .roleplay-scenes span { grid-row: span 2; align-self: center; }
 }
+
+.reply-studio {
+  padding: 14px;
+  border: 1px solid #856080;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #472b46, #241c36);
+}
+.reply-studio .reply-toggle {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 12px;
+  font-weight: 700;
+}
+.reply-toggle small { margin-left: auto; font-weight: 400; }
+.reply-tools, .reply-tools form { display: grid; gap: 10px; margin-top: 12px; }
+.reply-tools > *, .reply-tools label { min-width: 0; }
+.reply-tools .sensei-audio { margin: 0; }
+.reply-tools audio, .reply-tools input { width: 100%; min-width: 0; }
+.reply-tools input {
+  margin-top: 6px;
+  background: #1b1326;
+  border: 1px solid #997795;
+  padding: 8px;
+  border-radius: 10px;
+  color: inherit;
+  font: inherit;
+}
+.reply-tools [role="status"]:not(:empty) { padding: 12px; background: #201729; border-radius: 10px; }
+.reply-tools mark { background: #ffcf90; color: #26172b; border-radius: 4px; }
