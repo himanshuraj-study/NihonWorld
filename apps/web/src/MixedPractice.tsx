@@ -233,7 +233,7 @@ export function MixedPractice({ completed, owner, onClose }: {
               {item.kana === 'を' && ' As a particle, it usually sounds like o.'}
             </p>
           )}
-          {import.meta.env.DEV && owner && mode === 'mixed' && answer !== undefined && answer !== item.reading && (
+          {(import.meta.env.DEV || import.meta.env.VITE_SENSEI_LIVE === '1') && owner && mode === 'mixed' && answer !== undefined && answer !== item.reading && (
             <SenseiExplanationPreview key={phase + index} item={item} answer={answer} />
           )}
           <div className="actions">
