@@ -226,3 +226,7 @@ This supersedes the session-only and zero-XP rules in #53. Award 10 XP and a stu
 ### Conversation speaking practice (#57)
 
 After selecting a valid reply in any scene, guests and members may practise it using on-device Japanese recognition, private record-and-replay, or typed comparison. Show the target, recognized text and reading differences. Feedback compares words and does not score accent. Discard recordings when leaving the reply. Speaking is optional, consumes no AI allowance and never changes rewards.
+
+### Free beginner grammar (#59)
+
+Six N5-level grammar lessons teach topic marking, questions, noun connections, objects, action locations and clock times. Each includes examples, a guided sentence builder and four quiz items with explanations. Three correct answers meet the 70% threshold. Save best completed quiz scores locally for guests and on the account for members. Resume at the first unpassed lesson. Each first pass earns 20 XP and a study day. Only import improved results after preview and confirmation. The separate JLPT video and certificate courses remain previews.

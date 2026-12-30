@@ -1,5 +1,6 @@
 import { passedChallenge, practiceTimeline, type PracticeSession } from './practice.ts'
 import { basicLessonIds } from './vowels.ts'
+import { passedGrammar, type GrammarAttempt } from './grammar.ts'
 import { validCompletions, sceneXp, sceneBadges, type Completion } from './conversationRewards.ts'
 import { defaultLook, type Look } from './avatar.ts'
 import { noticeboardQuest, trailQuest } from './noticeboardQuest.ts'
@@ -83,11 +84,12 @@ export function activityWeek(days: number[], today = localDay()) {
 }
 
 export function guestRewards(completed: number, days: number[], history: PracticeSession[], questXp: number, trailXp = 0,
-  duel = { xp: 0, firstDuel: false }, scenes: Completion[] = []) {
+  duel = { xp: 0, firstDuel: false }, scenes: Completion[] = [], grammar: GrammarAttempt[] = []) {
+  const passed = passedGrammar(grammar)
   const finished = validCompletions(scenes)
   const { rewardedSessions } = practiceTimeline(history)
   const challenges = challengeDays(history).size
-  const xp = completed * 20 + rewardedSessions * 10 + questXp + trailXp + duel.xp + challenges * challengeBonus + finished.length * sceneXp
+  const xp = (completed + passed.length) * 20 + rewardedSessions * 10 + questXp + trailXp + duel.xp + challenges * challengeBonus + finished.length * sceneXp
   let level = 1
   let remaining = xp
   let target = 100
@@ -96,7 +98,7 @@ export function guestRewards(completed: number, days: number[], history: Practic
     target += 50
     level++
   }
-  const activityDays = [...new Set([...days, ...finished.map(row => row.activity_day), ...history.map(session => session.activityDay ?? localDay(session.finishedAt))])]
+  const activityDays = [...new Set([...days, ...passed.map(row => row.activity_day), ...finished.map(row => row.activity_day), ...history.map(session => session.activityDay ?? localDay(session.finishedAt))])]
   const activity = streakFor(activityDays)
   const badges: string[] = outfitRewards.filter(item => completed >= item.required).map(item => item.badge)
   if (history.length) badges.push('First practice')
