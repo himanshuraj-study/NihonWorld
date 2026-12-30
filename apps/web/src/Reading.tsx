@@ -1,25 +1,80 @@
 import { useEffect, useRef, useState } from 'react'
 import { missed, readingParts, stories, type Story } from './stories.ts'
 import './reading.css'
+import { checkpoint, spokenLine, type ReadingState } from './readingState.ts'
+import { loadReading, saveReading } from './readingProgress.ts'
+import { usePronunciation } from './usePronunciation.ts'
 
-export function Reading({ selected, choose }: { selected?: string; choose: (id: string) => void }) {
-  const story = stories.find(s => s.id === selected) ?? stories[0]
+export function Reading({ owner, selected, choose }: { owner: string | null; selected?: string; choose: (id: string) => void }) {
+  const [rows, setRows] = useState<ReadingState[]>([])
+  const [initial, setInitial] = useState<string>()
+  const [status, setStatus] = useState<'loading'|'ready'|'error'>('loading')
+  const [retry, setRetry] = useState(0)
+  useEffect(() => {
+    let active = true
+    loadReading(owner).then(data => {
+      if (!active) return
+      setRows(data)
+      setInitial(data.find(r => r.answers.length > 0 && r.answers.length < 4)?.story ?? data[0]?.story)
+      setStatus('ready')
+    }).catch(() => { if (active) setStatus('error') })
+    return () => { active = false }
+  }, [owner, retry])
+  const story = stories.find(s => s.id === (selected ?? initial)) ?? stories[0]
   const [furigana, setFurigana] = useState(true)
+  const [speed, setSpeed] = useState(0.85)
+  if (status === 'loading') return <p role="status">Loading reading progress…</p>
   return <section className="reading">
+    {status === 'error' ? <p role="alert">Progress unavailable. You can still practise without saving.
+      <button onClick={() => { setStatus('loading'); setRetry(n => n + 1) }}>Reload progress</button></p> :
+      <p className="reading-summary">{rows.filter(r => r.best >= 0).length} of {stories.length} quizzes completed ·
+        {owner ? ' Saved to your account' : ' Saved in this browser'}</p>}
     <nav aria-label="Short stories">
-      {stories.map((s, i) => <button key={s.id} aria-current={s === story ? 'page' : undefined}
+      {stories.map((s, i) => {
+        const row = rows.find(r => r.story === s.id)
+        return <button key={s.id} aria-current={s === story ? 'page' : undefined}
         onClick={() => { if (s !== story) choose(s.id) }}>
-        <span lang="ja">{s.mark}</span><span><small>Story 0{i + 1}</small>{s.title}</span>
-      </button>)}
+        <span lang="ja">{s.mark}</span><span><small>Story 0{i + 1}</small>{s.title}
+          {row && row.best >= 0 && <small>Best {row.best}/4</small>}
+          {row && row.answers.length > 0 && row.answers.length < 4 && <small>Resume · {row.answers.length}/4</small>}
+        </span>
+      </button>})}
     </nav>
     <Passage key={story.id} story={story} furigana={furigana} toggle={() => setFurigana(!furigana)}
+      speed={speed} setSpeed={setSpeed} saved={rows.find(r => r.story === story.id)}
+      save={async row => {
+        if (status === 'error') return
+        const result = await saveReading(owner, row)
+        setRows(old => [result, ...old.filter(r => r.story !== result.story)])
+      }}
       next={() => choose(stories[(stories.indexOf(story) + 1) % stories.length].id)} />
   </section>
 }
 
-function Passage({ story, furigana, toggle, next }: {
+function Passage({ story, furigana, toggle, next, speed, setSpeed, saved, save }: {
   story: Story; furigana: boolean; toggle: () => void; next: () => void
+  speed: number; setSpeed: (value: number) => void; saved?: ReadingState; save: (row: ReadingState) => Promise<void>
 }) {
+  const audio = usePronunciation(true)
+  const [saving, setSaving] = useState(false)
+  const [pending, setPending] = useState<ReadingState>()
+  const resume = saved?.answers && saved.answers.length < story.questions.length
+  const continuousPlayback = useRef(false)
+  function listen(index: number, continuous: boolean, rate = speed) {
+    continuousPlayback.current = continuous
+    audio.play(spokenLine(story.lines[index][0]), undefined, {
+      rate,
+      onHeard: () => {
+        if (continuous && index + 1 < story.lines.length) listen(index + 1, true, rate)
+      },
+    })
+  }
+  async function persist(row: ReadingState) {
+    setSaving(true)
+    try { await save(row); setPending(undefined) }
+    catch { setPending(row) }
+    finally { setSaving(false) }
+  }
   const [english, setEnglish] = useState(false)
   const [round, setRound] = useState(story.questions)
   const [answers, setAnswers] = useState<number[]>([])
@@ -35,9 +90,10 @@ function Passage({ story, furigana, toggle, next }: {
     if (storyTitle.current && storyTitle.current.getBoundingClientRect().top < 0) storyTitle.current.focus()
   }, [])
 
-  function start(items: Story['questions']) {
+  function start(items: Story['questions'], previous = '') {
+    audio.stop()
     setRound(items)
-    setAnswers([])
+    setAnswers([...previous].map(Number))
     setPicked(undefined)
     setStarted(true)
   }
@@ -45,10 +101,25 @@ function Passage({ story, furigana, toggle, next }: {
     <article className="reading-page">
       <h2 tabIndex={-1} ref={storyTitle}>{story.title}</h2>
       <div className="reading-tools">
+        <button className="primary" onClick={() => audio.playing ? audio.stop() : listen(0, true)}>
+          {audio.playing ? '■ Stop' : '▶ Listen to story'}
+        </button>
+        <label>Speed <select value={speed} onChange={e => {
+          const rate = Number(e.target.value)
+          setSpeed(rate)
+          const current = story.lines.findIndex(([ja]) => spokenLine(ja) === audio.playing)
+          if (current >= 0) listen(current, continuousPlayback.current, rate)
+        }}>
+          {[0.65, 0.85, 1, 1.2].map(rate => <option key={rate} value={rate}>{rate}×</option>)}
+        </select></label>
+      </div>
+      {audio.message && <p role="status">{audio.message}</p>}
+      <div className="reading-tools">
         <button aria-pressed={furigana} onClick={toggle}>Furigana {furigana ? 'on' : 'off'}</button>
         <button aria-pressed={english} onClick={() => setEnglish(!english)}>{english ? 'Hide English' : 'Show English'}</button>
       </div>
-      <ol>{story.lines.map(([ja, en], i) => <li key={ja} data-clue={i === clue}>
+      <ol>{story.lines.map(([ja, en], i) => <li key={ja} data-clue={i === clue} data-speaking={audio.playing === spokenLine(ja)}>
+        <button className="line-play" aria-label={'Play sentence ' + (i + 1)} onClick={() => listen(i, false)}>▶</button>
         <span lang="ja">{readingParts(ja).map(({text, reading}, j) =>
           furigana && reading ? <ruby key={j}>{text}<rt>{reading}</rt></ruby> : text)}</span>
         {english && <small>{en}</small>}
@@ -66,7 +137,10 @@ function Passage({ story, furigana, toggle, next }: {
         (answers.length - wrong.length) + ' of ' + round.length + ' correct'}</h2>
       {!started ? <>
         <p>You can look back at the story while you answer. Each explanation points to a line in the text.</p>
-        <button className="primary" onClick={() => start(story.questions)}>Start quiz →</button>
+        {resume && <button className="primary" onClick={() => start(story.questions, saved.answers)}>Resume question {saved.answers.length + 1} →</button>}
+        {saved?.answers.length === story.questions.length &&
+          <button onClick={() => start(story.questions, saved.answers)}>View last results</button>}
+        <button className={resume ? '' : 'primary'} onClick={() => start(story.questions)}>{resume ? 'Start over' : 'Start quiz →'}</button>
       </> : question ? <>
         <p>{question.prompt}</p>
         {question.choices.map((option, i) => <button key={option} disabled={picked !== undefined}
@@ -78,8 +152,10 @@ function Passage({ story, furigana, toggle, next }: {
             <p lang="ja">{question.line + 1}. {readingParts(story.lines[question.line][0]).map(part => part.text).join('')}</p>
             {question.why}
           </div>
-          <button className="primary" onClick={() => {
-            setAnswers([...answers, picked])
+          <button className="primary" disabled={saving} onClick={() => {
+            const updated = [...answers, picked]
+            if (round === story.questions) void persist(checkpoint(story, updated, saved))
+            setAnswers(updated)
             setPicked(undefined)
           }}>{answers.length + 1 === round.length ? 'See results' : 'Next question'} →</button>
         </>}
@@ -87,9 +163,11 @@ function Passage({ story, furigana, toggle, next }: {
         <p>{wrong.length ? 'Read the story again or practise just the questions you missed.' : 'You found every detail in this round.'}</p>
         {wrong.length > 0 && <button className="primary" onClick={() => start(wrong)}>Retry missed questions ({wrong.length})</button>}
         <button onClick={() => start(story.questions)}>Restart full quiz</button>
-        <button className={wrong.length ? '' : 'primary'} onClick={next}>
+        <button disabled={saving} className={wrong.length ? '' : 'primary'} onClick={next}>
           {story === stories.at(-1) ? 'Return to first story' : 'Next story'} →</button>
       </>}
+      {saving && <small role="status">Saving…</small>}
+      {pending && !saving && <button onClick={() => void persist(pending)}>Couldn’t save progress · Retry</button>}
     </section>
   </div>
 }

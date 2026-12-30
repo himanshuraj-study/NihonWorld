@@ -1,4 +1,9 @@
 .reading { margin-block: 20px; }
+.reading .reading-summary { margin-bottom: 12px; color: var(--dim); }
+.reading-tools label { display: flex; align-items: center; gap: 8px; }
+.reading-tools select { font: inherit; color: inherit; background: var(--plum); padding: 8px; min-height: 44px; border-radius: 10px; }
+.reading-page .line-play { min-width: 44px; min-height: 44px; padding: 6px; margin-right: 8px; color: var(--pink); }
+.reading-page li[data-speaking=true] { outline: 2px solid #ffdbac; background: #493746; }
 .reading nav, .reading-layout { display: grid; gap: 14px; grid-template-columns: repeat(3,minmax(0,1fr)); }
 .reading nav button { display: flex; align-items: center; text-align: left; gap: 12px; }
 .reading nav small { display: block; color: var(--dim); }
