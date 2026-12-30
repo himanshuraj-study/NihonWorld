@@ -4,7 +4,7 @@ export const practiceLength = 10
 export const ratings = ['Forgot', 'Hard', 'Good', 'Easy'] as const
 export type Rating = typeof ratings[number]
 
-const intervals = [1, 3, 7, 14]
+export const intervals = [1, 3, 7, 14]
 
 export function practiceTimeline(history: readonly PracticeSession[]) {
   const schedule = new Map<string, { stage: number; dueAt: number }>()

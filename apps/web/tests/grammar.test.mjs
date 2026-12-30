@@ -3,10 +3,42 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { grammar, grammarPath, grammarScore, passedGrammar } from '../src/grammar.ts'
 import { planGuestImport } from '../src/guestImportPlan.ts'
+import { gradeReview, missedQuestions, reviewRound, reviewSchedule } from '../src/grammarReview.ts'
 
 const perfect = grammar.map(item => ({
   lesson: item.id, answers: item.quiz.map(q => q.correct).join(''), activity_day: 100,
 }))
+
+test('grammar review restores old mistakes, retains new misses on lower scores and ignores invalid items', () => {
+  const row = { ...perfect[0], answers: '1200' }
+  const [miss] = missedQuestions(row)
+  assert.equal(miss.slot, 3)
+  assert.deepEqual(reviewSchedule([row], []), [miss])
+  assert.deepEqual(reviewSchedule(perfect, missedQuestions({...row, answers:'1100'})).map(r=>r.slot), [1,3])
+  assert.deepEqual(reviewSchedule([perfect[0]], [null, {...miss, slot:4}, {...miss, stage:-1},
+    {...miss, lesson:'time'}, {...miss, due:NaN}]), [])
+})
+
+test('grammar reviews use four spaced follow-ups, retire, and reset after a miss', () => {
+  const row = { ...perfect[0], answers: '1200' }
+  let [item] = missedQuestions(row)
+  for (const day of [101,104,111,125]) {
+    item = gradeReview(item, true, item.due)
+    const schedule = reviewSchedule([row], [item])
+    assert.deepEqual(reviewRound(schedule, day - 1), [])
+    assert.deepEqual(reviewRound(schedule, day), [item])
+  }
+  assert.deepEqual(reviewSchedule([row], [gradeReview(item,true,125)]), [])
+  assert.deepEqual(gradeReview(item,false,125), {...item, stage:0, due:125})
+})
+
+test('grammar rounds limit the oldest due questions to ten', () => {
+  const items = perfect.flatMap(row => missedQuestions({...row, answers:[...row.answers].map(n=>(Number(n)+1)%3).join('')}))
+  items[23].due = 90
+  const round = reviewRound(reviewSchedule(perfect, items),100)
+  assert.equal(round.length,10)
+  assert.equal(round[0].due,90)
+})
 
 test('grammar questions have distinct answers and match server grading keys in lesson order', () => {
   const sql = readFileSync(new URL('../../../supabase/migrations/20261231000300_grammar_progress.sql', import.meta.url), 'utf8')
