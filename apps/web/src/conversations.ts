@@ -3,6 +3,7 @@ type Reply = Line & { next: string | null; tip: string }
 type Turn = Line & { replies: Reply[] }
 export type Scene = {
   id: string; icon: string; title: string; partner: string
+  required?: number
   turns: Record<string, Turn>
 }
 
@@ -82,6 +83,52 @@ export const conversations: Scene[] = [
         reply('books', '読書です。', 'Dokusho desu.', 'Reading.', '読書 is a noun, so you can add です directly.')),
       music: say('私も音楽が好きです。よろしくお願いします！', 'Watashi mo ongaku ga suki desu. Yoroshiku onegai shimasu!', 'I like music too. It’s great to meet you!'),
       books: say('私も本が好きです。よろしくお願いします！', 'Watashi mo hon ga suki desu. Yoroshiku onegai shimasu!', 'I like books too. It’s great to meet you!'),
+    },
+  },
+  {
+    id: 'station', icon: '🚆', title: 'Buy a train ticket', partner: 'Ticket clerk', required: 1,
+    turns: {
+      start: say('どちらまでですか？', 'Dochira made desu ka?', 'Where are you going?',
+        reply('kyoto', '京都までお願いします。', 'Kyōto made onegai shimasu.', 'To Kyoto, please.', 'まで marks your destination.'),
+        reply(null, '一人です。', 'Hitori desu.', 'Just me.', 'The clerk is asking where you are going. Name a city.'),
+        reply('osaka', '大阪までお願いします。', 'Ōsaka made onegai shimasu.', 'To Osaka, please.', 'Place + まで means “as far as” that place.')),
+      kyoto: say('京都までですね。何枚ですか？', 'Kyōto made desu ne. Nanmai desu ka?', 'To Kyoto, right. How many tickets?',
+        reply('seat', '一枚ください。', 'Ichimai kudasai.', 'One ticket, please.', '枚 counts flat things like tickets.'),
+        reply('seat', '二枚お願いします。', 'Nimai onegai shimasu.', 'Two tickets, please.', '二枚 means two flat items.'),
+        reply(null, '二時です。', 'Niji desu.', 'It’s two o’clock.', '何枚 asks for a number of tickets, not a time.')),
+      osaka: say('大阪までですね。片道ですか？', 'Ōsaka made desu ne. Katamichi desu ka?', 'To Osaka, right. One way?',
+        reply(null, '大阪からです。', 'Ōsaka kara desu.', 'From Osaka.', 'から gives a starting point. Choose a one-way or return ticket.'),
+        reply('seat', 'はい、片道です。', 'Hai, katamichi desu.', 'Yes, one way.', '片道 means one way.'),
+        reply('seat', 'いいえ、往復です。', 'Iie, ōfuku desu.', 'No, round trip.', '往復 includes the journey back.')),
+      seat: say('指定席と自由席、どちらがいいですか？', 'Shiteiseki to jiyūseki, dochira ga ii desu ka?', 'Reserved or unreserved seating?',
+        reply('reserved', '指定席でお願いします。', 'Shiteiseki de onegai shimasu.', 'Reserved, please.', '指定席 is an assigned seat.'),
+        reply(null, '駅はどこですか？', 'Eki wa doko desu ka?', 'Where is the station?', 'Choose the kind of seat you want.'),
+        reply('open', '自由席でお願いします。', 'Jiyūseki de onegai shimasu.', 'Unreserved, please.', '自由席 lets you choose an available seat.')),
+      reserved: say('座席番号はこちらです。', 'Zaseki bangō wa kochira desu.', 'Here is your seat number.'),
+      open: say('自由席は一号車です。', 'Jiyūseki wa ichigōsha desu.', 'Unreserved seating is in car one.'),
+    },
+  },
+  {
+    id: 'hotel', icon: '🏨', title: 'Check in at a hotel', partner: 'Receptionist', required: 3,
+    turns: {
+      start: say('ご予約はありますか？', 'Go-yoyaku wa arimasu ka?', 'Do you have a reservation?',
+        reply(null, '朝七時です。', 'Asa shichiji desu.', 'Seven in the morning.', '予約 means a reservation. Say whether you have one.'),
+        reply('name', 'はい、予約しています。', 'Hai, yoyaku shite imasu.', 'Yes, I have a reservation.', '予約しています means you have already booked.'),
+        reply('stay', 'いいえ、空いている部屋はありますか？', 'Iie, aite iru heya wa arimasu ka?', 'No, do you have a room available?', '空いている describes an available room.')),
+      name: say('お名前をお願いします。', 'O-namae o onegai shimasu.', 'Your name, please.',
+        reply('meal', 'タナカです。', 'Tanaka desu.', 'I’m Tanaka.', 'Use the name on the reservation.'),
+        reply(null, '二泊です。', 'Nihaku desu.', 'Two nights.', 'The receptionist needs the name on the booking.'),
+        reply('meal', 'スズキと申します。', 'Suzuki to mōshimasu.', 'My name is Suzuki.', 'と申します is a formal introduction.')),
+      stay: say('はい。何泊ですか？', 'Hai. Nanpaku desu ka?', 'Yes. How many nights?',
+        reply('meal', '一泊です。', 'Ippaku desu.', 'One night.', '一泊 is pronounced ippaku.'),
+        reply('meal', '二泊です。', 'Nihaku desu.', 'Two nights.', '二泊 is pronounced nihaku.'),
+        reply(null, '二人です。', 'Futari desu.', 'Two people.', '泊 counts nights. 人 counts people.')),
+      meal: say('朝食をつけますか？', 'Chōshoku o tsukemasu ka?', 'Would you like to add breakfast?',
+        reply(null, '何階ですか？', 'Nankai desu ka?', 'Which floor is it?', 'Decide whether to include breakfast first.'),
+        reply('yes', 'はい、お願いします。', 'Hai, onegai shimasu.', 'Yes, please.', 'はい accepts the offer.'),
+        reply('no', '朝食なしでお願いします。', 'Chōshoku nashi de onegai shimasu.', 'Without breakfast, please.', 'なしで means “without”.')),
+      yes: say('朝食は七時からです。こちらが鍵です。', 'Chōshoku wa shichiji kara desu. Kochira ga kagi desu.', 'Breakfast starts at seven. Here is your key.'),
+      no: say('かしこまりました。こちらが鍵です。', 'Kashikomarimashita. Kochira ga kagi desu.', 'Certainly. Here is your key.'),
     },
   },
 ]

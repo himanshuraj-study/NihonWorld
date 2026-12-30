@@ -218,3 +218,7 @@ Tap Listen or Slow to hear Japanese passages in tutor replies and study summarie
 ### Everyday conversations (#53)
 
 Guests and signed-in learners can practise ordering a meal, shopping or meeting Aoi in Ask Sensei. Each three-turn dialogue has branching replies, optional romaji and English, browser pronunciation, corrective hints and a replayable recap. Learners choose from scripted replies. Practice is session-only, consumes no AI requests and awards no XP.
+
+### Conversation rewards (#55)
+
+This supersedes the session-only and zero-XP rules in #53. Award 10 XP and a study day on first completion of each scene, with First conversation after one scene and World traveller after all five. Any starter opens the station. All three starters open the hotel. Store completed paths locally for guests and privately on the account for signed-in learners. Include only missing completions in the confirmed guest import. In-progress replies remain session-only.
