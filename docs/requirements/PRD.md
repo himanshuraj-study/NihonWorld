@@ -45,6 +45,8 @@ Proposed checks include a miss on the final question, persistence across reloads
 
 ## Step 6.4 — Confirmed AI Sensei decisions
 
+Free practice feedback — Guests and signed-in learners can compare missed Hiragana choices in English and Japanese and retry the contrast locally. This uses curriculum data and consumes no provider allowance. Paid AI activation is deferred.
+
 1. Compare providers on cost and quality before choosing one.
 2. During testing, limit each registered learner to five AI requests per day across AI features, subject to provider and global limits.
 3. Give guests a scripted demo only, with no provider calls.
