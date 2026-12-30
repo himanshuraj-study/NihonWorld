@@ -1,7 +1,7 @@
 import type { AssessmentResult, LessonId } from './vowels.ts'
 import type { Quest } from './noticeboardQuest.ts'
-import { practiceTimeline, type PracticeSession } from './practice.ts'
-import { localDay } from './rewards.ts'
+import type { PracticeSession } from './practice.ts'
+import { localDay, practiceEarned } from './rewards.ts'
 
 export type GuestProgress = {
   version: 1
@@ -57,7 +57,7 @@ export async function savePracticeSession(session: PracticeSession): Promise<num
         const before = request.result as PracticeSession[]
         if (before.some(item => item.id === session.id)) return
         const after = [...before, session]
-        xp = practiceTimeline(after).rewardedSessions > practiceTimeline(before).rewardedSessions ? 10 : 0
+        xp = practiceEarned(after, session.id)
         store.add({ ...session, activityDay: localDay(session.finishedAt) })
       }
       transaction.oncomplete = () => resolve(xp)

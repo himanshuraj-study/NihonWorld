@@ -1,6 +1,6 @@
 import { supabase } from './auth.ts'
 import { readLook } from './avatar.ts'
-import { practiceTimeline, type PracticeSession } from './practice.ts'
+import type { PracticeSession } from './practice.ts'
 import { localDay, type ActivityDay } from './rewards.ts'
 import type { Settings } from './settings.ts'
 
@@ -59,11 +59,6 @@ export async function saveAccountPractice(owner: string, session: PracticeSessio
     .upsert(practiceRow(owner, session), { onConflict: 'user_id,id', ignoreDuplicates: true }).select('id')
   if (error) throw error
   return data.length > 0
-}
-
-export function practiceEarned(history: PracticeSession[], id: string) {
-  const previous = history.filter(item => item.id !== id)
-  return practiceTimeline(history).rewardedSessions > practiceTimeline(previous).rewardedSessions ? 10 : 0
 }
 
 export async function loadAccountActivity(owner: string) {

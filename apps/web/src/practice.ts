@@ -55,6 +55,7 @@ export type PracticeSession = {
   id: string
   finishedAt: number
   answers: {
+    dailyChallenge?: boolean
     lessonId: LessonId
     kana: string
     expected: string
@@ -98,6 +99,25 @@ export function buildPractice(completed: readonly LessonId[], random = Math.rand
 
 export function missedQuestions(questions: readonly PracticeQuestion[], answers: readonly string[]) {
   return questions.filter((question, index) => index < answers.length && answers[index] !== question.reading)
+}
+
+export const challengeSize = 5
+export const challengeTarget = 4
+
+export function dailyQuestions(completed: readonly LessonId[], priority: string[], random = Math.random) {
+  const focus = new Set(priority.slice(0, challengeSize))
+  const round = buildPractice(completed, random, [...focus])
+  const selected = round.sort((a, b) => Number(focus.has(b.kana)) - Number(focus.has(a.kana)))
+  return shuffled(selected.slice(0, challengeSize), random)
+}
+
+export function passedChallenge(session: PracticeSession) {
+  const { answers } = session
+  return session.mode === 'mixed' && answers.length === challengeSize &&
+    new Set(answers.map(answer => answer.kana)).size === challengeSize &&
+    answers.every(answer => answer.dailyChallenge === true && typeof answer.submitted === 'string' &&
+      lessons[answer.lessonId]?.cards.some(card => card.kana === answer.kana && card.reading === answer.expected)) &&
+    answers.filter(answer => answer.submitted === answer.expected).length >= challengeTarget
 }
 
 export function summarizePractice(sessions: readonly PracticeSession[]) {
