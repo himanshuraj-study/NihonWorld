@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { SenseiSummary } from './SenseiSummary.tsx'
 import { LiveSensei } from './LiveSensei.tsx'
+import { ConversationPractice } from './ConversationPractice.tsx'
 import { Listen, SenseiAudio } from './SenseiAudio.tsx'
 import { SenseiPortrait } from './SenseiPortrait.tsx'
 import './sensei.css'
@@ -95,6 +96,7 @@ export function SenseiTutor({ owner, completed, onClose }: { owner: string | nul
         </div>
         <SenseiPortrait />
       </header>
+      <ConversationPractice />
       {owner && <aside className="notice">
         <strong role="status">{failed ? 'Allowance unavailable' : remaining === undefined ? 'Checking allowance…' :
           `${remaining} of 5 preview requests left · Resets at midnight UTC`}</strong>

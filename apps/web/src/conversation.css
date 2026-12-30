@@ -1,0 +1,44 @@
+.roleplay {
+  margin-block: 20px;
+  padding: clamp(12px, 3vw, 22px);
+  background: linear-gradient(120deg, #322039ed, #251a32ed), url('/waves.svg');
+  border: 1px solid #83516f;
+  border-radius: 18px;
+  display: grid;
+  gap: 14px;
+  overflow-wrap: anywhere;
+}
+.roleplay > * { min-width: 0; margin: 0; }
+.roleplay-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; align-items: center; }
+.roleplay-head .eyebrow { font-size: .73rem; margin: 0 0 5px; }
+.roleplay-head h2 { margin: 0; font: 500 clamp(1.4rem, 4vw, 1.9rem)/1.2 Georgia, serif; }
+.roleplay-scenes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.roleplay-scenes button {
+  display: grid;
+  text-align: left;
+  gap: 5px;
+  padding: 14px;
+  align-content: start;
+  background: linear-gradient(145deg, #723954, #362334);
+}
+.roleplay-scenes button:nth-child(2) { background: linear-gradient(145deg, #345368, #28233c); }
+.roleplay-scenes button:nth-child(3) { background: linear-gradient(145deg, #584175, #342543); }
+.roleplay-scenes button:enabled:hover { border-color: var(--pink); filter: brightness(1.15); }
+.roleplay-scenes span { font-size: 2rem; }
+.roleplay small { display: block; color: #ebddea; line-height: 1.5; }
+.roleplay [lang="ja"] { display: block; font-size: 1.12rem; line-height: 1.65; }
+.roleplay-dialogue, .roleplay-options { display: grid; gap: 8px; }
+.roleplay-dialogue > div { padding: 14px; border-radius: 14px 14px 14px 2px; background: #45334f; margin-right: 6%; }
+.roleplay-dialogue > div:nth-child(even) { margin: 0 0 0 6%; border-radius: 14px 14px 2px; background: #643653; }
+.roleplay-dialogue strong, .roleplay [role="status"] strong { color: #ffd298; }
+.roleplay-options button { text-align: left; padding: 10px 14px; }
+.roleplay-options button[aria-pressed="true"] { border-color: var(--pink); background: #58334f; }
+.roleplay-help { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
+.roleplay-help input { width: 20px; height: 20px; accent-color: var(--pink); }
+.roleplay [role="status"]:empty { display: none; }
+.roleplay [role="status"] p { margin: 0; }
+@media (max-width: 600px) {
+  .roleplay-scenes { grid-template-columns: 1fr; }
+  .roleplay-scenes button { grid-template-columns: auto 1fr; column-gap: 14px; padding: 10px; }
+  .roleplay-scenes span { grid-row: span 2; align-self: center; }
+}
