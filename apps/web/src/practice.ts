@@ -123,3 +123,26 @@ export function practiceReview(history: readonly PracticeSession[], completed: r
     review: review.filter(item => eligibleKana.has(item.kana)),
   }
 }
+
+export function mistakeNotebook(history: readonly PracticeSession[], completed: readonly LessonId[]) {
+  const cards = new Map(completed.flatMap(id => lessons[id].cards.map(card => [card.kana, card.reading] as const)))
+  const entries = new Map<string, {
+    kana: string; reading: string; submitted?: string; misses: number; lastMiss: number; recovered: boolean
+  }>()
+  for (const session of [...history].sort((a, b) => a.finishedAt - b.finishedAt)) {
+    for (const answer of session.answers) {
+      const { kana, expected } = answer
+      if (cards.get(kana) !== expected) continue
+      const previous = entries.get(kana)
+      if (recalled(answer)) {
+        if (previous) previous.recovered = true
+        continue
+      }
+      entries.set(kana, {
+        kana, reading: expected, submitted: answer.rating ? undefined : answer.submitted,
+        misses: (previous?.misses ?? 0) + 1, lastMiss: session.finishedAt, recovered: false,
+      })
+    }
+  }
+  return [...entries.values()].sort((a, b) => b.misses - a.misses || b.lastMiss - a.lastMiss)
+}
