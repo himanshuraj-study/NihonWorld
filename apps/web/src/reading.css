@@ -1,0 +1,38 @@
+.reading { margin-block: 20px; }
+.reading nav, .reading-layout { display: grid; gap: 14px; grid-template-columns: repeat(3,minmax(0,1fr)); }
+.reading nav button { display: flex; align-items: center; text-align: left; gap: 12px; }
+.reading nav small { display: block; color: var(--dim); }
+.reading nav [lang] { color: #ffdbac; font: 2rem serif; }
+.reading [aria-current], .reading [aria-pressed=true] { background: #573347; border-color: var(--pink); }
+.reading-layout { margin-top: 16px; grid-template-columns: minmax(0, 1.6fr) minmax(0,1fr); align-items: start; }
+.reading-page, .reading-check {
+  padding: clamp(16px, 2.5vw, 32px);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: linear-gradient(145deg,#372741,#20192e);
+  overflow-wrap: anywhere;
+}
+.reading h2, .reading p { margin: 0; }
+.reading h2 { color: #ffe4be; scroll-margin-top: 80px; }
+.reading-tools { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.reading-page ol { padding-left: 1.6rem; }
+.reading-page li { padding: 8px; border-radius: 10px; }
+.reading-page li::marker, .reading-page rt, .reading summary { color: var(--pink); }
+.reading-page li span { font-size: clamp(1.15rem,2vw,1.5rem); line-height: 2.25; }
+.reading-page li small { display: block; font-size: 1rem; }
+.reading-page small { color: var(--dim); }
+.reading summary { cursor: pointer; padding-block: 12px; }
+.reading-page dl > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding-block: 10px; border-top: 1px solid var(--line); }
+.reading-page dd { margin: 0; }
+.reading-check { display: grid; gap: 14px; }
+.reading-check [data-result] { opacity: 1; color: white; }
+.reading-check [data-result=correct] { background: #245445; }
+.reading-check [data-result=wrong] { background: #723748; }
+.reading-clue, .reading-page [data-clue=true] { background: #55324a; }
+.reading-clue { padding: 14px; border-radius: 12px; border-left: 3px solid var(--pink); }
+.reading-clue p { margin-block: 10px; color: #ffe4be; }
+@media (max-width: 760px) {
+  .reading-layout { grid-template-columns: minmax(0,1fr); }
+  .reading nav { gap: 6px; }
+  .reading nav button { display: block; text-align: center; font-size: .85rem; padding: 8px 3px; overflow-wrap: anywhere; }
+}

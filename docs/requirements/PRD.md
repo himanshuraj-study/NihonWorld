@@ -234,3 +234,7 @@ Six N5-level grammar lessons teach topic marking, questions, noun connections, o
 ### Grammar review (#61)
 
 Completed grammar quizzes queue missed questions even on lower scores. Review up to ten due questions at a time, explain answers, repeat errors and schedule successful corrections after 1, 3, 7 and 14 days. Reviews preserve lesson scores and award no extra XP. Guest schedules stay local and signed-in schedules sync privately. Existing best answers supply missing history when available.
+
+### Short reading practice (#63)
+
+Guests and members can freely choose three beginner stories, toggle furigana and translations, and consult a glossary. Each four-question check explains answers using a numbered line from the story. Learners can repeat just the missed questions or restart the quiz. Results apply to the current session only and do not affect lesson unlocks or XP.

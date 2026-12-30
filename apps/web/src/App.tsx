@@ -421,6 +421,7 @@ function LearningApp({ user, accountNotice }: {
               <button onClick={() => navigateHome('learn')}>Learn</button>
               <button onClick={() => openLibrary('guide')}>Japanese guide</button>
               <button onClick={() => openLibrary('grammar')}>Grammar</button>
+              <button onClick={() => openLibrary('reading')}>Reading</button>
               <button onClick={() => openLibrary('vocabulary')}>Vocabulary</button>
               <button onClick={() => openLibrary('courses')}>Course catalog</button>
               <button disabled={!count || loading || storageWarning} onClick={() => navigateHome('practice')}>Practice</button>
@@ -568,6 +569,10 @@ function LearningApp({ user, accountNotice }: {
             <span className="library-glyph" lang="ja" aria-hidden="true">文</span>
             <span><strong>Grammar</strong><small>N5 patterns, sentence building and quizzes</small></span>
           </button>
+          <button onClick={() => openLibrary('reading')}>
+            <span className="library-glyph" lang="ja" aria-hidden="true">読</span>
+            <span><strong>Reading</strong><small>Short stories, furigana and comprehension quizzes</small></span>
+          </button>
           <button onClick={() => openLibrary('vocabulary')}>
             <span className="library-glyph" lang="ja" aria-hidden="true">語</span>
             <span><strong>Vocabulary</strong><small>Look up words from your lessons</small></span>
@@ -622,6 +627,7 @@ function LearningApp({ user, accountNotice }: {
             <button onClick={() => openLibrary('guide')}>Japanese guide</button>
             <button onClick={() => openLibrary('vocabulary')}>Vocabulary</button>
             <button onClick={() => openLibrary('grammar')}>Grammar</button>
+            <button onClick={() => openLibrary('reading')}>Reading</button>
             <button onClick={() => openLibrary('courses')}>Course catalog</button>
             <button onClick={() => navigateHome('tutor')}>Ask Sensei</button>
           </section>
