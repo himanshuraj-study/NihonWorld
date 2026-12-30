@@ -142,6 +142,8 @@ Signed-in learners receive a shareable eight-digit Player ID when first opening 
 
 Signed-in learners can send a friend request from a Player ID search result. The recipient can accept or decline, the sender can cancel, and either friend can remove the connection. The friends list shows display names and Player IDs.
 
+The friends leaderboard compares server-recorded duel XP for the signed-in learner and accepted friends during the current Monday–Sunday UTC week. Positive scores receive weekly ranks, tied scores share a rank, and zero scores stay unranked. Rank badges are temporary and grant no additional XP.
+
 Accepted friends can send Hiragana duel invitations from the friends list. Each pair can have one pending invitation at a time, valid for 15 minutes. The recipient can accept or decline, and the sender can cancel. Removing the friendship clears its invitations. Both players join the accepted duel to start ten shared questions using the Vowels and K-row. Each question stays open for ten seconds. Both scores are shown at the end. Equal scores and equal correct-answer times are a draw.
 
 A completed duel earns each player 5 XP if they answered at least once correctly, up to three rewarded duels per player per UTC day. The first completed duel earns the First Duel badge. Canceled duels give no rewards. Match history records completed and canceled duels from the launch of duel rewards.
