@@ -1,4 +1,9 @@
 .reading { margin-block: 20px; }
+.listening-player { display: block; width: 100%; margin-top: 24px; }
+.reading .listening-hint, .listening-script { margin-top: 18px; color: var(--dim); }
+.listening-script div { padding: 12px; border-radius: 12px; margin-top: 10px; background: #21182e; margin-right: 7%; }
+.listening-script div:nth-of-type(even) { margin-inline: 7% 0; background: #503049; }
+.listening-script p { font-size: 1.2rem; color: #fff1dd; }
 .reading .reading-summary { margin-bottom: 12px; color: var(--dim); }
 .reading-tools label { display: flex; align-items: center; gap: 8px; }
 .reading-tools select { font: inherit; color: inherit; background: var(--plum); padding: 8px; min-height: 44px; border-radius: 10px; }
