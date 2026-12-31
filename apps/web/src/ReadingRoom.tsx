@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { LibraryCat } from './ChapterArt.tsx'
 import { levels, topics, formats, materialFormats, compareMaterials, matchMaterial, type Material } from './materials.ts'
 import { loadMaterials } from './materialStore.ts'
@@ -7,7 +7,8 @@ import { MaterialReader } from './MaterialReader.tsx'
 import './studyLibrary.css'
 import './readingRoom.css'
 
-export type ReadingPage = {id?:string; edit?:boolean}
+const TeacherDashboard = lazy(()=>import('./TeacherDashboard.tsx'))
+export type ReadingPage = {id?:string; edit?:boolean; teacher?:boolean}
 type Props = {
   owner:string|null
   page?:ReadingPage
@@ -26,6 +27,7 @@ export default function ReadingRoom({owner,page,open,home,practice}:Props) {
   const [topic,setTopic] = useState('')
   const [format,setFormat] = useState('')
   const [drafts,setDrafts] = useState(false)
+  const [course,setCourse] = useState('')
   const main = useRef<HTMLElement>(null)
   useEffect(()=>{
     let active=true
@@ -55,18 +57,22 @@ export default function ReadingRoom({owner,page,open,home,practice}:Props) {
     setItems(old=>[...old.filter(x=>x.id!==item.id),item].sort(compareMaterials))
     clear()
     setDrafts(!item.published)
-    open({id:item.id},true)
+    open({id:item.id,teacher:page?.teacher},true)
   }
   function filter(label:string,values:string[],value:string,change:(v:string)=>void) {
     return <select aria-label={label} value={value} onChange={e=>change(e.target.value)}>
       <option value="">{label}</option>{values.map(v=><option key={v}>{v}</option>)}
     </select>
   }
+  const teacher = editor && page?.teacher
+  const dashboard = teacher && !page?.edit && !page?.id
+  const parent = teacher && !dashboard ? {teacher:true} : undefined
   return <main className="dashboard books shelf" ref={main}>
     <header className="books-bar">
-      <button onClick={()=>page ? open() : home()}>← {page?'Study Library':'Back to learning'}</button>
+      <button onClick={()=>page ? open(parent) : home()}>← {parent?'Teacher dashboard':page?'Study Library':'Back to learning'}</button>
+      {editor && !page && <button className="primary" onClick={()=>open({teacher:true})}>Teacher dashboard →</button>}
       {!page && <button onClick={practice}>N5 practice chapters →</button>}
-      {selected && editor && !page?.edit && <button onClick={()=>open({id:selected.id,edit:true})}>Edit material</button>}
+      {selected && editor && !page?.edit && <button onClick={()=>open({id:selected.id,edit:true,teacher})}>Edit material</button>}
     </header>
     {!page && <section className="books-hero">
       <div>
@@ -79,14 +85,24 @@ export default function ReadingRoom({owner,page,open,home,practice}:Props) {
     </section>}
     {status==='loading' ? <p role="status">Opening the library…</p> :
       status==='error' ? <div role="alert">Couldn’t load the materials. <button onClick={()=>{setStatus('loading');setRetry(retry+1)}}>Try again</button></div> :
+      page?.teacher && !editor ? <p role="alert">Teacher access required.</p> :
+      dashboard ? <Suspense fallback={<p role="status">Loading teacher dashboard…</p>}>
+        <TeacherDashboard items={items} course={course} choose={setCourse}
+          preview={id=>open({teacher:true,id})} edit={id=>open({teacher:true,id,edit:true})}
+          reload={()=>{setStatus('loading');setRetry(n=>n+1)}}
+          reordered={ordered=>{
+            const updated=new Map(ordered.map(item=>[item.id,item]))
+            setItems(old=>old.map(item=>updated.get(item.id)??item).sort(compareMaterials))
+          }}/>
+      </Suspense> :
       page?.id && !selected ? <p role="alert">This material is no longer available.</p> :
       page?.edit && editor ? <MaterialEditor key={page.id??'new'} existing={selected} saved={saved}
-        cancel={()=>open(selected?{id:selected.id}:undefined,true)}/> :
+        cancel={()=>open(selected && !teacher ? {id:selected.id} : parent,true)}/> :
       selected ? <>
-        <MaterialReader key={selected.id} item={selected}/>
+        <MaterialReader key={selected.id} item={selected} reporting={!!owner && !editor}/>
         <footer className="book-footer">
-          <button onClick={()=>index>0 ? open({id:related[index-1].id}) : open()}>← {related[index-1]?.title??'All materials'}</button>
-          {related[index+1] && <button className="primary" onClick={()=>open({id:related[index+1].id})}>{related[index+1].title} →</button>}
+          <button onClick={()=>index>0 ? open({id:related[index-1].id,teacher}) : open(parent)}>← {related[index-1]?.title??(teacher?'Teacher dashboard':'All materials')}</button>
+          {related[index+1] && <button className="primary" onClick={()=>open({id:related[index+1].id,teacher})}>{related[index+1].title} →</button>}
         </footer>
       </> : <>
         <div className="books-index">
@@ -94,6 +110,7 @@ export default function ReadingRoom({owner,page,open,home,practice}:Props) {
           {editor && <button aria-pressed={drafts} onClick={()=>{clear();setDrafts(!drafts)}}>
             {drafts?'View published materials':'Private drafts · '+items.filter(x=>!x.published).length}</button>}
         </div>
+        {owner && !editor && <p className="book-caption">We use your last open and download dates to count readers. Teachers see totals only.</p>}
         <div className="shelf-filters">
           <input type="search" aria-label="Search materials" placeholder="Search titles, notes or kanji…" value={query} onChange={e=>setQuery(e.target.value)}/>
           {filter('All levels',levels,level,setLevel)}

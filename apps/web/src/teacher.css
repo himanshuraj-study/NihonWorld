@@ -1,0 +1,44 @@
+.teacher-hero, .teacher-insights, .teacher-arrange, .teacher-row {
+  margin-top: 1rem;
+  padding: clamp(1rem,3vw,2rem);
+  background: #271d34;
+  border-radius: 1.25rem;
+  border: 1px solid #704965;
+}
+.teacher-hero {
+  padding: clamp(1.4rem,4vw,3rem);
+  background: linear-gradient(100deg,#21122dfc 4%,#271530dd 38%,#220f251a 90%),url('/dusk.png') center 58% / cover;
+}
+.teacher-hero h1 { color: #fff2dc; margin-top: .5rem; }
+.teacher-hero h1 + p { color: #fff1ed; margin-bottom: 1.2rem; }
+.teacher-period, .teacher-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem; }
+.teacher-period button[aria-pressed=true] { background: var(--pink); color: var(--plum); font-weight: 700; }
+.teacher-totals, .teacher-filters { display: grid; gap: 1rem; grid-template-columns: repeat(3,minmax(0,1fr)); margin-block: 1rem; }
+.teacher-totals > div { background: #382740; border-radius: 1rem; padding: 1rem; }
+.teacher-totals strong { display: block; font: 2.45rem Georgia, serif; color: var(--gold); margin-bottom: .3rem; }
+.teacher-totals div:nth-child(2) strong { color: var(--pink); }
+.teacher-totals div:last-child strong { color: #a0e3cf; }
+.teacher-insights p, .teacher-row p { font-size: .9rem; }
+.teacher-row { display: grid; grid-template-columns: auto minmax(0,1fr) minmax(9rem,auto) auto; gap: 1.3rem; align-items: center; padding: 1.25rem; }
+.teacher-row h3, .teacher-arrange h3 { margin: .2rem 0; }
+.teacher-row .teacher-actions { grid-column: 4; }
+.teacher-row summary { min-height: 44px; }
+.teacher-row dl { margin: 0; }
+.teacher-row dl div { display: flex; justify-content: space-between; font-size: .9rem; }
+.teacher-row dd { color: var(--gold); margin-left: .6rem; }
+.teacher-status { font-weight: 600; color: var(--gold); }
+.teacher-status[data-public=true] { color: #94dbbc; }
+.teacher-arrange .teacher-actions { margin-top: 1rem; }
+.teacher [role=status] { margin-top: 1rem; color: var(--gold); }
+.teacher button:disabled { opacity: .5; }
+.shelf .book-caption + .shelf-filters { margin-top: 1rem; }
+@media(max-width:780px) {
+  .teacher-row { grid-template-columns: auto minmax(0,1fr); gap: .8rem; }
+  .teacher-row details, .teacher-row .teacher-actions { grid-column: 1/-1; }
+  .teacher-row button { flex: 1; }
+  .teacher-filters { grid-template-columns: minmax(0,1fr); gap: .5rem; }
+  .teacher-totals { grid-template-columns: 1fr 1fr; gap: .55rem; }
+  .teacher-totals > div { padding: .7rem; }
+  .teacher-totals > div:last-child { grid-column: 1/-1; }
+  .teacher-hero { background-position: 80% center; background-blend-mode: normal; text-shadow: 0 1px 6px #200d2c; }
+}

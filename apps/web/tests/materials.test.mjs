@@ -2,7 +2,23 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { unzipSync } from 'fflate'
-import { checkFile, emptyMaterial, materialFormats, matchMaterial, noteSections, compareMaterials } from '../src/materials.ts'
+import { checkFile, emptyMaterial, materialFormats, matchMaterial, noteSections, compareMaterials, courseKey, moveChapter } from '../src/materials.ts'
+
+test('course order keeps draft identity, does not mutate source or cross a course boundary',()=>{
+  const a = emptyMaterial()
+  const b = {...emptyMaterial(),published:true,chapter:2}
+  const items = [a,b]
+  assert.equal(courseKey(a),'N5 · Kanji')
+  assert.deepEqual(moveChapter(items,1,-1),[b,a])
+  assert.deepEqual(moveChapter(items,0,1),[b,a])
+  assert.deepEqual(items,[a,b])
+  assert.equal(moveChapter(items,0,-1),items)
+  assert.equal(moveChapter(items,1,1),items)
+  for(const other of [{...b,level:'N4'},{...b,topic:'Grammar'}]){
+    const mixed = [a,other]
+    assert.equal(moveChapter(mixed,0,1),mixed)
+  }
+})
 
 test('new entries start private and filters combine',()=>{
   const entry = {...emptyMaterial(),title:'Morning',notes:'朝',slides:'test.pptx'}

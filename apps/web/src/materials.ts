@@ -34,6 +34,19 @@ export function compareMaterials(a: Material,b: Material) {
     a.chapter-b.chapter || a.title.localeCompare(b.title)
 }
 
+export function courseKey(item:Material) {
+  return item.level+' · '+item.topic
+}
+
+export function moveChapter(items:Material[], index:number, direction:1|-1) {
+  const other = index + direction
+  if (!items[index] || !items[other] || courseKey(items[index])!==courseKey(items[other])) return items
+  const result = items.slice()
+  result[index] = items[other]
+  result[other] = items[index]
+  return result
+}
+
 export function noteSections(text: string) {
   const sections: {title:string; body:string[]}[] = []
   for (const line of text.trim().split(/\r?\n/)) {
