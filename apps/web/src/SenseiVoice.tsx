@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { useJapaneseSpeech } from './useJapaneseSpeech.ts'
+import { Listen } from './SenseiAudio.tsx'
+import { useStopSenseiAudio } from './useStopSenseiAudio.ts'
 import type { RequestPreview } from './useSenseiAllowance.ts'
 
 const phrases = [
@@ -16,12 +18,15 @@ export function SenseiVoice({ enabled, blocked, request }: {
   const [typed, setTyped] = useState('')
   const [hasExample, setHasExample] = useState(false)
   const phrase = phrases[index]
+  const stopAudio = useStopSenseiAudio()
   const { phase, transcript, setTranscript, status, setStatus, supported, start, stop } = useJapaneseSpeech(enabled)
 
   return (
     <section className="notice tutor-reply" aria-labelledby="sensei-speaking">
+      <p className="eyebrow">Listen and repeat</p>
       <h2 id="sensei-speaking">Speaking practice</h2>
-      <label>Target phrase <select value={index} disabled={phase !== 'idle'} onChange={event => {
+      <label className="phrase-picker">Choose a phrase <select value={index} disabled={phase !== 'idle'} onChange={event => {
+        stopAudio()
         setIndex(Number(event.target.value))
         setChecked('')
         setTranscript('')
@@ -31,8 +36,9 @@ export function SenseiVoice({ enabled, blocked, request }: {
       }}>
         {phrases.map(({ english }, i) => <option key={english} value={i}>{english}</option>)}
       </select></label>
-      <div className="tutor-languages">
-        <div><strong>Target</strong><p lang="ja">{phrase.target}</p></div>
+      <div className="tutor-languages phrase-display">
+        <div><strong>{phrase.english}</strong><p lang="ja">{phrase.target}</p>
+          {phase === 'idle' && <Listen answer={phrase.target} />}</div>
         {(transcript || hasExample) && (
           <div><strong>{hasExample ? 'Example transcript' : 'Recognized text'}</strong>
             <p lang="ja">{hasExample ? phrase.example : transcript}</p>
@@ -43,7 +49,7 @@ export function SenseiVoice({ enabled, blocked, request }: {
         <>
           {supported ? (
             <div className="actions">
-              <button onClick={phase === 'idle' ? () => { setChecked(''); start() } : stop} disabled={phase === 'stopping'}>
+              <button className="primary" onClick={phase === 'idle' ? () => { stopAudio(); setChecked(''); start() } : stop} disabled={phase === 'stopping'}>
                 {phase === 'idle' ? 'Start microphone' : phase === 'starting' ? 'Cancel microphone' :
                   phase === 'listening' ? 'Stop microphone' : 'Finishing…'}
               </button>
@@ -72,7 +78,7 @@ export function SenseiVoice({ enabled, blocked, request }: {
           </div>
         </>
       ) : (
-        <div className="actions"><button onClick={() => setHasExample(true)}>Show example transcript</button></div>
+        <div className="actions"><button aria-expanded={hasExample} onClick={() => setHasExample(!hasExample)}>{hasExample ? 'Hide' : 'Show'} example transcript</button></div>
       )}
     </section>
   )

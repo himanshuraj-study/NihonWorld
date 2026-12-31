@@ -18,7 +18,7 @@ function spoken(line: Line) {
   return line.ja.replace('Ｍサイズ', 'エムサイズ').replace('Ｌサイズ', 'エルサイズ')
 }
 
-export function ConversationPractice({ owner }: { owner: string | null }) {
+export function ConversationPractice({ owner, active = true }: { owner: string | null; active?: boolean }) {
   const [saved, setSaved] = useState<Completion[]>([])
   const [status, setStatus] = useState<'loading' | 'ready' | 'saving' | 'failed'>('loading')
   const [reload, setReload] = useState(0)
@@ -146,7 +146,7 @@ export function ConversationPractice({ owner }: { owner: string | null }) {
           {!help && <small>{selected.reading} · {selected.meaning}</small>}</p>}
       </div>
       {selected?.next && <>
-        <SpeakingReply key={step} target={selected.ja} audio={spoken(selected)} reading={selected.reading} />
+        {active && <SpeakingReply key={step} target={selected.ja} audio={spoken(selected)} reading={selected.reading} />}
         <button className="primary" onClick={() => {
           if (!selected.next) return
           const replies = answers + choice
