@@ -1,0 +1,32 @@
+.kanji-filter, .kanji-pager, .kanji-sounds, .kanji-book {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 12px;
+}
+.kanji-filter, .kanji-pager { margin-block: 16px; }
+.kanji-filter input {
+  flex: 1 1 19rem; min-width: 0; max-width: 100%; font: inherit;
+  color: inherit; background: var(--plum); border: 1px solid #946882;
+  border-radius: 12px; padding: 13px;
+}
+.kanji-filter a, .kanji-book a { color: #ffd399; padding: 12px 4px; text-underline-offset: 4px; }
+.kanji-pager { justify-content: space-between; color: var(--dim); }
+.kanji-hint, .kanji-book {
+  background: linear-gradient(110deg,#402039ed,#211931df), url('/waves.svg');
+  border: 1px solid #875571; border-radius: 18px; padding: 20px; margin: 16px 0;
+}
+.kanji-hint strong, .kanji-sounds b { color: #ffdaa7; }
+.kanji-hint p, .kanji-book p { margin: 6px 0; color: #f3e4ed; }
+.kanji-hint summary, .kanji-sounds { color: var(--pink); }
+.kanji-book div { flex: 1 1 20rem; }
+.kanji-book h2 { margin: 0; }
+.kanji-book > span {
+  padding: 18px 10px; writing-mode: vertical-rl; font: bold 2rem serif;
+  background: #ffe4b8; color: #752743; border-radius: 4px 12px 12px 4px;
+  border-left: 7px solid #ce6579; letter-spacing: .12em;
+}
+.kanji-cards .study-pair > div { min-width: 0; }
+.kanji-cards .study-pair h3 { margin: 0; }
+.kanji-practice .kanji-character { overflow-wrap: anywhere; }
+@media(max-width: 540px) {
+  .kanji-filter button { flex: 1; padding-inline: 6px; }
+  .kanji-pager span { order: -1; width: 100%; }
+}

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { buildKanjiPractice, kanjiLessons, scoreKanjiPractice, type KanjiQuestion } from './kanjiStarter.ts'
 import { supabase } from './auth.ts'
 import { passMark } from './vowels.ts'
+import './kanjiCourse.css'
 
 type KanjiScreen = { index: number; practice: boolean }
 const emptyQuestions: KanjiQuestion[] = []
@@ -41,6 +42,18 @@ export function KanjiStarter({ owner, screen, onScreen }: {
   const question = questions[answers.length]
   const result = questions.length ? scoreKanjiPractice(questions, answers) : null
   const lesson = kanjiLessons[lessonIndex]
+  const [level, setLevel] = useState<'N5' | 'N4'>()
+  const [query, setQuery] = useState('')
+  const [offset, setOffset] = useState<number>()
+  const activeLevel = level ?? lesson.level
+  const search = query.trim().normalize('NFKC').toLowerCase()
+  const matches = kanjiLessons.flatMap((unit, index) => {
+    const text = [unit.title, ...unit.cards.flatMap(c =>
+      [c.character, c.meaning, c.word, c.reading, c.gloss, c.on, c.kun, c.also, c.alsoKana, c.alsoGloss])].join(' ').toLowerCase()
+    return (search ? text.includes(search) : unit.level === activeLevel) ? [index] : []
+  })
+  const pageSize = 6
+  const start = offset ?? Math.floor(Math.max(0, matches.indexOf(lessonIndex)) / pageSize) * pageSize
 
   useEffect(() => {
     if (!owner) return
@@ -79,9 +92,9 @@ export function KanjiStarter({ owner, screen, onScreen }: {
   }, [owner, attempt])
 
   useEffect(() => {
-    if (showPractice || wasInPractice.current) heading.current?.focus()
+    if (showPractice || wasInPractice.current || screen) heading.current?.focus()
     wasInPractice.current = showPractice
-  }, [showPractice, questions, answers.length])
+  }, [showPractice, questions, answers.length, screen])
   useEffect(() => {
     if (selected !== undefined) nextButton.current?.focus()
   }, [selected])
@@ -109,6 +122,9 @@ export function KanjiStarter({ owner, screen, onScreen }: {
       }
     }
     setLessonIndex(index)
+    setLevel(undefined)
+    setQuery('')
+    setOffset(undefined)
     setStrokeKanji(undefined)
     setQuestions(round)
     setAnswers(submitted)
@@ -176,34 +192,57 @@ export function KanjiStarter({ owner, screen, onScreen }: {
 
   return <section className="library-section" aria-labelledby="kanji-cards">
     <div className="study-toolbar">
-      <h2>Choose a lesson</h2>
+      <h2>Kanji study path</h2>
       {owner && <span>{kanjiLessons.filter(item => completed(item.id)).length} of {kanjiLessons.length} completed</span>}
     </div>
+    <p>300 kanji in 75 lessons. These levels are study targets. The JLPT publishes no fixed kanji list.</p>
+    <div className="kanji-filter">
+      {(['N5','N4'] as const).map(l => <button key={l} aria-pressed={!search && activeLevel === l}
+        onClick={() => { setQuery(''); setLevel(l); setOffset(0) }}>{l} · {l === 'N5' ? 'Foundations' : 'Everyday reading'}</button>)}
+      <input type="search" aria-label="Search both levels by kanji, word, reading or meaning"
+        placeholder="Search both levels · 水, みず, water" value={query}
+        onChange={event => { setQuery(event.target.value); setOffset(0) }} />
+      <a href="/materials/kanji-handbook.pdf" target="_blank" rel="noreferrer">Open study PDF ↗</a>
+    </div>
+    <div className="kanji-pager">
+      <button disabled={!start} onClick={() => setOffset(start - pageSize)}>← Previous</button>
+      <span role="status">{matches.length ? `${start + 1}–${Math.min(start + pageSize, matches.length)} of ${matches.length} lessons` : 'No match. Try a shorter search.'}</span>
+      <button disabled={start + pageSize >= matches.length} onClick={() => setOffset(start + pageSize)}>Next →</button>
+    </div>
     <div className="kanji-map" role="group" aria-label="Kanji lesson">
-      {kanjiLessons.map((item, index) => <button key={item.id} disabled={saving}
+      {matches.slice(start, start + pageSize).map(index => {
+        const item = kanjiLessons[index]
+        return <button key={item.id} disabled={saving}
         aria-pressed={index === lessonIndex} onClick={() => {
           if (index !== lessonIndex) void save(index, [])
           else heading.current?.focus()
         }}>
         <LessonScene index={index} />
-        <small>{completed(item.id) ? '✓ Completed' : index === lessonIndex ? 'Studying' : 'Lesson ' + (index + 1)}</small>
+        <small>{item.level} · {index + 1} {completed(item.id) ? '✓ Completed' : index === lessonIndex ? '· Studying' : ''}</small>
         <b>{item.title}</b>
         <span lang="ja">{item.cards.map(card => card.character).join(' ')}</span>
-      </button>)}
+      </button>})}
     </div>
     <div className="study-toolbar">
-      <h2 id="kanji-cards" ref={heading} tabIndex={-1}>{lesson.title}</h2>
+      <h2 id="kanji-cards" ref={heading} tabIndex={-1}>{lesson.level} · {lessonIndex + 1}. {lesson.title}</h2>
       {scores[lesson.id] !== undefined && <span>Best score · {scores[lesson.id]}%</span>}
+    </div>
+    <div className="kanji-hint"><strong>Memory cue</strong><p>{lesson.tip}</p>
+      <details><summary>How to read these cards</summary>
+        <p>Start with the word in gold. Say it, cover the reading and try the sentence. On readings in katakana often occur in compounds. Kun readings in hiragana often occur in standalone words or with kana endings. These are selected readings. A dash means no example of that type is taught here.</p>
+      </details>
     </div>
     <ul className="library-grid word-list kanji-cards">
       {lesson.cards.map(card => <li className="library-card" key={card.id}>
         <div className="study-pair">
           <strong className="kanji-character" lang="ja">{card.character}</strong>
-          <h3>{card.meaning}</h3>
+          <div><h3>{card.meaning}</h3><small>{card.strokes} {card.strokes === 1 ? 'stroke' : 'strokes'}</small></div>
         </div>
+        <p className="kanji-sounds">On <b lang="ja">{card.on}</b> Kun <b lang="ja">{card.kun || '—'}</b></p>
         <p><ruby lang="ja">{card.word}<rt>{card.reading}</rt></ruby> · {card.gloss}</p>
         <p className="study-example" lang="ja">{card.example}<br /><small>{card.exampleReading}</small></p>
         <p>{card.translation}</p>
+        <p>Also <b lang="ja">{card.also}（{card.alsoKana}）</b> · {card.alsoGloss}</p>
         <button aria-label={`Stroke order for ${card.character}`}
           aria-expanded={strokeKanji === card.character}
           onClick={event => {

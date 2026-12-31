@@ -83,6 +83,12 @@ export default function ReadingRoom({owner,page,open,home,practice}:Props) {
       </div>
       <LibraryCat/>
     </section>}
+    {!page && <section className="kanji-book">
+      <span lang="ja" aria-hidden="true">漢字</span>
+      <div><h2>Kanji from N5 to N4</h2><p>300 characters · 75 lessons · Stroke diagrams, memory cues and review exercises</p></div>
+      <a href="/materials/kanji-handbook.pdf" target="_blank" rel="noreferrer">Read PDF ↗</a>
+      <a href="/materials/kanji-handbook.pdf" download>Download</a>
+    </section>}
     {status==='loading' ? <p role="status">Opening the library…</p> :
       status==='error' ? <div role="alert">Couldn’t load the materials. <button onClick={()=>{setStatus('loading');setRetry(retry+1)}}>Try again</button></div> :
       page?.teacher && !editor ? <p role="alert">Teacher access required.</p> :
