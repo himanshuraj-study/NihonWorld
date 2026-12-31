@@ -41,7 +41,10 @@ export function SenseiSummary({ owner }: { owner: string | null }) {
 
   return (
     <section className="notice tutor-reply" aria-labelledby="sensei-summary">
+      <p className="eyebrow">{owner ? 'Hiragana review' : 'Example report'}</p>
       <h2 id="sensei-summary" ref={heading} tabIndex={-1}>{title}</h2>
+      {phase === 'idle' && <p>{owner ? 'Find up to three lessons to revisit based on your best scores, or get a general study tip.' :
+        'See how Sensei picks a lesson to revisit and suggests what to practise. This example uses sample scores.'}</p>}
       {phase === 'ask' && (
         <>
           <p>Sensei can use the Hiragana lesson names and best scores saved to this account. The summary is generated in your browser.</p>
@@ -54,7 +57,10 @@ export function SenseiSummary({ owner }: { owner: string | null }) {
       {phase === 'loading' && <p role="status">Reading your account’s lesson scores…</p>}
       {phase === 'error' && <p role="status">Couldn’t load your scores. Request a summary to try again.</p>}
       {hasFocus && (
-        <ul>{focus.map(item => <li key={item.label}>{item.label} · Best score {item.score}%</li>)}</ul>
+        <ul className="summary-scores">{focus.map(item => <li key={item.label}>
+          <strong>{item.label}</strong><span>Best score {item.score}%</span>
+          <progress aria-label={item.label} className="level-progress" value={item.score} max={100} />
+        </li>)}</ul>
       )}
       {(phase === 'generic' || phase === 'ready') && (
         <div className="tutor-languages">
@@ -67,7 +73,7 @@ export function SenseiSummary({ owner }: { owner: string | null }) {
       {phase === 'ready' && owner && !hasFocus && <p>There are no saved scores below 100% to highlight yet.</p>}
       {phase !== 'ask' && phase !== 'loading' && (
         <div className="actions">
-          <button onClick={() => owner ? setPhase('ask') : void summarize()}>
+          <button className="primary" onClick={() => owner ? setPhase('ask') : void summarize()}>
             {owner ? 'Request study summary' : 'Show an example summary'}
           </button>
         </div>

@@ -32,16 +32,21 @@ export function SenseiQuiz({ completed, blocked, request }: {
 
   return (
     <section className="notice tutor-reply" aria-labelledby="quiz-title">
+      <p className="eyebrow">Hiragana · {round ? 'Practice' : '3 questions'}</p>
       <h2 id="quiz-title" tabIndex={-1} ref={title}>
         {item ? `Question ${index + 1} of ${round?.questions.length}` : round ? 'Practice complete' : 'Hiragana mini quiz'}
       </h2>
-      {!round && <p>{completed?.length ? 'Three questions from your completed lessons.' : 'Try three Hiragana vowels.'} Practice stays on this device and awards no XP.</p>}
+      {!round && <>
+        <div className="quiz-fan" lang="ja" aria-hidden="true"><span>あ</span><span>い</span><span>う</span></div>
+        <p>{completed?.length ? 'Review your completed lessons or try the free vowel quiz.' : 'Match three vowels to their sounds.'} You can retry any you miss.</p>
+      </>}
+      {round && <progress className="level-progress" aria-label="Questions answered" max={round.questions.length} value={answers.length} />}
       {round?.replaced && <p role="status">The suggested set was unavailable. Using course questions instead.</p>}
       {item && round ? (
         <>
           <p><span lang="ja">どう読みますか？</span> How do you read this kana?</p>
-          <strong lang="ja" style={{ fontSize: '3rem' }}>{item.kana}</strong>
-          <KanaChoices options={item.options} answer={answer} onSelect={value => setAnswers([...answers, value])} />
+          <strong lang="ja" className="quiz-character">{item.kana}</strong>
+          <KanaChoices options={item.options} answer={answer} correctAnswer={item.reading} onSelect={value => setAnswers([...answers, value])} />
           {answer !== undefined && <>
             <p role="status">{answer === item.reading ? 'Correct!' : 'Try this one again after the round.'} {item.kana} = {item.reading}
               {example && <> · <span lang="ja">{example.word}</span> ({example.wordReading}) — {example.meaning}</>}
@@ -59,10 +64,11 @@ export function SenseiQuiz({ completed, blocked, request }: {
             {completed && <button disabled={blocked} onClick={async () => {
               if (await request('quiz')) start(senseiPractice(completed))
             }}>Generate practice · 1 request</button>}
-            <button onClick={() => start(senseiPractice(null))}>{completed ? 'Free vowel quiz' : 'Try the sample quiz'}</button>
+            <button className="primary" onClick={() => start(senseiPractice(null))}>{completed ? 'Free vowel quiz' : 'Start vowel quiz →'}</button>
           </div>
         </>
       )}
+      {!round && <small>Practice only · No XP awarded</small>}
     </section>
   )
 }

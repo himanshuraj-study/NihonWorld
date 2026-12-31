@@ -31,7 +31,7 @@ import { noticeboardQuest, trailQuest } from './noticeboardQuest.ts'
 import { VillageQuest } from './VillageQuest.tsx'
 import { KanaChoices } from './KanaChoices.tsx'
 import { QuestJournal } from './QuestJournal.tsx'
-import { SenseiTutor } from './SenseiTutor.tsx'
+import { SenseiTutor, type StudyTool } from './SenseiTutor.tsx'
 import { GuestVillage } from './GuestVillage.tsx'
 import { villageStart } from './villageMap.ts'
 import { basicLessonIds, isLessonUnlocked, lessonIds, lessons, nextLesson, passMark, scoreAssessment, type AssessmentResult, type LessonId } from './vowels.ts'
@@ -47,6 +47,7 @@ type Screen = {
   lessonId?: LessonId
   attempt?: number
   library?: LibraryScreen
+  tool?: StudyTool
   createAccount?: boolean
 }
 
@@ -363,7 +364,8 @@ function LearningApp({ user, accountNotice }: {
       if (owner && (loading || storageWarning)) setPage('welcome')
       else openLesson(lessonIds[0])
     }} />
-  if (page === 'tutor') return <SenseiTutor owner={owner} completed={completedLessons} onClose={() => setPage('welcome')} />
+  if (page === 'tutor') return <SenseiTutor owner={owner} completed={completedLessons}
+    tool={route.tool ?? 'questions'} choose={tool => navigate({ page: 'tutor', tool })} onClose={() => setPage('welcome')} />
   if (page === 'account') {
     if (auth) return <EmailAccount auth={auth} user={user} profileName={profileName} look={profileLook}
       initialCreate={createAccount} accountNotice={accountNotice} onClose={() => {

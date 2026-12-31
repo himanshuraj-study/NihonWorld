@@ -246,3 +246,7 @@ Play the whole passage or individual sentences with a Japanese browser voice, hi
 ### Listening comprehension (#67)
 
 Guests and members can listen to three [recorded conversations](AUDIO-CREDITS.md#listening-conversations). Each scene reveals three questions after playback ends, allows unlimited replay and explains each answer. Show the bilingual transcript after the round or if audio fails. Retry missed questions or restart. Practice scores stay in the session and do not award XP.
+
+### Ask Sensei study room (#69)
+
+Show one activity at a time with illustrated navigation for questions, conversations, the mini quiz, speaking and study summaries. Browser history follows activity changes. Preserve quiz and dialogue progress while switching activities within the study room. Stop playback and release the microphone on leaving an activity. Existing consent, guest access and request limits still apply.
