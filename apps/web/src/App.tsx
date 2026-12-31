@@ -40,6 +40,8 @@ import { rhythmLesson, rhythmRecordingPath } from './kanaRhythm.ts'
 import { JumpToRhythmListening, KanaRhythmListening } from './KanaRhythmListening.tsx'
 import { useScreenHistory } from './useScreenHistory.ts'
 
+const copyrightYear = new Date().getFullYear()
+
 type Page = 'welcome' | 'lesson' | 'assessment' | 'result' | 'practice' | 'village' | 'journal' | 'quest' | 'trailQuest' | 'account' | 'tutor' | 'library' | 'players'
 type SaveStatus = 'idle' | 'saving' | 'saved' | 'error'
 type Screen = {
@@ -631,30 +633,56 @@ function LearningApp({ user, accountNotice }: {
         <footer className="home-footer">
           <div className="footer-intro">
             <strong className="brand"><SakuraMark /> NihonWorld</strong>
-            <p>Learn Japanese one lesson and village quest at a time.</p>
+            <p>Learn Japanese through stories and quests.</p>
           </div>
-          <section aria-labelledby="footer-learn">
-            <h2 id="footer-learn">Learn</h2>
-            <button onClick={() => navigateHome('learn')}>Hiragana lessons</button>
+          <nav aria-labelledby="footer-learn">
+            <h2 id="footer-learn">
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14" /></svg>
+              Learn
+            </h2>
+            <button onClick={() => navigateHome('learn')}>Hiragana</button>
+            <button onClick={() => openLibrary('katakana')}>Katakana</button>
+            <button onClick={() => openLibrary('kanji')}>Kanji</button>
+            <button onClick={() => openLibrary('kana-marks')}>Kana marks</button>
+          </nav>
+          <nav aria-labelledby="footer-resources">
+            <h2 id="footer-resources">
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h5v16H3zM8 6h5v14H8zM14 6l4-1 4 14-4 1zM3 9h5m0 7h5" /></svg>
+              Resources
+            </h2>
             <button onClick={() => openLibrary('study')}>Study Library</button>
             <button onClick={() => openLibrary('guide')}>Japanese guide</button>
             <button onClick={() => openLibrary('vocabulary')}>Vocabulary</button>
+            <button onClick={() => openLibrary('courses')}>Course catalog</button>
+          </nav>
+          <nav aria-labelledby="footer-practice">
+            <h2 id="footer-practice">
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 16 17 3q1-1 2 0l2 2q1 1 0 2L8 20l-6 2zM14 6l4 4M4 16l4 4m5 1h9" /></svg>
+              Practice
+            </h2>
             <button onClick={() => openLibrary('grammar')}>Grammar</button>
             <button onClick={() => openLibrary('reading')}>Reading</button>
             <button onClick={() => openLibrary('listening')}>Listening</button>
-            <button onClick={() => openLibrary('courses')}>Course catalog</button>
             <button onClick={() => navigateHome('tutor')}>Ask Sensei</button>
-          </section>
-          <section aria-labelledby="footer-explore">
-            <h2 id="footer-explore">Explore</h2>
+          </nav>
+          <nav aria-labelledby="footer-explore">
+            <h2 id="footer-explore">
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 4q10 3 20 0M3 10h18M7 6 6 21M17 6l1 15M12 6v4M4 21h4m8 0h4" /></svg>
+              Explore
+            </h2>
             <button onClick={() => navigateHome('village')}>School square</button>
             <button disabled={loading || storageWarning} onClick={() => navigateHome('journal')}>Quest journal</button>
-          </section>
-          <section aria-labelledby="footer-nihonworld">
-            <h2 id="footer-nihonworld">NihonWorld</h2>
+            {accountsAvailable && <button onClick={() => owner ? navigateHome('players') : openAccount()}>1v1 Duel</button>}
             <button onClick={() => openSettings(true)}>About</button>
+          </nav>
+          <div className="footer-bottom">
+            <small>© {copyrightYear} NihonWorld</small>
             {accountsAvailable && <button onClick={() => openAccount()}>{hasSession ? 'Account' : 'Sign in'}</button>}
-          </section>
+            <button className="footer-top" onClick={() => {
+              menu.current?.querySelector('summary')?.focus({ preventScroll: true })
+              window.scrollTo(0, 0)
+            }}>Back to top <span aria-hidden="true">↑</span></button>
+          </div>
         </footer>
       </main>
     )

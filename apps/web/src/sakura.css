@@ -325,18 +325,117 @@ dialog.site-profile { color: var(--text); width: min(94%, 560px); padding: clamp
 .password-change input { width: 100%; }
 .settings-about summary { font-weight: 700; }
 .home-footer {
+  --inset: clamp(18px, 2.5vw, 32px);
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr));
-  gap: 24px;
+  grid-template-columns: 1.7fr 1fr 1.2fr 1fr 1fr;
+  column-gap: var(--inset);
   margin-top: 38px;
-  padding: clamp(18px, 4vw, 36px);
-  border: 1px solid var(--line);
+  padding-right: var(--inset);
+  overflow: hidden;
+  border: 1px solid #65445f;
   border-radius: 20px;
-  background: #281e32;
+  background: linear-gradient(115deg, #35213c, #231a30 48%, #261c34);
+  font-size: .9375rem;
 }
-.home-footer h2 { font-size: 1rem; margin: 0 0 6px; }
-.home-footer p { color: var(--dim); margin: 8px 0 0; }
-.home-footer button { display: block; min-height: 44px; border: none; background: transparent; padding: 5px 0; text-align: start; }
+.footer-intro {
+  padding: var(--inset);
+  padding-right: 0;
+  background:
+    linear-gradient(90deg, transparent 68%, #2d1e37),
+    linear-gradient(#35213c 34%, #35213ce6 45%, transparent 74%),
+    url('/dusk.png') 86% bottom / auto 69% no-repeat;
+}
+.footer-intro p { margin-top: 8px; max-width: 26ch; color: #dfcfe1; text-wrap: balance; }
+.home-footer nav { padding-block: var(--inset) 14px; }
+.home-footer h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 10px;
+  min-height: 34px;
+  color: #fff4ec;
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 1.0625rem;
+  letter-spacing: -.02em;
+}
+.home-footer svg {
+  width: 1.25rem;
+  flex: none;
+  fill: none;
+  stroke: var(--pink);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#footer-resources svg { stroke: #ffcf8b; }
+#footer-practice svg { stroke: #9ce0dc; }
+#footer-explore svg { stroke: #c9affa; }
+.home-footer button {
+  display: block;
+  min-height: 44px;
+  max-width: 100%;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  padding: 5px 0;
+  color: #e0d4e6;
+  text-align: start;
+}
+.home-footer button:enabled:is(:hover, :focus-visible) {
+  background: transparent;
+  color: var(--pink);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.footer-bottom {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 24px;
+  margin-right: calc(-1 * var(--inset));
+  border-top: 1px solid #503851;
+  padding: 8px var(--inset);
+  background: #1d1629;
+  color: var(--dim);
+}
+.footer-bottom small { margin-right: auto; font-size: .875rem; }
+.footer-bottom .footer-top { display: flex; gap: 8px; align-items: center; color: var(--pink); }
+.footer-top span {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #422a43;
+  font-size: 1.125rem;
+}
+@media (max-width: 960px) {
+  .home-footer { grid-template-columns: repeat(4, 1fr); padding-inline: var(--inset); }
+  .footer-intro, .footer-bottom { margin-inline: calc(-1 * var(--inset)); }
+  .footer-intro {
+    grid-column: 1 / -1;
+    background: linear-gradient(90deg, #291b34 30%, transparent 85%), url('/dusk.png') right 51% / cover;
+  }
+  .footer-intro p { max-width: min(40ch, 60%); }
+}
+@media (max-width: 690px) {
+  .home-footer { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 12px; }
+  .home-footer nav { padding-block: 16px 8px; }
+  .home-footer nav:nth-of-type(n+3) { border-top: 1px solid var(--line); }
+  .home-footer h2 { font-size: 1rem; gap: 5px; margin-bottom: 2px; }
+  .footer-intro {
+    background-position: center, 80% 50%;
+    background-image: linear-gradient(90deg, #291b34 25%, #291b34d9 55%, transparent), url('/dusk.png');
+  }
+  .footer-intro p { max-width: 70%; }
+  .footer-bottom { justify-content: space-between; }
+  .footer-bottom small { order: 1; width: 100%; padding-block: 6px; }
+}
+@media (max-width: 380px) {
+  .home-footer svg { display: none; }
+}
 .library-shortcuts, .library-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 215px), 1fr));
