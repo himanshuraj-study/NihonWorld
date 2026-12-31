@@ -434,6 +434,7 @@ function LearningApp({ user, accountNotice }: {
               <button onClick={() => openLibrary('reading')}>Reading</button>
               <button onClick={() => openLibrary('listening')}>Listening</button>
               <button onClick={() => openLibrary('vocabulary')}>Vocabulary</button>
+              <button onClick={() => openLibrary('jlpt')}>JLPT information centre</button>
               <button onClick={() => openLibrary('courses')}>Course catalog</button>
               <button disabled={!count || loading || storageWarning} onClick={() => navigateHome('practice')}>Practice</button>
               <button onClick={() => navigateHome('village')}>Village</button>
@@ -599,6 +600,10 @@ function LearningApp({ user, accountNotice }: {
             <span className="library-glyph" lang="ja" aria-hidden="true">語</span>
             <span><strong>Vocabulary</strong><small>Look up words from your lessons</small></span>
           </button>
+          <button onClick={() => openLibrary('jlpt')}>
+            <span className="library-glyph" lang="ja" aria-hidden="true">試</span>
+            <span><strong>JLPT information centre</strong><small>India · Dates, fees and scores</small></span>
+          </button>
           <button onClick={() => openLibrary('courses')}>
             <span className="library-glyph" aria-hidden="true">N5</span>
             <span><strong>JLPT prep courses</strong><small>N5 to N1 · Coming soon</small></span>
@@ -661,6 +666,7 @@ function LearningApp({ user, accountNotice }: {
             <button onClick={() => openLibrary('study')}>Study Library</button>
             <button onClick={() => openLibrary('guide')}>Japanese guide</button>
             <button onClick={() => openLibrary('vocabulary')}>Vocabulary</button>
+            <button onClick={() => openLibrary('jlpt')}>JLPT information centre</button>
             <button onClick={() => openLibrary('courses')}>Course catalog</button>
           </nav>
           <nav aria-labelledby="footer-practice">
