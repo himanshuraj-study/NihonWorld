@@ -110,13 +110,13 @@
   min-height: 58px;
 }
 .study .notice { border: 1px solid var(--line); border-radius: 14px; background: var(--panel); padding: 16px; }
-:is(.study, .village-quest) [aria-label="Answer options"] button[data-result="correct"] {
+:is(.study, .village-quest, .chapter-check) [aria-label="Answer options"] button[data-result="correct"] {
   background: #21463e;
   border-color: #8ed5b6;
   color: #e6fff2;
   opacity: 1;
 }
-:is(.study, .village-quest) [aria-label="Answer options"] button[data-result="incorrect"] {
+:is(.study, .village-quest, .chapter-check) [aria-label="Answer options"] button[data-result="incorrect"] {
   background: #562b3a;
   border-color: #ff9ca8;
   color: #fff0f2;
@@ -353,6 +353,12 @@ dialog.site-profile { color: var(--text); width: min(94%, 560px); padding: clamp
   background: var(--plum);
 }
 .library-shortcuts small { display: block; margin-top: 3px; color: var(--dim); }
+.library-shortcuts .books-link {
+  border-color: #cb946d;
+  background: linear-gradient(115deg, #633546, #302139);
+}
+.books-link .library-glyph { color: #ffe1a6; background: #412333; }
+.library-shortcuts .books-link small { color: #ffe0c3; }
 .library-shortcuts .sensei-shortcut {
   border-color: var(--pink);
   background: linear-gradient(135deg, #493047, var(--plum));

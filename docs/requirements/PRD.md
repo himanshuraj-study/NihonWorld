@@ -258,3 +258,9 @@ Ask Sensei’s three fixed speaking prompts use [bundled audio](AUDIO-CREDITS.md
 ### Study summary and question audio (#73)
 
 Both study tips and the four built-in explanations, including history, use bundled recordings at normal and slow speeds. Dynamic replies still use browser speech.
+
+### Study Library (#75)
+
+Five free, illustrated N5 foundation chapters cover introductions, belongings, daily routines, ordering food and directions. All are open for reference with searchable vocabulary, grammar examples, dialogues, writing prompts and five-question exercises. A full quiz meets the 70% threshold at four correct answers. Retrying missed questions is practice only. These chapters award no XP or certification and the planned video courses remain previews.
+
+Best scores and bookmarks belong to the signed-in account or the guest browser. Notes and the last section read stay in this browser, separate for each profile.

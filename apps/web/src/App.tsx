@@ -421,6 +421,7 @@ function LearningApp({ user, accountNotice }: {
             <summary className="header-icon" aria-label="Menu"><span className="menu-lines" aria-hidden="true" /></summary>
             <nav aria-label="Main">
               <button onClick={() => navigateHome('learn')}>Learn</button>
+              <button onClick={() => openLibrary('study')}>Study Library</button>
               <button onClick={() => openLibrary('guide')}>Japanese guide</button>
               <button onClick={() => openLibrary('grammar')}>Grammar</button>
               <button onClick={() => openLibrary('reading')}>Reading</button>
@@ -556,6 +557,10 @@ function LearningApp({ user, accountNotice }: {
             </div>
         </section>
         <nav className="library-shortcuts" aria-label="Explore Japanese learning">
+          <button className="books-link" onClick={() => openLibrary('study')}>
+            <span className="library-glyph" lang="ja" aria-hidden="true">学</span>
+            <span><strong>Study Library</strong><small>5 illustrated N5 chapters · Start here →</small></span>
+          </button>
           {accountsAvailable && <button onClick={() => owner ? navigateHome('players') : openAccount()}>
             <span className="library-glyph" aria-hidden="true">1v1</span>
             <span><strong>1v1 Duel</strong><small>{owner ? 'Challenge a friend to Hiragana' : 'Sign in to challenge a friend'}</small></span>
@@ -631,6 +636,7 @@ function LearningApp({ user, accountNotice }: {
           <section aria-labelledby="footer-learn">
             <h2 id="footer-learn">Learn</h2>
             <button onClick={() => navigateHome('learn')}>Hiragana lessons</button>
+            <button onClick={() => openLibrary('study')}>Study Library</button>
             <button onClick={() => openLibrary('guide')}>Japanese guide</button>
             <button onClick={() => openLibrary('vocabulary')}>Vocabulary</button>
             <button onClick={() => openLibrary('grammar')}>Grammar</button>
