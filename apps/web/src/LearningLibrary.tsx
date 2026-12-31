@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import type { ChapterPage } from './StudyLibrary.tsx'
 import type { ReadingPage } from './ReadingRoom.tsx'
+import type { JlptPage } from './JlptCentre.tsx'
 import { KanjiStarter } from './KanjiStarter.tsx'
 import { GrammarLessons } from './GrammarLessons.tsx'
 import { Reading } from './Reading.tsx'
@@ -13,10 +14,12 @@ import { jlptCourses, searchVocabulary, vocabulary, vocabularyGroups, type Cours
 
 const StudyLibrary = lazy(() => import('./StudyLibrary.tsx'))
 const ReadingRoom = lazy(() => import('./ReadingRoom.tsx'))
+const JlptCentre = lazy(() => import('./JlptCentre.tsx'))
 
-export type LibraryView = 'study' | 'foundations' | 'guide' | 'grammar' | 'reading' | 'listening' | 'kana-marks' | 'vocabulary' | 'courses' | 'katakana' | 'kanji' | CourseLevel
+export type LibraryView = 'study' | 'foundations' | 'guide' | 'grammar' | 'reading' | 'listening' | 'kana-marks' | 'vocabulary' | 'courses' | 'katakana' | 'kanji' | 'jlpt' | CourseLevel
 export type LibraryScreen = {
   view: LibraryView
+  jlpt?: JlptPage
   chapter?: ChapterPage
   material?: ReadingPage
   grammarId?: string
@@ -62,6 +65,11 @@ export function LearningLibrary({ owner, screen, onNavigate, onScreen, onReturn,
 
   useEffect(() => { heading.current?.focus() }, [view])
 
+  if (view === 'jlpt') return <Suspense fallback={<p role="status">Opening the JLPT information centre…</p>}>
+    <JlptCentre page={screen.jlpt} change={(jlpt, replace) => onScreen({ view, jlpt }, replace)}
+      home={onReturn} learn={onNavigate} />
+  </Suspense>
+
   if (view === 'study') return <Suspense fallback={<p role="status">Opening your study library…</p>}>
     <ReadingRoom key={owner ?? 'guest'} owner={owner} page={screen.material}
       open={(material,replace)=>onScreen({view,material},replace)} home={onReturn} practice={()=>onNavigate('foundations')} />
@@ -94,6 +102,10 @@ export function LearningLibrary({ owner, screen, onNavigate, onScreen, onReturn,
           view === 'listening' ? 'Listen to a conversation, answer three questions and compare what you heard with the Japanese and English transcript.' :
           view === 'vocabulary' ? 'Review words from your Hiragana and Kanji lessons.' :
             'Explore the planned video courses, from beginner Japanese at N5 to advanced Japanese at N1.')}</p>
+      {(view === 'guide' || view === 'courses' || course) &&
+        <div className="actions"><button onClick={() => onScreen({ view: 'jlpt', jlpt: { level: course?.level } })}>
+          JLPT information centre · India →
+        </button></div>}
     </section>
 
     {view === 'listening' && <Listening selected={screen.dialogueId} choose={dialogueId => onScreen({ view, dialogueId })} />}
