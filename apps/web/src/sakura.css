@@ -676,6 +676,7 @@ dialog .notice { background: transparent; border: 0; padding: 0; }
 .section-title { flex-wrap: wrap; gap: 6px; }
 .columns h2 { margin: 0; font-size: 30px; }
 .section-title span, .status, aside p { color: var(--dim); font-size: 14px; }
+.lesson-list { container-type: inline-size; grid-template-columns: minmax(0, 1fr); }
 .dashboard .lesson-list li { display: block; padding: 0; border: 0; }
 .lesson-list li button {
   display: grid;
@@ -702,7 +703,7 @@ dialog .notice { background: transparent; border: 0; padding: 0; }
 .lesson-list button.passed { border-color: #508b83; background: #1e303a; }
 .lesson-list button:enabled:hover { border-color: #ffdbb0; }
 .lesson-list em { display: block; font: 700 .66rem/1.4 system-ui; text-transform: uppercase; letter-spacing: .16em; color: #ccbbd4; }
-.lesson-list strong { font: bold 1.42rem/1.45 Georgia,serif; }
+.lesson-list strong { font: bold 1.42rem/1.45 Georgia,serif; overflow-wrap: anywhere; text-wrap: balance; }
 .lesson-list .status { display: flex; align-items: center; gap: 7px; align-self: end; background: #1d142ee8; padding: 5px 11px; border-radius: 24px; color: #eee1f4; font-size: .8rem; }
 .status i { width: 11px; height: 9px; border: 1.5px solid; border-radius: 2px; position: relative; margin-top: 4px; }
 .status i::before { content: ''; position: absolute; inset: -6px 1px auto; height: 5px; border: 1.5px solid; border-bottom: none; border-radius: 6px 6px 0 0; }
@@ -713,7 +714,8 @@ dialog .notice { background: transparent; border: 0; padding: 0; }
   .lesson-scene { transition: transform .4s ease; }
   .lesson-list button:enabled:is(:hover,:focus-visible) .lesson-scene { transform: scale(1.05); }
 }
-.lesson-list small { display: block; font-size: 15px; color: var(--dim); letter-spacing: .12em; }
+.lesson-list small { display: flex; flex-wrap: wrap; gap: 2px .45em; font-size: 15px; color: var(--dim); letter-spacing: .12em; }
+.lesson-list small span { white-space: nowrap; }
 .stamp { background: #44334d; border-radius: 14px; text-align: center; width: 54px; font: 700 28px/54px var(--font-japanese); }
 .current .stamp { background: var(--pink); color: var(--plum); }
 .stats { background: var(--plum); border: 1px solid var(--line); padding: 22px; border-radius: 16px; margin: 16px 0; }
@@ -821,13 +823,22 @@ dialog .notice { background: transparent; border: 0; padding: 0; }
   .panorama { padding: 28px 20px; background-position: 60% center; text-shadow: 0 2px 6px #190e25; }
   .panorama h1 { max-width: 8em; }
   .sample { font-size: 16px; }
-  .lesson-list li button { gap: 9px; padding: 12px; grid-template-columns: auto 1fr auto; }
+  .lesson-list li button { gap: 9px; padding: 12px; }
   .lesson-list .stamp { width: 40px; font-size: 23px; line-height: 40px; }
   .lesson-list .status { font-size: .72rem; padding: 4px 7px; }
   .lesson-scene { mask-image: linear-gradient(90deg,transparent 20%,black 80%); }
   .lesson-list small { letter-spacing: 0; }
   .columns h2 { font-size: 24px; }
   .welcome { padding: 20px; }
+}
+@container (max-width: 26rem) {
+  .lesson-list li button { padding: 12px; gap: 3px 10px; }
+  .lesson-list .stamp { grid-row: 1 / 4; width: 40px; font-size: 23px; line-height: 40px; }
+  .lesson-copy { display: contents; }
+  .lesson-copy strong, .lesson-copy small { grid-column: 2 / -1; }
+  .lesson-copy strong { font-size: 1.2rem; line-height: 1.3; }
+  .lesson-list .status { grid-area: 1 / 3; font-size: .75rem; padding: 4px 8px; }
+  .lesson-scene { mask-image: linear-gradient(90deg, transparent, #0004 58%, #000a); }
 }
 @media (max-width: 380px) {
   .mast { gap: 4px; }

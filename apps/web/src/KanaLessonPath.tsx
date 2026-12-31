@@ -10,10 +10,10 @@ export function KanaLessonPath({ label, entries }: {
     {entries.map((row, index) => <li key={row.id}>
       <button disabled={row.locked} className={row.state} onClick={row.open}>
         <LessonScene index={index} />
-        <span className="stamp" lang="ja">{row.kana[0]}</span>
-        <span><em>Lesson {String(index + 1).padStart(2, '0')}</em>
+        <span className="stamp" lang="ja" aria-hidden="true">{row.kana[0]?.[0]}</span>
+        <span className="lesson-copy"><em>Lesson {String(index + 1).padStart(2, '0')}</em>
           <strong>{row.label === 'vowels' ? 'Vowels' : row.label}</strong>
-          <small lang="ja">{row.kana.join('  ')}</small>
+          <small lang="ja">{row.kana.map(kana => <span key={kana}>{kana}</span>)}</small>
         </span>
         <span className="status">{row.status}</span>
       </button>
