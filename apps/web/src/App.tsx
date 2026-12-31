@@ -15,6 +15,9 @@ import { defaultLook } from './avatar.ts'
 import { GuestSettings } from './GuestSettings.tsx'
 import { DemoAccount } from './DemoAccount.tsx'
 import { AccountDashboard } from './AccountDashboard.tsx'
+import { DailyStudyPlan } from './DailyStudyPlan.tsx'
+import type { PlanRound } from './studyPlan.ts'
+import { useHomePractice } from './useHomePractice.ts'
 import { LearningLibrary, type LibraryScreen, type LibraryView } from './LearningLibrary.tsx'
 import { Players } from './Players.tsx'
 import { EmailAccount } from './EmailAccount.tsx'
@@ -46,6 +49,7 @@ type Page = 'welcome' | 'lesson' | 'assessment' | 'result' | 'practice' | 'villa
 type SaveStatus = 'idle' | 'saving' | 'saved' | 'error'
 type Screen = {
   page: Page
+  planRound?: PlanRound
   lessonId?: LessonId
   attempt?: number
   library?: LibraryScreen
@@ -230,6 +234,7 @@ function LearningApp({ user, accountNotice }: {
   const lessonMark = kanaMark(cards[0].kana)
   const rhythm = rhythmLesson(lessonId)
   const completedLessons = lessonIds.filter(id => progress[id]?.completed)
+  const homePractice = useHomePractice(owner, completedLessons, page === 'welcome' && !loading && !storageWarning)
   const guestLook = earnedLook(settings.look, completedLessons.length)
   const profileLook = owner ? earnedLook(accountAvatar?.look ?? defaultLook, completedLessons.length) : guestLook
   const profileName = user ? accountDisplayName(accountAvatar?.name, user.user_metadata?.display_name) : settings.name || 'Guest profile'
@@ -377,7 +382,7 @@ function LearningApp({ user, accountNotice }: {
     return <DemoAccount handle={demoHandle} initialCreate={createAccount} onSessionChange={setDemoHandle} onGuest={() => setPage('welcome')} />
   }
   if (page === 'practice') {
-    return <MixedPractice completed={completedLessons} owner={owner} onClose={() => setPage('welcome')} />
+    return <MixedPractice completed={completedLessons} owner={owner} planRound={route.planRound} onClose={() => setPage('welcome')} />
   }
   if (page === 'journal') {
     return <QuestJournal owner={owner} completed={completedLessons} onVisit={() => setPage('village')}
@@ -547,6 +552,9 @@ function LearningApp({ user, accountNotice }: {
           </div>
           <button className="kana-marks-link" onClick={() => openLibrary('kana-marks')}>Learn dakuten and handakuten</button>
         </section>
+        {!loading && !storageWarning && <DailyStudyPlan current={current} progress={progress}
+          resume={Boolean(accountTarget?.resume)} practice={homePractice} unlocked={count > 0}
+          onLesson={openLesson} onPractice={planRound => navigate({ page: 'practice', planRound })} />}
         <section className="guest-village-card" aria-labelledby="guest-village-title">
             <div>
               <h2 id="guest-village-title">School square</h2>
@@ -617,7 +625,7 @@ function LearningApp({ user, accountNotice }: {
                 }
               })} />
           </section>
-          {owner ? <AccountDashboard owner={owner} progress={progress} available={!loading && !storageWarning}
+          {owner ? <AccountDashboard practice={homePractice} progress={progress} available={!loading && !storageWarning}
             onLesson={openLesson} onPractice={() => navigateHome('practice')} /> : <aside>
             <h2>Your progress</h2>
             <div className="stats study-journal">

@@ -1,11 +1,9 @@
-import { useEffect, useState } from 'react'
-import { loadAccountPractice } from './accountLearning.ts'
 import type { LessonProgress } from './accountProgress.ts'
-import { practiceReview, type PracticeSession } from './practice.ts'
+import type { HomePractice } from './useHomePractice.ts'
 import { courseKanaCount, isLessonUnlocked, lessonIds, lessons, passMark, type LessonId } from './vowels.ts'
 
-export function AccountDashboard({ owner, progress, available, onLesson, onPractice }: {
-  owner: string
+export function AccountDashboard({ practice, progress, available, onLesson, onPractice }: {
+  practice: HomePractice
   progress: LessonProgress
   available: boolean
   onLesson: (id: LessonId) => void
@@ -31,7 +29,7 @@ export function AccountDashboard({ owner, progress, available, onLesson, onPract
               value={completed.length} max={lessonIds.length} />
             <p>{kanaCovered} of {courseKanaCount} study cards covered in completed lessons</p>
           </section>
-          {completed.length ? <ReviewDashboard key={owner} owner={owner} completed={completed} onPractice={onPractice} /> : (
+          {completed.length ? <ReviewDashboard load={practice} onPractice={onPractice} /> : (
             <section className="stats" aria-labelledby="account-practice">
               <h3 id="account-practice">Practice and review</h3>
               <p>Pass your first lesson to unlock practice.</p>
@@ -59,39 +57,12 @@ export function AccountDashboard({ owner, progress, available, onLesson, onPract
   )
 }
 
-type PracticeLoad = { status: 'loading' | 'error' } | { status: 'ready'; sessions: PracticeSession[] }
-
-function ReviewDashboard({ owner, completed, onPractice }: {
-  owner: string
-  completed: readonly LessonId[]
+function ReviewDashboard({ load, onPractice }: {
+  load: HomePractice
   onPractice: () => void
 }) {
-  const [load, setLoad] = useState<PracticeLoad>({ status: 'loading' })
-  const [attempt, setAttempt] = useState(0)
-  const [now, setNow] = useState(Date.now)
-
-  useEffect(() => {
-    let active = true
-    void loadAccountPractice(owner).then(sessions => {
-      if (active) {
-        setNow(Date.now())
-        setLoad({ status: 'ready', sessions })
-      }
-    }).catch(() => {
-      if (active) setLoad({ status: 'error' })
-    })
-    return () => { active = false }
-  }, [owner, attempt])
-
-  const sessions = load.status === 'ready' ? load.sessions : []
-  const { due, next, recent, review } = practiceReview(sessions, completed, now)
+  const { due, recent, review } = load
   const lastSession = recent[0]
-
-  useEffect(() => {
-    if (next === undefined) return
-    const timer = window.setTimeout(() => setNow(Date.now()), next - now)
-    return () => window.clearTimeout(timer)
-  }, [next, now])
 
   return (
     <section className="stats" aria-labelledby="account-practice">
@@ -99,10 +70,7 @@ function ReviewDashboard({ owner, completed, onPractice }: {
       {load.status === 'loading' && <p role="status">Loading your practice history…</p>}
       {load.status === 'error' && <>
         <p role="status">Couldn’t load your practice history.</p>
-        <button onClick={() => {
-          setLoad({ status: 'loading' })
-          setAttempt(value => value + 1)
-        }}>Retry history</button>
+        <button onClick={load.retry}>Retry history</button>
       </>}
       {load.status === 'ready' && (lastSession ? <>
         <p><strong>{due.length}</strong> kana due for review</p>

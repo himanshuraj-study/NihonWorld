@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
+import { planQuestions, type PlanRound } from './studyPlan.ts'
 import { KanaChoices } from './KanaChoices.tsx'
 import { Flashcards } from './Flashcards.tsx'
 import { SenseiCorrection } from './SenseiCorrection.tsx'
@@ -24,8 +25,8 @@ const modes = [
   ['matching', '↔', 'Pair kana and readings'],
 ] as const
 
-export function MixedPractice({ completed, owner, onClose }: {
-  completed: readonly LessonId[]; owner: string | null; onClose: () => void
+export function MixedPractice({ completed, owner, planRound, onClose }: {
+  completed: readonly LessonId[]; owner: string | null; planRound?: PlanRound; onClose: () => void
 }) {
   const [questions, setQuestions] = useState<PracticeQuestion[]>([])
   const [firstAnswers, setFirstAnswers] = useState<string[]>([])
@@ -64,14 +65,22 @@ export function MixedPractice({ completed, owner, onClose }: {
   const item = round[index]
   const answer = (retry ? retryAnswers : firstAnswers)[index]
 
-  useEffect(() => { heading.current?.focus() }, [phase, index])
+  const preparingPlan = Boolean(planRound && !loaded)
+  useEffect(() => { heading.current?.focus() }, [phase, index, preparingPlan])
   useEffect(() => {
     if ((phase === 'first' || phase === 'retry') && answer !== undefined) next.current?.focus()
   }, [phase, answer])
+  const openPlanRound = useEffectEvent((saved: PracticeSession[]) => {
+    if (!planRound) return
+    const round = planQuestions(planRound, saved, completed, Date.now())
+    begin('mixed', round, planRound === 'challenge')
+  })
   useEffect(() => {
     let active = true
     void (owner ? loadAccountPractice(owner) : loadPracticeHistory()).then(saved => {
-      if (active) setHistory(current => [...saved.filter(session => !current.some(item => item.id === session.id)), ...current])
+      if (!active) return
+      setHistory(current => [...saved.filter(session => !current.some(item => item.id === session.id)), ...current])
+      openPlanRound(saved)
     }).catch(() => {
       if (active) setHistoryFailed(true)
     }).finally(() => {
@@ -164,6 +173,7 @@ export function MixedPractice({ completed, owner, onClose }: {
   const title = retry ? 'Try missed kana again' : phase === 'results' ? 'Practice results' :
     phase === 'ready' ? 'Hiragana practice' : daily ? 'Daily challenge' : labels[mode]
 
+  if (preparingPlan) return <main className="welcome study"><p role="status">Preparing practice…</p></main>
   return (
     <main className={`welcome study practice ${phase}`}>
       {!owner && phase !== 'ready' && phase !== 'results' && <StudyTime active />}
