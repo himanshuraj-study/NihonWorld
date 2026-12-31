@@ -5,7 +5,8 @@ import { dialogues } from '../src/listening.ts'
 import { missed } from '../src/stories.ts'
 import { phrases } from '../src/senseiPhrases.ts'
 
-for (const [folder, items] of [['listening', dialogues], ['sensei', phrases]]) {
+const tutorClips = ['focus', 'general', 'vowels', 'kana', 'particle', 'review'].map(id => ({ id }))
+for (const [folder, items] of [['listening', dialogues], ['sensei', [...phrases, ...tutorClips]]]) {
   test(folder + ' prompts have distinct, non-silent 24 kHz mono recordings', () => {
     assert.equal(new Set(items.map(item => item.id)).size, items.length)
     for (const item of items) {

@@ -254,3 +254,7 @@ Show one activity at a time with illustrated navigation for questions, conversat
 ### Speaking prompt playback (#71)
 
 Ask Sensei’s three fixed speaking prompts use [bundled audio](AUDIO-CREDITS.md#sensei-speaking-prompts) at normal or 0.65× speed. They require no Japanese system voice or microphone. Other tutor replies continue to use browser speech.
+
+### Study summary and question audio (#73)
+
+Both study tips and the four built-in explanations, including history, use bundled recordings at normal and slow speeds. Dynamic replies still use browser speech.
