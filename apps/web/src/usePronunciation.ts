@@ -31,7 +31,7 @@ export function usePronunciation(enabled: boolean) {
     }
   }
 
-  function play(text: string, recording?: string, { onHeard, source, rate = 0.85 }: PlaybackOptions = {}) {
+  function play(text: string, recording?: string, { onHeard, source, rate = recording ? 0.8 : 0.85 }: PlaybackOptions = {}) {
     cancelPlayback()
     setSource(source)
     setPlaying(null)
@@ -45,12 +45,14 @@ export function usePronunciation(enabled: boolean) {
         ? recording.replace(/\.ogg$/, '.mp3') : null
       audio.src = mp3 ?? source
       audio.loop = false
-      audio.playbackRate = 0.8
+      audio.defaultPlaybackRate = rate
+      audio.playbackRate = rate
       audio.preservesPitch = true
       clip.current = audio
       const finish = (error = '') => {
         if (clip.current !== audio) return
         clip.current = null
+        if (error) audio.pause()
         setPlaying(null)
         setMessage(error)
       }

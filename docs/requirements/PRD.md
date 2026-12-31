@@ -250,3 +250,7 @@ Guests and members can listen to three [recorded conversations](AUDIO-CREDITS.md
 ### Ask Sensei study room (#69)
 
 Show one activity at a time with illustrated navigation for questions, conversations, the mini quiz, speaking and study summaries. Browser history follows activity changes. Preserve quiz and dialogue progress while switching activities within the study room. Stop playback and release the microphone on leaving an activity. Existing consent, guest access and request limits still apply.
+
+### Speaking prompt playback (#71)
+
+Ask Sensei’s three fixed speaking prompts use [bundled audio](AUDIO-CREDITS.md#sensei-speaking-prompts) at normal or 0.65× speed. They require no Japanese system voice or microphone. Other tutor replies continue to use browser speech.

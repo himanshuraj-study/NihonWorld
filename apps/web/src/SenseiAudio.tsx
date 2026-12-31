@@ -8,12 +8,14 @@ export function SenseiAudio({ children }: { children: ReactNode }) {
   return <SenseiPlayer.Provider value={current}>{children}</SenseiPlayer.Provider>
 }
 
-export function Listen({ answer }: { answer: string }) {
+type AudioSource = { recording?: string }
+
+export function Listen({ answer, recording }: { answer: string } & AudioSource) {
   const text = japaneseSpeech(answer)
-  return text ? <Playback key={text} text={text} /> : null
+  return text ? <Playback key={recording ?? text} text={text} recording={recording} /> : null
 }
 
-function Playback({ text }: { text: string }) {
+function Playback({ text, recording }: { text: string } & AudioSource) {
   const playerRef = useContext(SenseiPlayer)
   const { play, playing, stop, message } = usePronunciation(true)
   const [slow, setSlow] = useState(false)
@@ -42,7 +44,7 @@ function Playback({ text }: { text: string }) {
     mine.current = stop
     if (playerRef) playerRef.current = stop
     setSlow(atSlowSpeed)
-    play(text, undefined, { rate: atSlowSpeed ? 0.65 : 0.9 })
+    play(text, recording, { rate: atSlowSpeed ? 0.65 : recording ? 1 : 0.9 })
   }
 
   return <div className="sensei-audio" ref={group}>
@@ -54,6 +56,7 @@ function Playback({ text }: { text: string }) {
         {playing && slow ? '■ Stop' : 'Slow'}
       </button>
     </div>
-    <small role="status">{message || (playing ? 'Playing Japanese…' : 'Free · Your browser may use an online voice.')}</small>
+    <small role="status">{message || (playing ? 'Playing Japanese…' :
+      recording ? 'Built-in audio · No voice download needed' : 'Free · Your browser may use an online voice.')}</small>
   </div>
 }
