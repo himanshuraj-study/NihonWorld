@@ -6,6 +6,31 @@ function client() {
   return supabase
 }
 const bucket = () => client().storage.from('study-materials')
+
+export type Activity = 'notes'|'pdf'|'slides'|'download_pdf'|'download_slides'
+export type Reach = { readers:number; downloads:number; notes:number; pdf:number; slides:number }
+export type Report = Pick<Reach,'readers'|'downloads'> & {materials:Record<string,Reach>}
+
+export function recordActivity(resource:string|undefined, activity:Activity) {
+  if (!resource || !supabase) return
+  // Reading and downloading always work independently of reporting.
+  void supabase.rpc('record_material_activity',{resource,activity}).then(()=>{},()=>{})
+}
+
+export async function loadReport(days:number):Promise<Report> {
+  const {data,error} = await client().rpc('teacher_report',{days})
+  if (error || !data) throw new Error('Report unavailable')
+  return data
+}
+
+export async function saveOrder(items:Material[]) {
+  const {error} = await client().rpc('save_material_order',{
+    course_level:items[0].level, subject:items[0].topic,
+    ids:items.map(item=>item.id), previous:items.map(item=>item.chapter),
+  })
+  if (error) throw new Error(error.code==='40001' ? 'The outline has changed. Reload the library before reordering.' :
+    'Could not confirm the new order. Reload the library to check the saved chapters.')
+}
 export type Attachments = Partial<Record<'pdf'|'slides',File | null>>
 
 export async function loadMaterials(owner:string|null) {

@@ -270,3 +270,9 @@ Best scores and bookmarks belong to the signed-in account or the guest browser. 
 Study Library now opens a reading room. The five interactive chapters from #75 remain under N5 practice with their progress intact. Public notes, PDFs and slides are grouped by level, subject and chapter. The owner requested five replaceable N5 samples. The included sample files are public website assets even when a sample entry is later unpublished. New uploads use private storage and only published attachments are available to students.
 
 The designated editor can write long notes with a contents list, add or replace a PDF and PowerPoint up to 20 MB each, preview drafts and explicitly publish or unpublish. Students can print notes, read PDF files in supported browsers and view PPTX text by slide. Original downloads preserve slide graphics and support legacy PPT. Keep paid course delivery and certification separate.
+
+### Teacher dashboard (#79)
+
+Study Library editors manage free course outlines by level and subject. Saving an arrangement renumbers the whole group starting at one, including drafts, without changing visibility, resource IDs or attached files. Reject stale or incomplete lists. Editing material and publishing still use the library editor.
+
+The dashboard shows distinct signed-in readers and download clickers across the library and per chapter, plus chapter counts by format, for the last 7 or 30 UTC calendar days including today. Exclude editor previews, draft activity and guests. Keep only the latest day per account, material and action. Prune entries outside the reporting window on new activity. The editor sees totals only. Opening a file does not establish that a student completed it. Reports must never block reading.

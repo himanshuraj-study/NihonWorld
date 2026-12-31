@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { extension, materialFormats, noteSections, type Material } from './materials.ts'
-import { getFile } from './materialStore.ts'
+import { getFile, recordActivity } from './materialStore.ts'
 
 function Notes({text}:{text:string}) {
   const sections = noteSections(text)
@@ -59,7 +59,7 @@ function Slides({data,sample}:{data:Blob;sample:boolean}) {
   </>
 }
 
-function Attachment({path,title}:{path:string;title:string}) {
+function Attachment({path,title,resource}:{path:string;title:string;resource?:string}) {
   const [file,setFile] = useState<{url:string;data:Blob}>()
   const [error,setError] = useState(false)
   const [attempt,setAttempt] = useState(0)
@@ -71,14 +71,15 @@ function Attachment({path,title}:{path:string;title:string}) {
       if (!active) return
       url = URL.createObjectURL(new Blob([data],{type:ext==='pdf'?'application/pdf':'application/octet-stream'}))
       setFile({url,data})
+      recordActivity(resource,ext==='pdf'?'pdf':'slides')
     }).catch(()=>{if(active) setError(true)})
     return ()=>{active=false; if (url) URL.revokeObjectURL(url)}
-  },[path,attempt,ext])
+  },[path,attempt,ext,resource])
   if (error) return <div role="alert">Couldn’t open the file. <button onClick={()=>{setError(false);setAttempt(attempt+1)}}>Try again</button></div>
   if (!file) return <p role="status">Opening document…</p>
   return <section className="shelf-file">
     <div className="shelf-tools">
-      <a download={title+'.'+ext} href={file.url}>Download {ext?.toUpperCase()} · {Math.max(1,Math.round(file.data.size/1024))} KB</a>
+      <a download={title+'.'+ext} href={file.url} onClick={()=>recordActivity(resource,ext==='pdf'?'download_pdf':'download_slides')}>Download {ext?.toUpperCase()} · {Math.max(1,Math.round(file.data.size/1024))} KB</a>
       {ext==='pdf' && <a href={file.url} target="_blank" rel="noopener noreferrer">Open PDF in a new tab ↗</a>}
     </div>
     {ext==='pdf' ? <iframe title={title+' PDF'} src={file.url}/> :
@@ -86,10 +87,14 @@ function Attachment({path,title}:{path:string;title:string}) {
   </section>
 }
 
-export function MaterialReader({item}:{item:Material}) {
+export function MaterialReader({item,reporting}:{item:Material;reporting:boolean}) {
   const formats = materialFormats(item)
   const [active,setActive] = useState(formats[0])
   const path = active==='PDF' ? item.pdf : item.slides
+  const resource = reporting && item.published ? item.id : undefined
+  useEffect(()=>{
+    if (active==='Notes') recordActivity(resource,'notes')
+  },[active,resource])
   return <>
     <header className="shelf-title">
       <p className="eyebrow">{item.level} · {item.topic} · Chapter {item.chapter}{!item.published && ' · Private draft'}</p>
@@ -99,6 +104,6 @@ export function MaterialReader({item}:{item:Material}) {
     <div className="shelf-formats" role="group" aria-label="Reading format">
       {formats.map(format=><button key={format} aria-pressed={format===active} onClick={()=>setActive(format)}>{format}</button>)}
     </div>
-    {active==='Notes' ? <Notes text={item.notes}/> : path && <Attachment key={path} path={path} title={item.title}/>}
+    {active==='Notes' ? <Notes text={item.notes}/> : path && <Attachment key={path} path={path} title={item.title} resource={resource}/>}
   </>
 }
