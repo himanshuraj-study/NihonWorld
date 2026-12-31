@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import type { ChapterPage } from './StudyLibrary.tsx'
 import { KanjiStarter } from './KanjiStarter.tsx'
 import { GrammarLessons } from './GrammarLessons.tsx'
 import { Reading } from './Reading.tsx'
@@ -9,9 +10,12 @@ import { GuideRoadmap } from './GuideRoadmap.tsx'
 import { GuideKanaMarks } from './GuideKanaMarks.tsx'
 import { jlptCourses, searchVocabulary, vocabulary, vocabularyGroups, type CourseLevel } from './learningLibrary.ts'
 
-export type LibraryView = 'guide' | 'grammar' | 'reading' | 'listening' | 'kana-marks' | 'vocabulary' | 'courses' | 'katakana' | 'kanji' | CourseLevel
+const StudyLibrary = lazy(() => import('./StudyLibrary.tsx'))
+
+export type LibraryView = 'study' | 'guide' | 'grammar' | 'reading' | 'listening' | 'kana-marks' | 'vocabulary' | 'courses' | 'katakana' | 'kanji' | CourseLevel
 export type LibraryScreen = {
   view: LibraryView
+  chapter?: ChapterPage
   grammarId?: string
   storyId?: string
   dialogueId?: string
@@ -26,6 +30,7 @@ const scripts = [
 ] as const
 
 const tabs = [
+  ['study', 'Study Library'],
   ['guide', 'Japanese guide'],
   ['grammar', 'Grammar'],
   ['reading', 'Reading'],
@@ -53,6 +58,11 @@ export function LearningLibrary({ owner, screen, onNavigate, onScreen, onReturn,
       view === 'listening' ? 'Listening practice' : view === 'reading' ? 'Japanese reading' : view === 'grammar' ? 'N5 grammar' : view === 'vocabulary' ? 'Vocabulary' : 'JLPT course catalog')
 
   useEffect(() => { heading.current?.focus() }, [view])
+
+  if (view === 'study') return <Suspense fallback={<p role="status">Opening your study library…</p>}>
+    <StudyLibrary key={owner ?? 'guest'} owner={owner} page={screen.chapter}
+      open={chapter => onScreen({view,chapter})} home={onReturn} courses={() => onNavigate('courses')} />
+  </Suspense>
 
   if (view === 'katakana') return <KatakanaLessons key={owner ?? 'guest'} owner={owner}
     screen={screen.katakana} onScreen={katakana => onScreen(katakana ? { view, katakana } : { view })} onHome={onReturn} />
