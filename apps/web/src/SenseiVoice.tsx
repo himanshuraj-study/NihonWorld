@@ -3,7 +3,7 @@ import { useJapaneseSpeech } from './useJapaneseSpeech.ts'
 import { Listen } from './SenseiAudio.tsx'
 import { useStopSenseiAudio } from './useStopSenseiAudio.ts'
 import type { RequestPreview } from './useSenseiAllowance.ts'
-import { phrases } from './senseiPhrases.ts'
+import { phrases, senseiClip } from './senseiPhrases.ts'
 
 export function SenseiVoice({ enabled, blocked, request }: {
   enabled: boolean; blocked: boolean; request: RequestPreview
@@ -34,7 +34,7 @@ export function SenseiVoice({ enabled, blocked, request }: {
       <div className="tutor-languages phrase-display">
         <div><strong>{phrase.english}</strong><p lang="ja">{phrase.target}</p>
           {phase === 'idle' && <Listen answer={phrase.target}
-            recording={import.meta.env.BASE_URL + 'audio/ja/sensei/' + phrase.id + '.wav'} />}</div>
+            recording={senseiClip(phrase.id)} />}</div>
         {(transcript || hasExample) && (
           <div><strong>{hasExample ? 'Example transcript' : 'Recognized text'}</strong>
             <p lang="ja">{hasExample ? phrase.example : transcript}</p>

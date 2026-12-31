@@ -1,3 +1,4 @@
+import { senseiClip } from './senseiPhrases.ts'
 import { useEffect, useRef, useState } from 'react'
 import { loadAccountLessons } from './accountProgress.ts'
 import { Listen } from './SenseiAudio.tsx'
@@ -64,7 +65,8 @@ export function SenseiSummary({ owner }: { owner: string | null }) {
       )}
       {(phase === 'generic' || phase === 'ready') && (
         <div className="tutor-languages">
-          <div><strong>Japanese</strong><p lang="ja">{tip}</p><Listen answer={tip} /></div>
+          <div><strong>Japanese</strong><p lang="ja">{tip}</p>
+            <Listen answer={tip} recording={senseiClip(hasFocus ? 'focus' : 'general')} /></div>
           <div><strong>English</strong><p>{hasFocus
             ? 'Revisit these lessons and try reading each kana with the Romaji hidden.'
             : 'Pick three kana and try to say and write them from memory.'}</p></div>

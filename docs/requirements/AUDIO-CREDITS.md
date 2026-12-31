@@ -70,3 +70,5 @@ The café, bus and weekend scripts in `apps/web/src/listening.ts` are original N
 ## Sensei speaking prompts
 
 The three Japanese prompts in `apps/web/src/senseiPhrases.ts` were synthesized from their kana spellings using the same Open JTalk and Mei (Normal) voice as the listening conversations above. HTS Voice © 2009–2013 Nagoya Institute of Technology, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Audio in `apps/web/public/audio/ja/sensei` was trimmed, normalized and resampled to 24 kHz mono.
+
+The two study tips and four built-in explanations in the same folder use the same Open JTalk and Mei voice, license and processing. Kana readings specify the counters 一本 and 二本 and the particle pronunciation of を. Short pauses separate the five vowels.

@@ -1,3 +1,4 @@
+import { senseiClip } from './senseiPhrases.ts'
 import { useEffect, useRef, useState } from 'react'
 import { SenseiSummary } from './SenseiSummary.tsx'
 import { LiveSensei } from './LiveSensei.tsx'
@@ -168,7 +169,7 @@ function StudyRoom({ owner, completed, onClose, tool, choose }: TutorProps) {
                     <h3>{topics[latest].question}</h3>
                     <div className="tutor-languages">
                       <div><strong>Japanese</strong><p lang="ja">{topics[latest].japanese}</p>
-                        <Listen answer={topics[latest].japanese} /></div>
+                        <Listen answer={topics[latest].japanese} recording={senseiClip(latest)} /></div>
                       <div><strong>English</strong><p lang="en">{topics[latest].english}</p></div>
                     </div>
                   </article>
@@ -179,7 +180,7 @@ function StudyRoom({ owner, completed, onClose, tool, choose }: TutorProps) {
                         <details key={`${index}-${topic}`}>
                           <summary>{topics[topic].question}</summary>
                           <p lang="ja">{topics[topic].japanese}</p>
-                          <Listen answer={topics[topic].japanese} />
+                          <Listen answer={topics[topic].japanese} recording={senseiClip(topic)} />
                           <p>{topics[topic].english}</p>
                         </details>
                       ))}
