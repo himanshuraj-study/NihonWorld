@@ -10,6 +10,8 @@ These instructions apply throughout the repository. Read [the PRD](docs/requirem
 
 ## Implementation
 
+- For learner-facing additions, use a beginner-friendly sequence, verified sources, worked examples, purposeful illustrations and polished accessible layouts. Identify estimates and distinguish independent study materials from official exam guidance.
+
 - Use a feature branch for each scoped change after the initial commit. Keep changes small and independently reviewable. Create folders only when needed.
 - Explain commands, paths, purpose and expected results in plain language. Verify compatibility, licensing and current free-tier limits before adopting a dependency or service. Obtain approval before incurring costs.
 - Use stable content IDs and shared lesson, question and progress services. Keep curriculum independent of maps and NPCs. Verify Japanese content, pronunciation, stroke data and asset rights. Use original or appropriately licensed assets.
