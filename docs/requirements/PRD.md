@@ -43,6 +43,8 @@ Proposed checks include a miss on the final question, persistence across reloads
 7. Offer one daily quest.
 
 The Hiragana daily challenge prioritizes due and missed kana. Four first-try successes out of five earn 5 bonus XP once per local completion day, alongside eligible practice XP. Award badges on the first and seventh distinct successful days. Corrections support learning and a new attempt can qualify after a failed round.
+
+The homepage daily study plan (#85) uses the active guest or account history. It opens the current Hiragana lesson or, after all lessons pass, the lesson with the lowest best score. After the first pass, learners can review up to ten due kana at a time, then revisit recent misses. The daily challenge switches to extra practice after a win and resets at local midnight. The plan uses existing progress and reward rules.
 8. Award badges for learning, streak, village and duel milestones.
 
 ## Step 6.4 — Confirmed AI Sensei decisions
