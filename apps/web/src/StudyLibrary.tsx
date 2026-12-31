@@ -93,7 +93,7 @@ export default function StudyLibrary({owner,page,open,home,courses}: Props) {
   }
   return <main className="dashboard books">
     <header className="books-bar">
-      <button onClick={() => chapter ? open() : home()}>← {chapter ? 'Study Library' : 'Back to learning'}</button>
+      <button onClick={() => chapter ? open() : home()}>← {chapter ? 'N5 practice' : 'Study Library'}</button>
       {chapter ? mark(chapter) : <button onClick={courses}>Course catalog →</button>}
     </header>
     {loading && <p role="status">Loading your shelf…</p>}
@@ -106,7 +106,7 @@ export default function StudyLibrary({owner,page,open,home,courses}: Props) {
       <section className="books-hero">
         <div>
           <p className="eyebrow">N5 foundations · 初級</p>
-          <h1 ref={heading} tabIndex={-1}>Study Library</h1>
+          <h1 ref={heading} tabIndex={-1}>N5 practice</h1>
           <p>Follow Mina through her first days in Japan. Learn the words, try the conversations and test yourself.</p>
           <button className="primary" onClick={() => open({id:target.id,step:last === target ? resume?.step ?? 0 : 0})}>
             {count === chapters.length ? 'Revisit' : target === last ? 'Continue' : 'Start'} · {target.title} →</button>

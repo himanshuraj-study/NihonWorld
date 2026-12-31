@@ -264,3 +264,9 @@ Both study tips and the four built-in explanations, including history, use bundl
 Five free, illustrated N5 foundation chapters cover introductions, belongings, daily routines, ordering food and directions. All are open for reference with searchable vocabulary, grammar examples, dialogues, writing prompts and five-question exercises. A full quiz meets the 70% threshold at four correct answers. Retrying missed questions is practice only. These chapters award no XP or certification and the planned video courses remain previews.
 
 Best scores and bookmarks belong to the signed-in account or the guest browser. Notes and the last section read stay in this browser, separate for each profile.
+
+### Reading materials (#77)
+
+Study Library now opens a reading room. The five interactive chapters from #75 remain under N5 practice with their progress intact. Public notes, PDFs and slides are grouped by level, subject and chapter. The owner requested five replaceable N5 samples. The included sample files are public website assets even when a sample entry is later unpublished. New uploads use private storage and only published attachments are available to students.
+
+The designated editor can write long notes with a contents list, add or replace a PDF and PowerPoint up to 20 MB each, preview drafts and explicitly publish or unpublish. Students can print notes, read PDF files in supported browsers and view PPTX text by slide. Original downloads preserve slide graphics and support legacy PPT. Keep paid course delivery and certification separate.
