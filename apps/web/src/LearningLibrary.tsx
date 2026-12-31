@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import type { ChapterPage } from './StudyLibrary.tsx'
+import type { ReadingPage } from './ReadingRoom.tsx'
 import { KanjiStarter } from './KanjiStarter.tsx'
 import { GrammarLessons } from './GrammarLessons.tsx'
 import { Reading } from './Reading.tsx'
@@ -11,11 +12,13 @@ import { GuideKanaMarks } from './GuideKanaMarks.tsx'
 import { jlptCourses, searchVocabulary, vocabulary, vocabularyGroups, type CourseLevel } from './learningLibrary.ts'
 
 const StudyLibrary = lazy(() => import('./StudyLibrary.tsx'))
+const ReadingRoom = lazy(() => import('./ReadingRoom.tsx'))
 
-export type LibraryView = 'study' | 'guide' | 'grammar' | 'reading' | 'listening' | 'kana-marks' | 'vocabulary' | 'courses' | 'katakana' | 'kanji' | CourseLevel
+export type LibraryView = 'study' | 'foundations' | 'guide' | 'grammar' | 'reading' | 'listening' | 'kana-marks' | 'vocabulary' | 'courses' | 'katakana' | 'kanji' | CourseLevel
 export type LibraryScreen = {
   view: LibraryView
   chapter?: ChapterPage
+  material?: ReadingPage
   grammarId?: string
   storyId?: string
   dialogueId?: string
@@ -43,7 +46,7 @@ export function LearningLibrary({ owner, screen, onNavigate, onScreen, onReturn,
   owner: string | null
   screen: LibraryScreen
   onNavigate: (view: LibraryView) => void
-  onScreen: (screen: LibraryScreen) => void
+  onScreen: (screen: LibraryScreen, replace?: boolean) => void
   onReturn: () => void
   onHiragana: () => void
 }) {
@@ -60,8 +63,13 @@ export function LearningLibrary({ owner, screen, onNavigate, onScreen, onReturn,
   useEffect(() => { heading.current?.focus() }, [view])
 
   if (view === 'study') return <Suspense fallback={<p role="status">Opening your study library…</p>}>
+    <ReadingRoom key={owner ?? 'guest'} owner={owner} page={screen.material}
+      open={(material,replace)=>onScreen({view,material},replace)} home={onReturn} practice={()=>onNavigate('foundations')} />
+  </Suspense>
+
+  if (view === 'foundations') return <Suspense fallback={<p role="status">Opening practice…</p>}>
     <StudyLibrary key={owner ?? 'guest'} owner={owner} page={screen.chapter}
-      open={chapter => onScreen({view,chapter})} home={onReturn} courses={() => onNavigate('courses')} />
+      open={chapter => onScreen({view,chapter})} home={() => onNavigate('study')} courses={() => onNavigate('courses')} />
   </Suspense>
 
   if (view === 'katakana') return <KatakanaLessons key={owner ?? 'guest'} owner={owner}

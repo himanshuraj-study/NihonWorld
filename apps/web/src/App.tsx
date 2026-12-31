@@ -359,7 +359,7 @@ function LearningApp({ user, accountNotice }: {
 
   if (page === 'players' && owner) return <Players onClose={() => setPage('welcome')} />
   if (page === 'library') return <LearningLibrary owner={owner} screen={library}
-    onNavigate={openLibrary} onScreen={screen => navigate({ page: 'library', library: screen })}
+    onNavigate={openLibrary} onScreen={(screen,replace) => navigate({ page: 'library', library: screen },replace)}
     onReturn={() => setPage('welcome')} onHiragana={() => {
       if (owner && (loading || storageWarning)) setPage('welcome')
       else openLesson(lessonIds[0])
@@ -559,7 +559,7 @@ function LearningApp({ user, accountNotice }: {
         <nav className="library-shortcuts" aria-label="Explore Japanese learning">
           <button className="books-link" onClick={() => openLibrary('study')}>
             <span className="library-glyph" lang="ja" aria-hidden="true">学</span>
-            <span><strong>Study Library</strong><small>5 illustrated N5 chapters · Start here →</small></span>
+            <span><strong>Study Library</strong><small>Study notes, PDFs and slides</small></span>
           </button>
           {accountsAvailable && <button onClick={() => owner ? navigateHome('players') : openAccount()}>
             <span className="library-glyph" aria-hidden="true">1v1</span>
