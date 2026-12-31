@@ -2,17 +2,19 @@ import { useEffect, useRef, useState } from 'react'
 import { KanjiStarter } from './KanjiStarter.tsx'
 import { GrammarLessons } from './GrammarLessons.tsx'
 import { Reading } from './Reading.tsx'
+import { Listening } from './Listening.tsx'
 import { KatakanaLessons, type KatakanaScreen } from './KatakanaLessons.tsx'
 import { JapaneseGuideDetails, JapaneseGuideTopics } from './JapaneseGuide.tsx'
 import { GuideRoadmap } from './GuideRoadmap.tsx'
 import { GuideKanaMarks } from './GuideKanaMarks.tsx'
 import { jlptCourses, searchVocabulary, vocabulary, vocabularyGroups, type CourseLevel } from './learningLibrary.ts'
 
-export type LibraryView = 'guide' | 'grammar' | 'reading' | 'kana-marks' | 'vocabulary' | 'courses' | 'katakana' | 'kanji' | CourseLevel
+export type LibraryView = 'guide' | 'grammar' | 'reading' | 'listening' | 'kana-marks' | 'vocabulary' | 'courses' | 'katakana' | 'kanji' | CourseLevel
 export type LibraryScreen = {
   view: LibraryView
   grammarId?: string
   storyId?: string
+  dialogueId?: string
   katakana?: KatakanaScreen
   kanji?: { index: number; practice: boolean }
 }
@@ -27,6 +29,7 @@ const tabs = [
   ['guide', 'Japanese guide'],
   ['grammar', 'Grammar'],
   ['reading', 'Reading'],
+  ['listening', 'Listening'],
   ['vocabulary', 'Vocabulary'],
   ['courses', 'Course catalog'],
 ] as const
@@ -47,7 +50,7 @@ export function LearningLibrary({ owner, screen, onNavigate, onScreen, onReturn,
   const activeTab = course ? 'courses' : script || view === 'kana-marks' ? 'guide' : view
   const title = course ? `JLPT ${course.level} Preparation` : script?.name ??
     (view === 'guide' ? 'Japanese for beginners' : view === 'kana-marks' ? 'Modified kana' :
-      view === 'reading' ? 'Japanese reading' : view === 'grammar' ? 'N5 grammar' : view === 'vocabulary' ? 'Vocabulary' : 'JLPT course catalog')
+      view === 'listening' ? 'Listening practice' : view === 'reading' ? 'Japanese reading' : view === 'grammar' ? 'N5 grammar' : view === 'vocabulary' ? 'Vocabulary' : 'JLPT course catalog')
 
   useEffect(() => { heading.current?.focus() }, [view])
 
@@ -70,10 +73,12 @@ export function LearningLibrary({ owner, screen, onNavigate, onScreen, onReturn,
           view === 'kana-marks' ? 'Learn how two strokes or a small circle change a kana’s sound.' :
           view === 'grammar' ? 'Build your first Japanese sentences. Study six patterns, put the words in order and check your understanding.' :
           view === 'reading' ? 'Choose a short story. Try reading it in Japanese first, then use the clues in the text to answer four questions.' :
+          view === 'listening' ? 'Listen to a conversation, answer three questions and compare what you heard with the Japanese and English transcript.' :
           view === 'vocabulary' ? 'Review words from your Hiragana and Kanji lessons.' :
             'Explore the planned video courses, from beginner Japanese at N5 to advanced Japanese at N1.')}</p>
     </section>
 
+    {view === 'listening' && <Listening selected={screen.dialogueId} choose={dialogueId => onScreen({ view, dialogueId })} />}
     {view === 'reading' && <Reading key={owner ?? 'guest'} owner={owner} selected={screen.storyId}
       choose={storyId => onScreen({ view, storyId })} />}
     {view === 'grammar' && <GrammarLessons key={owner ?? 'guest'} owner={owner} selected={screen.grammarId}

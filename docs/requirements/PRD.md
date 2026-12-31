@@ -242,3 +242,7 @@ Guests and members can freely choose three beginner stories, toggle furigana and
 ### Story listening and progress (#65)
 
 Play the whole passage or individual sentences with a Japanese browser voice, highlighting the active line. Changing speed replays the current sentence. Full quizzes save after each advance and retain the best completed score. Resume the most recent unfinished quiz. Guest results stay in the browser and members sync via their account. Missed-only retries and playback position are temporary.
+
+### Listening comprehension (#67)
+
+Guests and members can listen to three [recorded conversations](AUDIO-CREDITS.md#listening-conversations). Each scene reveals three questions after playback ends, allows unlimited replay and explains each answer. Show the bilingual transcript after the round or if audio fails. Retry missed questions or restart. Practice scores stay in the session and do not award XP.

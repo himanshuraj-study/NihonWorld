@@ -62,3 +62,7 @@ The 21 WAV files in `apps/web/public/audio/ja/rhythm` cover the four small-tsu a
 HTS Voice “Mei (Normal)” © 2009–2013 Nagoya Institute of Technology, released by the MMDAgent Project Team. [MMDAgent licensing](https://mmdagent.wordpress.com/tag/license/) · [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
 
 The Hiragana inputs for the voiced clips were 来て, 切手, 坂, 作家, 切符, おばさん, おばあさん, おじさん, おじいさん and 氷. The Katakana inputs use the displayed spellings, including バグ and バッグ.
+
+## Listening conversations
+
+The café, bus and weekend scripts in `apps/web/src/listening.ts` are original NihonWorld dialogues. The three WAV files in `apps/web/public/audio/ja/listening` use [Open JTalk](https://open-jtalk.sourceforge.net/) through pyopenjtalk-plus 0.4.1.post11 with HTS Voice “Mei (Normal)” © 2009–2013 Nagoya Institute of Technology, released by the MMDAgent Project Team under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). The roles use different pitch and speed settings. Lines were normalized, trimmed, resampled to 24 kHz mono and joined with pauses.
