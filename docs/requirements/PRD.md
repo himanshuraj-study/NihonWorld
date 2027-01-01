@@ -288,3 +288,5 @@ The designated editor can write long notes with a contents list, add or replace 
 Study Library editors manage free course outlines by level and subject. Saving an arrangement renumbers the whole group starting at one, including drafts, without changing visibility, resource IDs or attached files. Reject stale or incomplete lists. Editing material and publishing still use the library editor.
 
 The dashboard shows distinct signed-in readers and download clickers across the library and per chapter, plus chapter counts by format, for the last 7 or 30 UTC calendar days including today. Exclude editor previews, draft activity and guests. Keep only the latest day per account, material and action. Prune entries outside the reporting window on new activity. The editor sees totals only. Opening a file does not establish that a student completed it. Reports must never block reading.
+
+On phones (#103), group player search and ID, friends, duel invitations and results into separate views. Keep the timer, kana and answer choices together during each duel round.

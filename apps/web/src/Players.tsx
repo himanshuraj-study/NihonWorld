@@ -23,6 +23,7 @@ export function Players({ onClose }: { onClose: () => void }) {
   const heading = useRef<HTMLHeadingElement>(null)
   const searchInput = useRef<HTMLInputElement>(null)
   const friendsHeading = useRef<HTMLHeadingElement>(null)
+  const [panel, setPanel] = useState('find')
   const invitesHeading = useRef<HTMLHeadingElement>(null)
   const standings = useRef<HTMLDivElement>(null)
   const [id, setId] = useState('')
@@ -113,11 +114,13 @@ export function Players({ onClose }: { onClose: () => void }) {
         if (changed && response.action === 'accept') setActiveDuel({ id: response.id, opponent: player.display_name })
       } else {
         await inviteToDuel(player.player_id)
+        setDuelMessage(`Invitation sent to ${player.display_name}.`)
       }
       refreshFriends()
     } catch {
       setDuelMessage('Couldn’t update the duel invitation. Refresh the list and try again.')
     } finally {
+      setPanel('invites')
       setDuelSaving(false)
     }
   }
@@ -131,6 +134,7 @@ export function Players({ onClose }: { onClose: () => void }) {
       refreshFriends()
     } catch {
       setFriendsMessage('Couldn’t update this friendship. Try again.')
+      setPanel('friends')
     } finally {
       setSavingFriend(false)
     }
@@ -169,10 +173,11 @@ export function Players({ onClose }: { onClose: () => void }) {
 
   if (activeDuel) return <HiraganaDuel key={activeDuel.id} {...activeDuel} onClose={() => {
     setActiveDuel(undefined)
+    setPanel('friends')
     refreshFriends()
   }} />
 
-  return <main className="players">
+  return <main className="players arena" data-panel={panel}>
     <button className="arena-back" onClick={onClose}>← Back to learning</button>
     <header className="arena-hero">
       <div className="arena-intro">
@@ -199,6 +204,18 @@ export function Players({ onClose }: { onClose: () => void }) {
       </button>
       <button onClick={() => standings.current?.focus()}>Leaderboard</button>
     </nav>
+    <nav className="arena-phone" aria-label="Player menu">
+      {Object.entries({
+        find: 'Find & ID',
+        friends: 'Friends',
+        invites: 'Invites',
+        results: 'Results',
+      }).map(([key, label]) => <button key={key} aria-pressed={panel === key}
+        onClick={() => setPanel(key)}>{label}
+        {key === 'invites' && incomingDuelCount > 0 && !duelError && <span className="arena-count"> {incomingDuelCount}</span>}
+        {key === 'friends' && friends.some(f => f.status === 'incoming') && <span className="arena-count"> New</span>}
+      </button>)}
+    </nav>
     <div className="arena-grid">
       <section className="stats arena-panel" aria-labelledby="player-search">
         <h2 id="player-search">Search by Player ID</h2>
@@ -216,7 +233,7 @@ export function Players({ onClose }: { onClose: () => void }) {
           <p>{match.player_id}</p>
           {id && match.player_id !== id && !friendsError && (
             friendship ? <p role="status">{friendship.status === 'friend' ? 'Already friends' :
-              friendship.status === 'outgoing' ? 'Request sent' : 'See incoming requests below'}</p> :
+              friendship.status === 'outgoing' ? 'Request sent' : 'Open Friends to see incoming requests'}</p> :
               <button disabled={friendsBusy} onClick={() => void updateFriend(match, 'send')}>Send friend request</button>
           )}
         </article>}
@@ -266,6 +283,8 @@ export function Players({ onClose }: { onClose: () => void }) {
       </section>
       <section className="stats arena-panel" aria-labelledby="duel-invites-heading">
         <h2 id="duel-invites-heading" ref={invitesHeading} tabIndex={-1}>Hiragana duel invitations</h2>
+        <button className="arena-phone" disabled={friendsBusy || duelSaving || duelLoading}
+          onClick={refreshFriends}>Refresh invitations</button>
         <p>Invitations expire after 15 minutes. Both players need to join to start the duel.</p>
         <p role="status">{duelLoading ? 'Loading duel invitations…' :
           duelError ? 'Couldn’t load duel invitations.' : duelMessage}</p>
@@ -292,9 +311,11 @@ export function Players({ onClose }: { onClose: () => void }) {
         {!duelLoading && !duelError && !duelInvites.length && <p className="arena-empty">No invitations yet. Challenge a friend to start a duel.</p>}
       </section>
     </div>
+    <div className="arena-results">
     <div ref={standings} tabIndex={-1}>
       <FriendsLeaderboard key={refresh} />
     </div>
     <DuelHistory key={refresh} />
+    </div>
   </main>
 }
