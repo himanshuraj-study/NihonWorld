@@ -60,16 +60,19 @@ export function HiraganaDuel({ id, opponent, onClose }: { id: string; opponent: 
     return () => { active = false; window.clearInterval(timer) }
   }, [id])
 
-  return <main className="welcome study players">
+  return <main className="welcome study players duel-board">
     <h1 ref={heading} tabIndex={-1}>Hiragana duel</h1>
     <p>Playing with {opponent}</p>
     {!state && !error && <p role="status">Joining the duel…</p>}
     {error && <p role="status">Connection interrupted. Reconnecting…</p>}
     {state?.status === 'waiting' && <p role="status">Waiting for {opponent} to join from their invitations.</p>}
     {state?.status === 'countdown' && <p role="status">Get ready. The duel starts in {seconds} seconds.</p>}
-    {state?.status === 'question' && <section className="stats" aria-label="Current question">
+    {state?.status === 'question' && <section className="stats duel-round" aria-label="Current question">
+      <div className="duel-clock" data-urgent={seconds <= 3}>
       <p role="status">Question {state.round} of 10</p>
-      <p role="timer">{seconds} seconds left</p>
+      <p role="timer">{seconds}s left</p>
+      </div>
+      <progress aria-label="Time remaining" max={10} value={seconds} />
       <h2>Choose the reading for <span lang="ja">{state.kana}</span></h2>
       <div className="actions" role="group" aria-label="Possible readings">
         {state.options.map(option => <button key={option} aria-pressed={option === state.selected}
@@ -78,7 +81,7 @@ export function HiraganaDuel({ id, opponent, onClose }: { id: string; opponent: 
             setSaving(true)
           }}>{option}</button>)}
       </div>
-      {state.selected && <p role="status">Answer saved. The next question opens when the timer ends.</p>}
+      {state.selected && <p role="status">Saved · Next question when time runs out.</p>}
     </section>}
     {state?.status === 'finishing' && <p role="status">Waiting for both players to finish…</p>}
     {state?.status === 'cancelled' && <p role="status">The duel ended because a player disconnected.</p>}

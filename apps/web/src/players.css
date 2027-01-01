@@ -261,3 +261,65 @@
 @media (max-width: 380px) {
   .arena-search { grid-template-columns: minmax(0, 1fr); }
 }
+
+.arena-phone { display: none; }
+.duel-board { overflow-wrap: anywhere; }
+.duel-clock {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  font-variant-numeric: tabular-nums;
+}
+.duel-clock p { margin: 0; }
+.duel-clock [role="timer"] { color: #99eed6; font-weight: 700; }
+.duel-clock[data-urgent="true"] [role="timer"] { color: #ffbc8f; }
+.duel-clock + progress { accent-color: #77dec5; width: 100%; height: 8px; }
+.duel-clock[data-urgent="true"] + progress { accent-color: #ffbc8f; }
+.players .duel-round h2 { text-align: center; font: inherit; }
+.duel-round h2 span {
+  display: block;
+  color: #ffe6bc;
+  font: 600 clamp(3rem, 12svh, 6rem)/1.2 sans-serif;
+}
+.duel-board .duel-round .actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.duel-round button { min-height: 48px; font-size: 1.2rem; }
+.duel-round button[aria-pressed="true"] { opacity: 1; background: #ffb4d1; color: #23162e; }
+
+@media (max-width: 660px) {
+  main.arena, main.duel-board { margin-block: 8px; }
+  .arena .arena-shortcuts, .arena-showdown, .arena-intro > p:not(.arena-kicker),
+  .arena:not([data-panel="find"]) :is([aria-labelledby="player-search"], .arena-pass),
+  .arena:not([data-panel="friends"]) [aria-labelledby="friendships-heading"],
+  .arena:not([data-panel="invites"]) [aria-labelledby="duel-invites-heading"],
+  .arena:not([data-panel="results"]) .arena-results,
+  .arena[data-panel="results"] .arena-grid { display: none; }
+  .arena-hero { padding: 14px; border-radius: 16px; }
+  .arena-intro h1 { font-size: 2rem; }
+  .arena .arena-rules { margin: 0; gap: 4px; font-size: .8rem; }
+  .arena .arena-back { margin-bottom: 8px; }
+  .arena-phone { display: grid; }
+  nav.arena-phone {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    margin: 10px 0;
+  }
+  .arena-phone button { min-height: 44px; padding: 6px; }
+  .arena-phone button[aria-pressed="true"] { background: #ffb4d1; color: #23162e; font-weight: bold; }
+  .arena .stats, main.duel-board, .duel-board .duel-round { padding: 12px; min-width: 0; }
+  .arena .player-match .actions button { flex: auto; min-height: 44px; }
+  main.duel-board h1 { font-size: 1.6rem; margin: 0; }
+  main.duel-board p { margin-block: 4px; }
+  .duel-board .duel-round { margin: 8px 0; }
+}
+@media (max-height: 480px) and (orientation: landscape) {
+  main.duel-board { margin: 0 auto; padding: 8px; }
+  main.duel-board h1, main.duel-board > p { display: inline; font: inherit; margin-right: 8px; }
+  .duel-board .duel-round { padding: 8px; margin: 4px 0; }
+  .duel-board .duel-round h2 { margin: 0; }
+  .duel-board .duel-round .actions { grid-template-columns: repeat(4, 1fr); margin-top: 4px; }
+}
