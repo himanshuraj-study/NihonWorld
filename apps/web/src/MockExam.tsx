@@ -36,12 +36,13 @@ function restore(key: string): Attempt | null {
   } catch { /* Storage is optional. */ }
   return null
 }
-export default function MockExam({ owner, home, learn }: {
+export default function MockExam({ owner, home, learn, openNotebook }: {
+  openNotebook?: boolean
   owner: string | null; home: () => void; learn: (view: LibraryView) => void
 }) {
   const key = 'nihon.mock.v1.' + (owner ?? 'guest')
   const [run, setRun] = useState(() => restore(key))
-  const [notebook, openBook] = useState(false)
+  const [notebook, openBook] = useState(Boolean(openNotebook && (!run || run.part === 3)))
   const [writing, setWriting] = useState(false)
   const [level, choose] = useState<Level>(run?.level ?? 'N5')
   const [now, tick] = useState(Date.now)

@@ -1,11 +1,22 @@
-import type { ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import type { LessonProgress } from './accountProgress.ts'
 import { challengeSize, challengeTarget } from './practice.ts'
-import { challengeBonus } from './rewards.ts'
+import { challengeBonus, localDay } from './rewards.ts'
 import { planLesson, type PlanRound } from './studyPlan.ts'
 import type { HomePractice } from './useHomePractice.ts'
 import { lessons, type LessonId } from './vowels.ts'
+import { goals } from './settings.ts'
+import { dailyRoutine } from './dailyRoutine.ts'
+import type { Entry } from './mockNotebook.ts'
+import { readNotebook } from './mockNotebookStore.ts'
 import './dailyStudyPlan.css'
+
+const prep = {
+  Vocabulary: { view: 'vocabulary', tip: 'Recall five words before checking' },
+  Grammar: { view: 'grammar', tip: 'Build a sentence with one pattern' },
+  Reading: { view: 'reading', tip: 'Read a short story and find the clues' },
+  Listening: { view: 'listening', tip: 'Listen once before reading the script' },
+} as const
 
 const art = {
   learn: <>
@@ -45,40 +56,74 @@ function Step({ kind, label, title, children, onClick }: {
     : <div className={kind}>{content}</div>
 }
 
-export function DailyStudyPlan({ current, progress, resume, practice, unlocked, onLesson, onPractice }: {
+export function DailyStudyPlan({ owner, minutes, current, progress, resume, practice, unlocked, onLesson, onPractice, onStudy }: {
+  owner: string | null; minutes: number
   current: LessonId; progress: LessonProgress; resume: boolean; practice: HomePractice; unlocked: boolean
   onLesson: (id: LessonId) => void; onPractice: (round?: PlanRound) => void
+  onStudy: (view: 'notebook' | 'grammar' | 'listening' | 'reading' | 'vocabulary') => void
 }) {
   const { id, action } = planLesson(progress, current, resume)
   const { due, focus, status, next, wonToday, now, recent } = practice
+  const today = localDay(now)
+  const budgetKey = 'nihon.plan.' + (owner ?? 'guest')
+  const [override, setOverride] = useState<{day:number; goal:number; time:number} | null>(() => {
+    try { return JSON.parse(sessionStorage.getItem(budgetKey) ?? 'null') } catch { return null }
+  })
+  const time = override?.day === today && override.goal === minutes && goals.includes(override.time) ? override.time : minutes
+  function setTime(value: number) {
+    const choice = {day:today, goal:minutes, time:value}
+    setOverride(choice)
+    try { sessionStorage.setItem(budgetKey, JSON.stringify(choice)) } catch { /* Use this visit only. */ }
+  }
+  const [entries, setEntries] = useState<Entry[]>()
+  const [failed, fail] = useState(false)
+  const [attempt, retry] = useState(0)
+  useEffect(() => {
+    let active = true
+    readNotebook(owner).then(data => { if (active) setEntries(data) }).catch(() => { if (active) fail(true) })
+    return () => { active = false }
+  }, [owner,attempt,today])
+  const routine = dailyRoutine(time,today,unlocked && !!due.length,unlocked && !!focus.length,entries ?? [])
   const date = new Date(now).toLocaleDateString('en', { weekday: 'short', month: 'short', day: 'numeric' })
-  return <section className="daily-plan" aria-labelledby="today-plan">
-    <header><h2 id="today-plan">Today’s Hiragana plan</h2><span>{date}</span></header>
-    <div className="plan-steps">
-      <Step kind="learn" label={action} title={id === 'hiragana-vowels' ? 'Vowels' : lessons[id].label} onClick={() => onLesson(id)}>
+  function card({activity,minutes: duration}: typeof routine.steps[number]) {
+    const label = duration ? duration+' min · ' : 'Extra · '
+    switch(activity) {
+      case 'lesson': return <Step key={activity} kind="learn" label={label+action} title={id === 'hiragana-vowels' ? 'Hiragana vowels' : lessons[id].label} onClick={() => onLesson(id)}>
         <span lang="ja">{lessons[id].cards.slice(0, 5).map(card => card.kana).join(' ')}</span>
       </Step>
-      {!unlocked ? <>
-        <Step kind="review" label="Review" title="Spaced review">Your first review is due a day after practice.</Step>
-        <Step kind="practice" label="Practise" title="Daily challenge">Pass Vowels to unlock {challengeSize} questions.</Step>
-      </> : status !== 'ready' ? <div className="plan-message" role="status">
-        {status === 'loading' ? 'Checking your reviews…' : <>
-          Couldn’t load your practice history. <button onClick={practice.retry}>Try again</button>
-        </>}
-      </div> : <>
-        {focus.length ? <Step kind="review" label="Review" onClick={() => onPractice('review')}
-          title={due.length ? `${due.length} kana due` : 'Recent mistakes'}>
-          <span lang="ja">{focus.slice(0, 4).join('　')}</span>{focus.length > 4 && ` +${focus.length - 4}`}
-        </Step> : <Step kind="review" label="Review" title={recent.length ? 'All caught up' : 'No reviews yet'}>
-          {next ? 'Next review · ' + new Date(next).toLocaleString('en', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
-            : recent.length ? 'No kana due right now.' : 'Finish a practice round to schedule reviews.'}
-        </Step>}
-        {wonToday ? <Step kind="practice" label="Challenge complete" title="Extra practice" onClick={() => onPractice()}>
-          +{challengeBonus} XP earned today
-        </Step> : <Step kind="practice" label="Practise" title="Daily challenge" onClick={() => onPractice('challenge')}>
-          {challengeTarget}/{challengeSize} right on the first try · +{challengeBonus} XP
-        </Step>}
-      </>}
+      case 'kana': return <Step key={activity} kind="review" label={label+'Review'} onClick={() => onPractice('review')}
+        title={due.length ? due.length+' kana due' : 'Recent mistakes'}>
+        <span lang="ja">{focus.slice(0, 4).join('　')}</span>{focus.length > 4 && ' +'+(focus.length - 4)}
+      </Step>
+      case 'notebook': return <Step key={activity} kind="review" label={label+'JLPT review'} title="Mistake Notebook" onClick={() => onStudy('notebook')}>
+        {routine.due} due · Retry missed questions
+      </Step>
+      case 'prep': return <Step key={activity} kind="practice" label={label+'JLPT prep'} title={routine.skill}
+        onClick={() => onStudy(prep[routine.skill].view)}>
+        {routine.weak ? routine.weak+' unresolved · ' : ''}{prep[routine.skill].tip}
+      </Step>
+    }
+  }
+  return <section className="daily-plan" aria-labelledby="today-plan">
+    <header><h2 id="today-plan">Today’s study plan</h2><span>{date}</span></header>
+    <div className="plan-budget" role="group" aria-label="Time available">
+      {goals.map(goal => <button key={goal} aria-pressed={time===goal} onClick={()=>setTime(goal)}>{goal} min</button>)}
     </div>
+    <p className="plan-note">Suggested time per activity · Work at your own pace</p>
+    <div className="plan-steps">{routine.steps.filter(s=>s.minutes).map(card)}</div>
+    {failed ? <p role="alert">Notebook unavailable. <button onClick={()=>{fail(false);retry(n=>n+1)}}>Retry</button></p>
+      : !entries && <p role="status">Checking your notebook…</p>}
+    {unlocked && status==='error' && <p role="alert">Couldn’t load kana reviews. <button onClick={practice.retry}>Try again</button></p>}
+    {unlocked && status==='loading' && <p role="status">Checking your reviews…</p>}
+    <div className="plan-more">
+      {routine.steps.filter(s=>!s.minutes).map(s=><div className="plan-steps" key={s.activity}>{card(s)}</div>)}
+      {unlocked && status==='ready' && <button onClick={() => onPractice(wonToday ? undefined : 'challenge')}>
+        {wonToday ? 'Challenge complete · +'+challengeBonus+' XP · Extra practice' : 'Daily challenge · '+challengeTarget+'/'+challengeSize+' right on the first try · +'+challengeBonus+' XP'} →
+      </button>}
+    </div>
+    {unlocked && status==='ready' && !focus.length && <p className="plan-note">
+      {next ? 'Next kana review · ' + new Date(next).toLocaleString('en', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
+        : recent.length ? 'No kana due right now.' : 'Finish a practice round to schedule reviews.'}
+    </p>}
   </section>
 }

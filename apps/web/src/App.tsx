@@ -396,7 +396,7 @@ function LearningApp({ user, accountNotice }: {
   if (page === 'players' && owner) return <Players onClose={() => setPage('welcome')} />
   if (page === 'library') return <LearningLibrary owner={owner} screen={library}
     onNavigate={openLibrary} onScreen={(screen,replace) => navigate({ page: 'library', library: screen },replace)}
-    onReturn={() => setPage('welcome')} onHiragana={() => {
+    onReturn={() => navigate({ page: 'welcome', phoneTab })} onHiragana={() => {
       if (owner && (loading || storageWarning)) setPage('welcome')
       else openLesson(lessonIds[0])
     }} />
@@ -626,7 +626,9 @@ function LearningApp({ user, accountNotice }: {
           </div>
           <button className="kana-marks-link" onClick={() => openLibrary('kana-marks')}>Learn dakuten and handakuten</button>
         </section>
-        {!loading && !storageWarning && <DailyStudyPlan current={current} progress={progress}
+        {!loading && !storageWarning && <DailyStudyPlan key={owner ?? 'guest'} owner={owner} minutes={settings.minutes}
+          onStudy={view => navigate({ page: 'library', phoneTab, library: view === 'notebook' ? {view:'mock', notebook:true} : {view} })}
+          current={current} progress={progress}
           resume={Boolean(accountTarget?.resume)} practice={homePractice} unlocked={count > 0}
           onLesson={openLesson} onPractice={planRound => navigate({ page: 'practice', planRound })} />}
         <section className="guest-village-card" aria-labelledby="guest-village-title">
