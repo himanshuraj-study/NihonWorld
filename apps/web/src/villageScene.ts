@@ -1,13 +1,14 @@
 import { paintPerson, readLook, type Look } from './avatar.ts'
 import type { VillagePeer } from './villagePresence.ts'
 import Phaser from 'phaser'
+import { neighbours, type Neighbour } from './neighbours.ts'
 import { guide, stepDuration, teacher, trailStop, villageSize, type VillagePosition, type Direction } from './villageMap.ts'
 
 const tile = villageSize.tile * 2
 const width = villageSize.columns * tile
 const height = villageSize.rows * tile
 const openTrailSign = { x: 535, width: 30 }
-type InteractionTarget = 'sensei' | 'aoi' | 'lower-sign' | 'upper-sign'
+type InteractionTarget = 'sensei' | 'aoi' | 'lower-sign' | 'upper-sign' | Neighbour['id']
 
 function drawTrailSigns(scene: Phaser.Scene, open: boolean) {
   const art = scene.add.graphics()
@@ -30,7 +31,7 @@ function drawTrailSigns(scene: Phaser.Scene, open: boolean) {
 
 function nameMarker(scene: Phaser.Scene, position: VillagePosition, name: string) {
   return scene.add.text(position.x * tile + 24, position.y * tile - 4, name, {
-    fontSize: '14px', fontStyle: 'bold', color: '#fff4db', backgroundColor: '#352237',
+    fontSize: '18px', fontStyle: 'bold', color: '#fff4db', backgroundColor: '#352237',
     padding: { x: 5, y: 2 },
   }).setOrigin(.5, 1).setDepth(3)
 }
@@ -148,7 +149,15 @@ export function mountVillage(parent: HTMLElement, initial: VillagePosition, look
         }
         const signCue = (row: number) => this.add.graphics().setDepth(3).setVisible(false)
           .lineStyle(3, 0xffdf9f).strokeRoundedRect(openTrailSign.x - 3, row * tile + 1, openTrailSign.width + 6, 32, 5)
+        const resident = (person: Neighbour) => {
+          const sprite = this.add.graphics().setPosition(person.x * tile + 10, person.y * tile)
+          drawPerson(sprite, 'down', 0, person.look)
+          return npcCue(nameMarker(this, person, person.name))
+        }
         cues = {
+          bakery: resident(neighbours[0]),
+          garden: resident(neighbours[1]),
+          festival: resident(neighbours[2]),
           sensei: npcCue(nameMarker(this, teacher, 'Sensei')),
           aoi: npcCue(nameMarker(this, guide, 'Aoi')),
           'lower-sign': signCue(1),

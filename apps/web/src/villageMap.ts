@@ -1,3 +1,5 @@
+import { neighbours } from './neighbours.ts'
+
 export type VillagePosition = { x: number; y: number }
 export type Direction = 'up' | 'down' | 'left' | 'right'
 
@@ -47,7 +49,8 @@ export function moveInVillage(position: VillagePosition, direction: Direction, t
     || (next.y < 5 && next.x >= 12) || next.x === 0 || next.x === 15
     || (next.y === 9 && next.x !== 7 && next.x !== 8)
     || (next.y === 8 && (next.x < 2 || next.x > 13))
-  if (outside || insideSchool || garden || sameTile(next, teacher) || sameTile(next, guide) || sameTile(next, fountain)) {
+  if (outside || insideSchool || garden || sameTile(next, teacher) || sameTile(next, guide) || sameTile(next, fountain)
+    || neighbours.some(npc => sameTile(next, npc))) {
     return position
   }
   return next
@@ -55,4 +58,24 @@ export function moveInVillage(position: VillagePosition, direction: Direction, t
 
 export function canTalkToTeacher(position: VillagePosition) {
   return Math.abs(position.x - teacher.x) + Math.abs(position.y - teacher.y) === 1
+}
+
+export function beside(a: VillagePosition, b: VillagePosition) {
+  return Math.abs(a.x - b.x) + Math.abs(a.y - b.y) === 1
+}
+
+export function walkTo(start: VillagePosition, target: VillagePosition, trailOpen: boolean) {
+  const queue = [{ tile: start, path: [] as VillagePosition[] }]
+  const seen = new Set([start.y * villageSize.columns + start.x])
+  for (const { tile, path } of queue) {
+    if (beside(tile, target)) return path
+    for (const direction of Object.keys(steps) as Direction[]) {
+      const next = moveInVillage(tile, direction, trailOpen)
+      const key = next.y * villageSize.columns + next.x
+      if (seen.has(key)) continue
+      seen.add(key)
+      queue.push({ tile: next, path: [...path, next] })
+    }
+  }
+  return null
 }
