@@ -1,4 +1,6 @@
 import { dialogues } from './listening.ts'
+import { fullN4, fullN5 } from './fullPapers.ts'
+import { levels } from './jlpt.ts'
 
 export type Level = 'N5' | 'N4'
 export const skills = ['Vocabulary', 'Grammar', 'Reading', 'Listening'] as const
@@ -110,6 +112,13 @@ const n4 = [
   ]),
 ]
 export const papers = { N5: n5, N4: n4 }
+export const fullPapers = { N5: fullN5, N4: fullN4 }
+export function examSections(level: Level, full: boolean) {
+  if (!full) return sections
+  const paper = fullPapers[level]
+  const bounds = [0, paper.findIndex(q => q.skill === 'Grammar'), paper.findIndex(q => q.skill === 'Listening'), paper.length]
+  return sections.map((s,i) => ({ ...s, start: bounds[i], end: bounds[i+1], minutes: levels[level].minutes[i] }))
+}
 export const sections = [
   { name: 'Vocabulary', start: 0, end: 10, minutes: 6 },
   { name: 'Grammar & reading', start: 10, end: 24, minutes: 14 },

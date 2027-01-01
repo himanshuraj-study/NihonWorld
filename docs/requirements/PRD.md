@@ -294,3 +294,5 @@ On phones (#103), group player search and ID, friends, duel invitations and resu
 The mock examination centre (#105) offers guests and members independent 30-question N5 and N4 practice papers. Each uses six minutes for vocabulary, fourteen for grammar and reading, and five for listening, with untimed breaks. Keep attempts in the current tab per learner. Mark blanks as zero, explain every answer and prioritise revision by accuracy. Never convert raw marks to JLPT pass predictions.
 
 For signed-in learners (#107), sync completed paper scores by skill and level. Show the latest ten per level with averages, best scores and changes. Exclude early exits. Individual answers and guest attempts stay in the tab.
+
+Full-length independent mocks (#109) use official section timings, with 78 N5 or 94 N4 original questions and replayable audio. Store scores separately from the 30-item short mocks. No scaled score prediction.

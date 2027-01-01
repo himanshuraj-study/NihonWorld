@@ -88,3 +88,8 @@
 .mx-history .mx-layout .mx-row { text-transform: capitalize; }
 .mx-history .mx-layout progress { display: block; margin-block: 4px 12px; }
 .mx-history summary progress { accent-color: #ffb6d1; }
+
+.mx-format { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.mx-format button { line-height: 1.4; font-weight: 600; }
+.mx-map button { padding-inline: 4px; }
+.mx-question .mx-options button { min-width: 0; overflow-wrap: anywhere; }
