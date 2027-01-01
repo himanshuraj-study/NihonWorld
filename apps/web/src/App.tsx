@@ -47,7 +47,7 @@ import { StudyDeck } from './StudyDeck.tsx'
 
 const copyrightYear = new Date().getFullYear()
 
-type Page = 'welcome' | 'lesson' | 'assessment' | 'result' | 'practice' | 'village' | 'journal' | 'quest' | 'trailQuest' | 'account' | 'tutor' | 'library' | 'players'
+type Page = 'hiragana' | 'welcome' | 'lesson' | 'assessment' | 'result' | 'practice' | 'village' | 'journal' | 'quest' | 'trailQuest' | 'account' | 'tutor' | 'library' | 'players'
 type SaveStatus = 'idle' | 'saving' | 'saved' | 'error'
 const phoneTabs = [
   ['Home', 'M3 10 12 3l9 7v11h-6v-7H9v7H3Z'],
@@ -377,6 +377,7 @@ function LearningApp({ user, accountNotice }: {
     if (page === 'assessment' && submitted !== undefined) nextQuestion.current?.focus()
   }, [page, submitted])
   const title = {
+    hiragana: 'Hiragana path',
     welcome: 'NihonWorld',
     lesson: lessonTitle,
     assessment: rhythm ? 'Read the word' : 'Read the kana',
@@ -437,7 +438,7 @@ function LearningApp({ user, accountNotice }: {
       quest={page === 'quest' ? noticeboardQuest : trailQuest} onClose={() => setPage('village')} />
   }
 
-  if (page === 'welcome') {
+  if (page === 'welcome' || page === 'hiragana') {
     const accountTarget = owner ? accountLessonTarget(progress, lastAccountLesson) : undefined
     const current = accountTarget?.id ?? lessonIds.find(id => !progress[id]?.completed) ?? lessonIds[0]
     const lesson = lessons[current]
@@ -445,6 +446,37 @@ function LearningApp({ user, accountNotice }: {
     const lessonNumber = lessonIds.indexOf(current) + 1
     const lessonAction = courseComplete ? 'Review vowels' : accountTarget?.resume ? 'Resume lesson' :
       owner && progress[current] ? 'Retry lesson' : count || progress[current] ? 'Continue learning' : 'Start learning'
+    const lessonPath = <KanaLessonPath label="Hiragana lessons" entries={lessonIds.map(id => {
+      const saved = progress[id]
+      const locked = !isLessonUnlocked(id, progress) || Boolean(owner && (loading || storageWarning))
+      const row = lessons[id]
+      return { id, locked, label: row.label, kana: row.cards.map(card => card.kana),
+        state: saved?.completed ? 'passed' : id === current ? 'current' : '',
+        open: () => openLesson(id),
+        status: locked ? <><i aria-hidden="true" />Locked</> :
+          saved ? (saved.completed ? '✓ ' : 'Retry · ') + Math.round(saved.bestScore) + '%' : 'Up next →',
+      }
+    })} />
+    if (page === 'hiragana') return <main className="dashboard">
+      <header className="library-header">
+        <button onClick={() => navigate({ page: 'welcome', phoneTab })}>← Back to learning</button>
+      </header>
+      <section className="panorama">
+        <p className="chapter">{courseComplete ? 'Course review' : 'Lesson ' + String(lessonNumber).padStart(2, '0') + ' of ' + lessonIds.length}</p>
+        <h1 ref={heading} tabIndex={-1}>{current === 'hiragana-final-kana' ? 'Final Hiragana' : lesson.title}</h1>
+        <p className="sample" lang="ja">{lesson.cards.map(card => card.kana).join('　')}</p>
+      </section>
+      <div className="actions">
+        <button className="primary" disabled={loading || storageWarning} onClick={() => openLesson(current)}>
+          {lessonAction} →
+        </button>
+      </div>
+      <div className="section-title"><h2>Hiragana path</h2><span>{count} / {lessonIds.length} lessons</span></div>
+      {loading ? <p role="status">Loading lessons…</p> : storageWarning ?
+        <div className="notice"><p role="status">Couldn’t load progress.</p><button onClick={reloadLessons}>Retry</button></div> :
+        lessonPath}
+    </main>
+    const openPath = () => navigate({ page: 'hiragana', phoneTab })
     return (
       <main ref={dashboard} tabIndex={-1} data-phone={phoneTab} className={owner ? 'dashboard' : 'dashboard guest-dashboard'}>
         <header className="mast">
@@ -566,7 +598,7 @@ function LearningApp({ user, accountNotice }: {
           <button className="phone-only primary" disabled={loading || storageWarning}
             onClick={() => openLesson(current)}>{lessonAction} →</button>
         </section>
-        <button className="phone-only phone-meter" onClick={() => switchTab('Learn')}>
+        <button className="phone-only phone-meter" onClick={openPath}>
           <span>Hiragana path</span>
           <progress aria-label="Completed lessons" value={count} max={lessonIds.length} />
           <span>{count}/{lessonIds.length} ›</span>
@@ -578,13 +610,13 @@ function LearningApp({ user, accountNotice }: {
         <section className="script-selector" aria-labelledby="script-selector-label">
           <h2 id="script-selector-label">Choose a writing system</h2>
           <div className="script-options">
-            <button className="primary" disabled={Boolean(owner && (loading || storageWarning))} onClick={() => openLesson(current)}>
+            <button className="primary" onClick={openPath}>
               <span className="script-symbol" lang="ja" aria-hidden="true">あ</span>
-              <span><strong>Hiragana</strong><small>{lessonAction}</small></span>
+              <span><strong>Hiragana</strong><small>View lesson path</small></span>
             </button>
             <button onClick={() => openLibrary('katakana')}>
               <span className="script-symbol" lang="ja" aria-hidden="true">ア</span>
-              <span><strong>Katakana</strong><small>Start Katakana</small></span>
+              <span><strong>Katakana</strong><small>View lesson path</small></span>
             </button>
             <button onClick={() => openLibrary('kanji')}>
               <span className="script-symbol" lang="ja" aria-hidden="true">山</span>
@@ -664,17 +696,7 @@ function LearningApp({ user, accountNotice }: {
             <button className="phone-only phone-expand" aria-expanded={showPath} onClick={() => setShowPath(!showPath)}>
               {showPath ? 'Collapse lessons −' : 'Show all ' + lessonIds.length + ' lessons +'}
             </button>
-            <KanaLessonPath label="Hiragana lessons" entries={lessonIds.map(id => {
-                const saved = progress[id]
-                const locked = !isLessonUnlocked(id, progress) || Boolean(owner && (loading || storageWarning))
-                const row = lessons[id]
-                return { id, locked, label: row.label, kana: row.cards.map(card => card.kana),
-                  state: saved?.completed ? 'passed' : id === current ? 'current' : '',
-                  open: () => openLesson(id),
-                  status: locked ? <><i aria-hidden="true" />Locked</> :
-                    saved ? (saved.completed ? '✓ ' : 'Retry · ') + Math.round(saved.bestScore) + '%' : 'Up next →',
-                }
-              })} />
+            {lessonPath}
           </section>
           {owner ? <AccountDashboard practice={homePractice} progress={progress} available={!loading && !storageWarning}
             onLesson={openLesson} onPractice={() => navigateHome('practice')} /> : <aside>
