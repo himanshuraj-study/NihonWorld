@@ -254,6 +254,7 @@ export default function JlptCentre({ page, change, learn, home }: {
         <span className="ji-kicker">日本語能力試験　 /　India</span>
         <h1 tabIndex={-1} ref={heading}>JLPT information centre</h1>
         <p>Plan your Japanese-Language Proficiency Test in India. Choose a level to see timings, local fees and a practice plan.</p>
+        <button className="primary" onClick={() => learn('mock')}>Take an N5 or N4 mock exam →</button>
       </div>
       <img src="/jlpt-journey.svg" alt="" />
     </header>
