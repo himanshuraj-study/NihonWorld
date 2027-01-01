@@ -4,8 +4,14 @@ import { levels, official } from './jlpt.ts'
 import { papers, fullPapers, examSections, remaining, report, type Level, type Skill } from './mockPaper.ts'
 import './mockExam.css'
 import { MockHistory } from './MockHistory.tsx'
+import { Clip } from './MockClip.tsx'
+import { MistakeNotebook } from './MistakeNotebook.tsx'
+import { collect } from './mockNotebook.ts'
+import { writeNotebook } from './mockNotebookStore.ts'
+import { localDay } from './rewards.ts'
 
 type Attempt = {
+  pendingDay?: number
   resultId?: string
   full?: boolean
   level: Level
@@ -30,21 +36,13 @@ function restore(key: string): Attempt | null {
   } catch { /* Storage is optional. */ }
   return null
 }
-function Clip({ id }: { id: string }) {
-  const [failed, fail] = useState(false)
-  const player = useRef<HTMLAudioElement>(null)
-  return <>
-    <audio ref={player} controls preload="metadata" aria-label="Japanese dialogue"
-      src={import.meta.env.BASE_URL + 'audio/ja/listening/' + id + '.wav'} onError={() => fail(true)} />
-    {failed && <p role="alert">Audio unavailable. <button onClick={() => { fail(false); player.current?.load() }}>Retry audio</button></p>}
-  </>
-}
-
 export default function MockExam({ owner, home, learn }: {
   owner: string | null; home: () => void; learn: (view: LibraryView) => void
 }) {
   const key = 'nihon.mock.v1.' + (owner ?? 'guest')
   const [run, setRun] = useState(() => restore(key))
+  const [notebook, openBook] = useState(false)
+  const [writing, setWriting] = useState(false)
   const [level, choose] = useState<Level>(run?.level ?? 'N5')
   const [now, tick] = useState(Date.now)
   const [review, showReview] = useState(false)
@@ -77,7 +75,7 @@ export default function MockExam({ owner, home, learn }: {
   useEffect(() => {
     top.current?.querySelector('h1')?.focus({ preventScroll: true })
     window.scrollTo(0, 0)
-  }, [index, part, review, expired, deadline])
+  }, [index, part, review, expired, deadline, notebook])
 
   function start() {
     const time = Date.now()
@@ -85,10 +83,23 @@ export default function MockExam({ owner, home, learn }: {
     save({ full, level, part, index: section.start, deadline: time + section.minutes * 60000,
       answers: run?.answers ?? Array(paper.length).fill(-1), flags: run?.flags ?? Array(paper.length).fill(false) })
   }
+  async function syncMistakes(result: Attempt) {
+    if (result.pendingDay === undefined) return
+    setWriting(true)
+    try {
+      await writeNotebook(owner,collect(result.level,!!result.full,result.answers,result.pendingDay))
+      save({...result,pendingDay:undefined})
+    } catch { /* Keep the pending attempt for an explicit retry. */ }
+    finally { setWriting(false) }
+  }
   function finish() {
     showReview(false)
-    if (run) save({ ...run, deadline: 0, part: part + 1,
-      resultId: owner && part + 1 === sections.length ? crypto.randomUUID() : undefined })
+    if (!run) return
+    const done = part + 1 === sections.length
+    const result = { ...run, deadline: 0, part: part + 1, pendingDay: done ? localDay() : undefined,
+      resultId: owner && done ? crypto.randomUUID() : undefined }
+    save(result)
+    void syncMistakes(result)
   }
   function body() {
     if (!run) return <>
@@ -164,7 +175,7 @@ export default function MockExam({ owner, home, learn }: {
             </details>
           })}
         </section>
-        <button onClick={() => { save(null); select('All') }}>Choose another paper</button>
+        <button disabled={writing} onClick={() => { save(null); select('All') }}>Choose another paper</button>
       </>
     }
     if (!deadline) return <section>
@@ -217,12 +228,19 @@ export default function MockExam({ owner, home, learn }: {
       </section>}
     </>
   }
+  if (notebook) return <main className="mx" ref={top}><MistakeNotebook owner={owner} close={() => openBook(false)} /></main>
   return <main className="mx" ref={top}>
     <div className="mx-row"><button onClick={home}>← Learning</button>
       {!run && <button onClick={() => learn('jlpt')}>Exam guide</button>}</div>
     {storageError && <p role="alert">Storage unavailable. Stay on this page to keep your answers.</p>}
+    {(!run || !section) && <div className="mx-row">
+      <button className="mx-book" disabled={writing} onClick={() => openBook(true)}>Mistake Notebook →</button>
+      {writing ? <small role="status">Saving mistakes…</small> : run?.pendingDay !== undefined ?
+        <p role="alert">Mistakes unsaved. Retry before changing papers. <button onClick={() => void syncMistakes(run)}>Retry</button></p>
+        : <small>{owner ? 'Mistakes sync to your account' : 'Mistakes saved in this browser'}</small>}
+    </div>}
     {body()}
-    {!storageError && <p>{owner ? 'Completed papers sync to your account. Individual answers and unfinished papers stay in this tab.' : 'Progress stays in this tab until you close it or start another paper.'}</p>}
+    {!storageError && <p>Full answer sheets stay in this tab. Only incorrect choices from completed papers enter your notebook.</p>}
     {run && section && <details><summary>End attempt early</summary>
       <p>All remaining questions will be marked unanswered. Early exits do not count toward exam history.</p>
       <button onClick={() => { showReview(false); save({...run, deadline:0, part: sections.length}) }}>End and mark paper</button>

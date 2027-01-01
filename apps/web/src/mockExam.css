@@ -93,3 +93,15 @@
 .mx-format button { line-height: 1.4; font-weight: 600; }
 .mx-map button { padding-inline: 4px; }
 .mx-question .mx-options button { min-width: 0; overflow-wrap: anywhere; }
+
+.mx .mx-book {
+  background: linear-gradient(115deg,#483351,#392842);
+  border-left: 5px solid #ffbcda;
+  color: #ffe4a6;
+  font-weight: 700;
+}
+.mx-question .mx-controls select { flex: 1; min-width: 110px; }
+.mx-question [role="status"] { padding: 14px; border-radius: 12px; background: #372a44; }
+.mx-question [role="status"] strong { color: var(--mint); }
+.mx-question details summary { line-height: 1.7; }
+.mx-question details summary span { color: #ffefdc; }
