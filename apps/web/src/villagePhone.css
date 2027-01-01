@@ -1,3 +1,12 @@
+.square-toolbar { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+.square-toolbar select, .square-toolbar .ambience-toggle {
+  background: #302039; color: #ffe7cd; border: 1px solid #805575;
+  font: inherit; font-size: .88rem; border-radius: 12px; min-height: 44px;
+  flex: 1; min-width: 0; margin: 0; padding: 5px; overflow-wrap: anywhere;
+}
+.square-key { display: block; color: var(--dim); margin-top: 3px; }
+.square-key :is(b,span) { display: inline-block; min-width: 1.35em; text-align: center; border-radius: 5px; color: #321737; background: #ffda87; }
+.square-key span { background: #91e6ca; }
 .village-visits > div {
   display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: 6px; margin: 8px 0 14px;
 }

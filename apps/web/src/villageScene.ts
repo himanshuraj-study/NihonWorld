@@ -1,3 +1,5 @@
+import { drawShop, courtyardLight } from './villageArt.ts'
+import { villageLight, type Light } from './villageLight.ts'
 import { paintPerson, readLook, type Look } from './avatar.ts'
 import type { VillagePeer } from './villagePresence.ts'
 import Phaser from 'phaser'
@@ -105,14 +107,16 @@ function animateCourtyard(scene: Phaser.Scene) {
   })
 }
 
-function drawPerson(g: Phaser.GameObjects.Graphics, direction: Direction, stride: number, look: Look, sensei = false, blink = false) {
+function drawPerson(g: Phaser.GameObjects.Graphics, direction: Direction, stride: number, look: Look, sensei = false, blink = false, inhale = false) {
   g.clear()
   g.fillStyle(0x281530, .45).fillEllipse(7, 20, 15, 4)
-  paintPerson((x, y, w, h, color) => g.fillStyle(color).fillRect(x, y, w, h), direction, stride, look, sensei, blink)
+  paintPerson((x, y, w, h, color) => g.fillStyle(color).fillRect(x, y, w, h), direction, stride, look, sensei, blink, inhale)
   g.setScale(direction === 'left' ? -2 : 2, 2)
 }
 
 export function mountVillage(parent: HTMLElement, initial: VillagePosition, look: Look, trailOpen: boolean, onReady: () => void) {
+  let light: ReturnType<typeof courtyardLight> | undefined
+  const badges = new Map<string, Phaser.GameObjects.Text>()
   let position = initial
   let avatar: Phaser.GameObjects.Graphics | undefined
   let cues: Record<InteractionTarget, Phaser.GameObjects.Graphics> | undefined
@@ -138,10 +142,38 @@ export function mountVillage(parent: HTMLElement, initial: VillagePosition, look
         drawTrailSigns(this, trailOpen)
         drawPlanters(this)
         if (!reduced) animateCourtyard(this)
-        const npc = this.add.graphics().setPosition(teacher.x * tile + 10, teacher.y * tile)
-        drawPerson(npc, 'down', 0, look, true)
-        const aoi = this.add.graphics().setPosition(guide.x * tile + 10, guide.y * tile)
-        drawPerson(aoi, 'down', 0, { style: 'Bun', color: 'Jade' }, false)
+        const windows = [[110, 120], [268, 120], [372, 451]]
+        for (const shop of neighbours) {
+          if (shop.id !== 'cafe' && shop.id !== 'konbini') continue
+          const x = shop.x * tile + tile / 2
+          const y = shop.y * tile
+          drawShop(this, x, y, shop.id === 'cafe')
+          windows.push([x - 47, y - 11], [x + 47, y - 11])
+        }
+        light = courtyardLight(this, windows, reduced)
+        light(villageLight(new Date().getHours()))
+        const residentSprite = (point: VillagePosition, outfit: Look, teacher = false) => {
+          const sprite = this.add.graphics().setPosition(point.x * tile + 10, point.y * tile)
+          drawPerson(sprite, 'down', 0, outfit, teacher)
+          if (reduced) return
+          let frame = point.x + point.y
+          let blinking = false
+          let breathing = false
+          this.time.addEvent({
+            delay: 165 + point.x * 2, loop: true,
+            callback: () => {
+              frame++
+              const blink = frame % 23 === 0
+              const inhale = frame % 18 >= 10
+              if (blink === blinking && inhale === breathing) return
+              blinking = blink
+              breathing = inhale
+              drawPerson(sprite, 'down', 0, outfit, teacher, blink, inhale)
+            },
+          })
+        }
+        residentSprite(teacher, look, true)
+        residentSprite(guide, { style: 'Bun', color: 'Jade' })
         const npcCue = (label: Phaser.GameObjects.Text) => {
           const bounds = label.getBounds()
           return this.add.graphics().setDepth(2).setVisible(false)
@@ -149,29 +181,20 @@ export function mountVillage(parent: HTMLElement, initial: VillagePosition, look
         }
         const signCue = (row: number) => this.add.graphics().setDepth(3).setVisible(false)
           .lineStyle(3, 0xffdf9f).strokeRoundedRect(openTrailSign.x - 3, row * tile + 1, openTrailSign.width + 6, 32, 5)
+        const marker = (id: string, point: VillagePosition, name: string) => {
+          const label = nameMarker(this, point, name)
+          const badge = this.add.text(label.getBounds().right + 4, point.y * tile - 5, '!', {
+            fontSize: '19px', fontStyle: 'bold', color: '#321737', backgroundColor: '#ffda87',
+            padding: { x: 5, y: 1 },
+          }).setOrigin(0, 1).setDepth(4)
+          badges.set(id, badge)
+          if (!reduced) this.tweens.add({ targets: badge, y: badge.y - 5,
+            duration: 900 + point.x * 22, yoyo: true, repeat: -1, ease: 'Sine.inOut' })
+          return npcCue(label)
+        }
         const resident = (person: Neighbour) => {
-          if (person.id === 'cafe' || person.id === 'konbini') {
-            const cafe = person.id === 'cafe'
-            const stall = this.add.graphics().setPosition(person.x * tile + 24, person.y * tile)
-            const rect = (x: number, y: number, w: number, h: number, color: number) =>
-              stall.fillStyle(color).fillRect(x, y, w, h)
-            rect(-47, -42, 94, 88, 0x381d38)
-            rect(-42, -35, 84, 72, 0x91504a)
-            rect(-37, -30, 74, 58, 0xffcf85)
-            rect(-44, 8, 88, 29, 0x633448)
-            rect(-46, 6, 92, 6, 0xffb368)
-            for (let i = 0; i < 9; i++) {
-              const color = i % 2 ? 0xffebbb : cafe ? 0xea647b : 0x309580
-              rect(-54 + i * 12, -50, 12, 16, color)
-              rect(-53 + i * 12, -34, 10, 4, color)
-            }
-            this.add.text(person.x * tile + 24, person.y * tile - 60, cafe ? 'CAFÉ' : 'KONBINI', {
-              fontSize: '16px', fontStyle: 'bold', color: '#ffe8ac', backgroundColor: '#381d38',
-            }).setOrigin(.5)
-          }
-          const sprite = this.add.graphics().setPosition(person.x * tile + 10, person.y * tile)
-          drawPerson(sprite, 'down', 0, person.look)
-          return npcCue(nameMarker(this, person, person.name))
+          residentSprite(person, person.look)
+          return marker(person.id, person, person.name)
         }
         cues = {
           bakery: resident(neighbours[0]),
@@ -179,8 +202,8 @@ export function mountVillage(parent: HTMLElement, initial: VillagePosition, look
           festival: resident(neighbours[2]),
           cafe: resident(neighbours[3]),
           konbini: resident(neighbours[4]),
-          sensei: npcCue(nameMarker(this, teacher, 'Sensei')),
-          aoi: npcCue(nameMarker(this, guide, 'Aoi')),
+          sensei: marker('sensei', teacher, 'Sensei'),
+          aoi: marker('aoi', guide, 'Aoi'),
           'lower-sign': signCue(1),
           'upper-sign': signCue(0),
         }
@@ -205,6 +228,16 @@ export function mountVillage(parent: HTMLElement, initial: VillagePosition, look
     },
   })
   return {
+    updateSquare(mode: Light, done: string[], unlocked: boolean) {
+      light?.(mode)
+      for (const [id, badge] of badges) {
+        const locked = id === 'sensei' ? !unlocked : id === 'aoi' && !trailOpen
+        const complete = done.includes(id)
+        badge.setVisible(!locked)
+        const symbol = complete ? '✓' : '!'
+        if (badge.text !== symbol) badge.setText(symbol).setBackgroundColor(complete ? '#91e6ca' : '#ffda87')
+      }
+    },
     showPeers(players: VillagePeer[]) {
       if (!avatar) return
       const scene = avatar.scene
