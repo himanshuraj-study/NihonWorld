@@ -1,4 +1,5 @@
 import { LessonScene } from './LessonScene.tsx'
+import { StudyDeck } from './StudyDeck.tsx'
 import { StrokeOrder, type StrokeKanji } from './StrokeOrder.tsx'
 import { useEffect, useRef, useState } from 'react'
 import { buildKanjiPractice, kanjiLessons, scoreKanjiPractice, type KanjiQuestion } from './kanjiStarter.ts'
@@ -232,7 +233,8 @@ export function KanjiStarter({ owner, screen, onScreen }: {
         <p>Start with the word in gold. Say it, cover the reading and try the sentence. On readings in katakana often occur in compounds. Kun readings in hiragana often occur in standalone words or with kana endings. These are selected readings. A dash means no example of that type is taught here.</p>
       </details>
     </div>
-    <ul className="library-grid word-list kanji-cards">
+    <StudyDeck key={lesson.id} className="library-grid word-list kanji-cards" label={lesson.title} stroke={strokeKanji}
+      labels={lesson.cards.map(card => card.character)} onMove={() => setStrokeKanji(undefined)}>
       {lesson.cards.map(card => <li className="library-card" key={card.id}>
         <div className="study-pair">
           <strong className="kanji-character" lang="ja">{card.character}</strong>
@@ -250,7 +252,7 @@ export function KanjiStarter({ owner, screen, onScreen }: {
             setStrokeKanji(strokeKanji === card.character ? undefined : card.character)
           }}>Stroke order</button>
       </li>)}
-    </ul>
+    </StudyDeck>
     {strokeKanji && <StrokeOrder key={strokeKanji} kana={strokeKanji} onClose={() => {
       setStrokeKanji(undefined)
       strokeTrigger.current?.focus()

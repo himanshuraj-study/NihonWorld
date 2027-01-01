@@ -5,6 +5,7 @@ import { supabase } from './auth.ts'
 import { KanaLessonPath } from './KanaLessonPath.tsx'
 import { usePronunciation } from './usePronunciation.ts'
 import { StrokeOrder, type StrokeKana } from './StrokeOrder.tsx'
+import { StudyDeck } from './StudyDeck.tsx'
 import { kanaMark, kanaRecordingPath } from './modifiedKana.ts'
 import { toKatakana } from './yoon.ts'
 import { rhythmLesson, rhythmRecordingPath } from './kanaRhythm.ts'
@@ -223,7 +224,8 @@ export function KatakanaLessons({ owner, screen, onScreen, onHome }: {
     <button className="romaji" aria-controls="kana-cards" onClick={() => setRomaji(value => !value)}>
       {romaji ? 'Hide Romaji' : 'Show Romaji'}
     </button>
-    <ul id="kana-cards" className="kana-grid" aria-label={lessonTitle}>
+    <StudyDeck key={row.id} id="kana-cards" className="kana-grid" label={lessonTitle} stroke={strokeKana}
+      labels={row.cards.map(card => card.kana)} onMove={() => { pronunciation.stop(); setStrokeKana(undefined) }}>
       {row.cards.map(card => <li key={card.kana} className="kana-card">
         <strong className="kana" lang="ja">{card.kana}</strong>
         {romaji && <strong className="reading-hint">{card.reading}</strong>}
@@ -240,7 +242,7 @@ export function KatakanaLessons({ owner, screen, onScreen, onHome }: {
             onClick={() => setStrokeKana(card.kana as StrokeKana)}>Stroke order</button>}
         </div>
       </li>)}
-    </ul>
+    </StudyDeck>
     {row.id === 'hiragana-final-kana' && <p><span lang="ja">ヲ</span> is usually pronounced “o” in modern Japanese. The chart uses “wo” to distinguish it from <span lang="ja">オ</span>.</p>}
     {!pronunciation.source && pronunciation.message && <p className="notice" role="status">{pronunciation.message}</p>}
     {rhythm && <KanaRhythmListening key={row.id} pairs={rhythm.listening.katakana} pronunciation={pronunciation} />}

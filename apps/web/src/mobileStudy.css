@@ -1,0 +1,61 @@
+.mobile-library-select { display: none; }
+.deck-more { width: 100%; margin-top: 12px; }
+.deck-controls {
+  scroll-margin-top: 16px;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+  margin: 14px 0 10px;
+  color: #ffdfbf;
+  font-size: .88rem;
+  font-weight: 600;
+}
+.deck-controls button { padding: 6px 9px; }
+.deck-strip {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.deck-strip button { flex: 1; padding: 4px; font-size: 1.15rem; min-width: 44px; }
+.deck-strip button[aria-pressed=true] { background: var(--pink); color: var(--plum); font-weight: bold; }
+@media (max-width: 780px) {
+  .learning-library .library-header nav { display: none; }
+  .learning-library .library-header { display: grid; grid-template-columns: 1fr 1fr; margin: 10px 0; }
+  .learning-library .library-header button { grid-area: 1 / 1; padding-inline: 4px; }
+  .mobile-library-select {
+    display: block; min-width: 0; width: 100%; min-height: 44px;
+    border: 1px solid var(--control-border); border-radius: 12px;
+    background: var(--plum); color: var(--pink); font: inherit; padding: 6px;
+  }
+  .learning-library .library-hero { padding: 16px; }
+  .learning-library .library-hero h1 { font-size: 1.85rem; }
+  .learning-library .library-hero p { font-size: .91rem; }
+  .learning-library .library-section { margin-top: 16px; }
+  .learning-library .kanji-map { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px; }
+  .learning-library .kanji-map button { padding: 9px; min-height: 0; gap: 3px; overflow-wrap: anywhere; }
+  .learning-library .kanji-map b { font-size: .95rem; }
+  .learning-library .kanji-map span { letter-spacing: 0; }
+  .learning-library .lexicon li { padding: 14px; gap: 5px; }
+  .learning-library .lexicon li > strong { font-size: 1.4rem; }
+  .learning-library .kanji-practice { padding: 14px; gap: 10px; }
+  .kanji-practice .kanji-choices { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .kanji-practice .kanji-choices button { padding-inline: 5px; overflow-wrap: anywhere; }
+  main.welcome.study { padding: 15px; margin-top: 10px; }
+  main.study h1 { font-size: 1.65rem; margin: 6px 0 10px; }
+  main.study .notice { padding: 10px; margin-block: 10px; }
+  main.study .kana-grid { margin: 8px 0 14px; grid-template-columns: minmax(0,1fr); }
+  main.study .kana-card { padding: 8px; gap: 3px; }
+  main.study .kana-card .example { margin-top: 4px; padding-top: 4px; }
+  main.study .kana-card .audio-actions { margin-top: 8px; }
+  main.study .prompt.kana { margin: 12px 0; padding: 12px; font-size: clamp(2.5rem,12vw,4rem); }
+  main.study [aria-label="Answer options"] {
+    display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px;
+  }
+  main.study [aria-label="Answer options"] button { min-height: 48px; padding: 5px; font-size: 1.1rem; overflow-wrap: anywhere; }
+  main.study [aria-label="Answer options"] button:last-child:nth-child(odd) { grid-column: 1/-1; }
+  main.study .actions { margin-top: 12px; gap: 8px; }
+  main.study .actions button { flex: auto; padding: 8px; }
+}
