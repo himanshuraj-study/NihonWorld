@@ -69,3 +69,22 @@
   .mx blockquote { padding: 10px; line-height: 1.6; }
   .mx-hero { background-image: linear-gradient(90deg,#190e29ee,#23132c99),url('/dusk.png'); }
 }
+
+.mx-metrics {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: 6px;
+}
+.mx-metrics span {
+  background: #382b47;
+  border-radius: 12px;
+  text-align: center;
+  font-size: .85rem;
+  padding: 12px 2px;
+}
+.mx-metrics b { display: block; font-size: clamp(1rem,4vw,1.7rem); color: var(--mint); }
+.mx-history .mx-layout > div { min-width: 0; }
+.mx-history .mx-layout strong { display: block; margin-bottom: 12px; }
+.mx-history .mx-layout .mx-row { text-transform: capitalize; }
+.mx-history .mx-layout progress { display: block; margin-block: 4px 12px; }
+.mx-history summary progress { accent-color: #ffb6d1; }

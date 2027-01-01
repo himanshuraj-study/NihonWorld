@@ -3,8 +3,10 @@ import type { LibraryView } from './LearningLibrary.tsx'
 import { levels, official } from './jlpt.ts'
 import { papers, sections, remaining, report, type Level, type Skill } from './mockPaper.ts'
 import './mockExam.css'
+import { MockHistory } from './MockHistory.tsx'
 
 type Attempt = {
+  resultId?: string
   level: Level
   part: number
   deadline: number
@@ -81,7 +83,8 @@ export default function MockExam({ owner, home, learn }: {
   }
   function finish() {
     showReview(false)
-    if (run) save({ ...run, deadline: 0, part: part + 1 })
+    if (run) save({ ...run, deadline: 0, part: part + 1,
+      resultId: owner && part + 1 === sections.length ? crypto.randomUUID() : undefined })
   }
   function body() {
     if (!run) return <>
@@ -107,6 +110,7 @@ export default function MockExam({ owner, home, learn }: {
           <a href={official.guide} target="_blank" rel="noreferrer">Official JLPT guide ↗</a>
         </section>
       </div>
+      {owner && <MockHistory key={level} owner={owner} level={level} />}
     </>
     const { answers, flags } = run
     if (!section) {
@@ -134,6 +138,7 @@ export default function MockExam({ owner, home, learn }: {
             </div>)}
           </section>
         </div>
+        {owner && run.resultId && <MockHistory key={run.resultId} owner={owner} level={level} attempt={run.resultId} answers={answers} />}
         <section><div className="mx-row"><h2>Answer review</h2>
           <select aria-label="Filter answers" value={filter} onChange={e => select(e.target.value as typeof filter)}>
             {['All','Missed',...scores.map(s => s.skill)].map(f => <option key={f}>{f}</option>)}
@@ -208,9 +213,9 @@ export default function MockExam({ owner, home, learn }: {
       {!run && <button onClick={() => learn('jlpt')}>Exam guide</button>}</div>
     {storageError && <p role="alert">Storage unavailable. Stay on this page to keep your answers.</p>}
     {body()}
-    {!storageError && <p>Progress stays in this tab until you close it or start another paper.</p>}
+    {!storageError && <p>{owner ? 'Full papers sync to your account. Individual answers and unfinished papers stay in this tab.' : 'Progress stays in this tab until you close it or start another paper.'}</p>}
     {run && section && <details><summary>End attempt early</summary>
-      <p>All remaining questions will be marked unanswered.</p>
+      <p>All remaining questions will be marked unanswered. Early exits do not count toward exam history.</p>
       <button onClick={() => { showReview(false); save({...run, deadline:0, part: sections.length}) }}>End and mark paper</button>
     </details>}
   </main>
