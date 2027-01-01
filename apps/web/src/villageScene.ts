@@ -150,6 +150,25 @@ export function mountVillage(parent: HTMLElement, initial: VillagePosition, look
         const signCue = (row: number) => this.add.graphics().setDepth(3).setVisible(false)
           .lineStyle(3, 0xffdf9f).strokeRoundedRect(openTrailSign.x - 3, row * tile + 1, openTrailSign.width + 6, 32, 5)
         const resident = (person: Neighbour) => {
+          if (person.id === 'cafe' || person.id === 'konbini') {
+            const cafe = person.id === 'cafe'
+            const stall = this.add.graphics().setPosition(person.x * tile + 24, person.y * tile)
+            const rect = (x: number, y: number, w: number, h: number, color: number) =>
+              stall.fillStyle(color).fillRect(x, y, w, h)
+            rect(-47, -42, 94, 88, 0x381d38)
+            rect(-42, -35, 84, 72, 0x91504a)
+            rect(-37, -30, 74, 58, 0xffcf85)
+            rect(-44, 8, 88, 29, 0x633448)
+            rect(-46, 6, 92, 6, 0xffb368)
+            for (let i = 0; i < 9; i++) {
+              const color = i % 2 ? 0xffebbb : cafe ? 0xea647b : 0x309580
+              rect(-54 + i * 12, -50, 12, 16, color)
+              rect(-53 + i * 12, -34, 10, 4, color)
+            }
+            this.add.text(person.x * tile + 24, person.y * tile - 60, cafe ? 'CAFÉ' : 'KONBINI', {
+              fontSize: '16px', fontStyle: 'bold', color: '#ffe8ac', backgroundColor: '#381d38',
+            }).setOrigin(.5)
+          }
           const sprite = this.add.graphics().setPosition(person.x * tile + 10, person.y * tile)
           drawPerson(sprite, 'down', 0, person.look)
           return npcCue(nameMarker(this, person, person.name))
@@ -158,6 +177,8 @@ export function mountVillage(parent: HTMLElement, initial: VillagePosition, look
           bakery: resident(neighbours[0]),
           garden: resident(neighbours[1]),
           festival: resident(neighbours[2]),
+          cafe: resident(neighbours[3]),
+          konbini: resident(neighbours[4]),
           sensei: npcCue(nameMarker(this, teacher, 'Sensei')),
           aoi: npcCue(nameMarker(this, guide, 'Aoi')),
           'lower-sign': signCue(1),

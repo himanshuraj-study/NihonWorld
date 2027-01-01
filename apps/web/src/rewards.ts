@@ -4,6 +4,7 @@ import { passedGrammar, type GrammarAttempt } from './grammar.ts'
 import { validCompletions, sceneXp, sceneBadges, type Completion } from './conversationRewards.ts'
 import { defaultLook, type Look } from './avatar.ts'
 import { noticeboardQuest, trailQuest } from './noticeboardQuest.ts'
+import { sideQuestXp } from './neighbours.ts'
 
 export type ActivityDay = { source: 'lesson' | 'noticeboard' | 'trail'; activity_day: number }
 
@@ -84,12 +85,16 @@ export function activityWeek(days: number[], today = localDay()) {
 }
 
 export function guestRewards(completed: number, days: number[], history: PracticeSession[], questXp: number, trailXp = 0,
-  duel = { xp: 0, firstDuel: false }, scenes: Completion[] = [], grammar: GrammarAttempt[] = []) {
+  duel = { xp: 0, firstDuel: false }, scenes: Completion[] = [], grammar: GrammarAttempt[] = [],
+  stamps: { quest_id: string; activity_day: number }[] = []) {
+  const stampDays = new Map(stamps.map(row => [row.quest_id, row.activity_day]))
+  days = days.concat([...stampDays.values()])
   const passed = passedGrammar(grammar)
   const finished = validCompletions(scenes)
   const { rewardedSessions } = practiceTimeline(history)
   const challenges = challengeDays(history).size
   const xp = (completed + passed.length) * 20 + rewardedSessions * 10 + questXp + trailXp + duel.xp + challenges * challengeBonus + finished.length * sceneXp
+    + stampDays.size * sideQuestXp
   let level = 1
   let remaining = xp
   let target = 100

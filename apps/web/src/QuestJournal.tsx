@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { loadQuestReward } from './guestProgress.ts'
 import { accountQuest } from './accountVillage.ts'
-import { neighbours, hasStamp } from './neighbours.ts'
+import { neighbours, sideQuestXp } from './neighbours.ts'
+import { useStamps } from './sideQuestSync.ts'
 import './villagePhone.css'
 import { journal, questStatus } from './questJournal.ts'
 import { isLessonUnlocked, lessons, type LessonId } from './vowels.ts'
@@ -14,6 +15,7 @@ export function QuestJournal({ owner, completed, onVisit, onLesson, onClose }: {
   onClose: () => void
 }) {
   const title = useRef<HTMLHeadingElement>(null)
+  const stamps = useStamps(owner)
   const [earned, setEarned] = useState<string[]>()
   const [failed, setFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
@@ -66,10 +68,14 @@ export function QuestJournal({ owner, completed, onVisit, onLesson, onClose }: {
         </>}
       <section className="stamp-book">
         <h2>Side quests</h2>
-        <p>Tap a villager’s name in the square to walk over. Collect stamps on this device. These quests give no XP.</p>
+        <p>Tap a villager’s name in the square to walk over. {owner
+          ? 'Earn ' + sideQuestXp + ' XP once per side quest on your account.'
+          : 'Guest stamps stay on this device. Play while signed in to earn XP.'}</p>
+        {stamps.failed && <p role="alert">Couldn’t load account stamps. Reopen the journal to retry.</p>}
         {neighbours.map(person => <div key={person.id}>
           <strong>{person.stamp} {person.title}</strong>
-          <p>{person.name} · {hasStamp(owner, person.id) ? 'Stamp collected' : 'Ready to play'}</p>
+          <p>{person.name} · {stamps.earned(person.id) ? '✓ Account stamp · +' + sideQuestXp + ' XP'
+            : stamps.collected(person.id) ? owner ? 'Local stamp · Replay for account credit' : 'Stamp collected' : 'Ready to play'}</p>
         </div>)}
       </section>
       <div className="actions">

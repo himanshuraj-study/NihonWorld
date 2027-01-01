@@ -1,6 +1,21 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { neighbours, stampKey } from '../src/neighbours.ts'
+import { guestRewards, localDay } from '../src/rewards.ts'
+import { readFileSync } from 'node:fs'
+
+test('side quest keys match the server and a replay never duplicates XP or unlocks story badges', () => {
+  const sql = readFileSync(new URL('../../../supabase/migrations/20270101000100_side_quests.sql', import.meta.url), 'utf8')
+  for (const npc of neighbours) {
+    const answers = npc.tasks.map(task => "'" + task[1] + "'").join(',')
+    assert.ok(sql.includes("when '" + npc.id + "' then expected := array[" + answers + "]"))
+  }
+  const stamps = neighbours.map(n => ({ quest_id: n.id, activity_day: localDay() }))
+  const stats = guestRewards(0, [], [], 0, 0, undefined, [], [], stamps.concat(stamps))
+  assert.equal(stats.xp, 150)
+  assert.deepEqual(stats.activityDays, [localDay()])
+  assert.ok(!stats.badges.includes('Noticeboard restored'))
+})
 import { walkTo, guide, teacher, villageStart, beside, moveInVillage, trailStop } from '../src/villageMap.ts'
 
 test('automatic routes reach every resident without walking through anyone or the closed trail', () => {
