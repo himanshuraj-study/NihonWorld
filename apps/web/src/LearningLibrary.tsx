@@ -3,6 +3,7 @@ import type { ChapterPage } from './StudyLibrary.tsx'
 import type { ReadingPage } from './ReadingRoom.tsx'
 import type { JlptPage } from './JlptCentre.tsx'
 import { KanjiStarter } from './KanjiStarter.tsx'
+import { StudyDeck } from './StudyDeck.tsx'
 import { GrammarLessons } from './GrammarLessons.tsx'
 import { Reading } from './Reading.tsx'
 import { Listening } from './Listening.tsx'
@@ -85,6 +86,11 @@ export function LearningLibrary({ owner, screen, onNavigate, onScreen, onReturn,
 
   return <main className="dashboard learning-library">
     <header className="library-header">
+      <select className="mobile-library-select" aria-label="Learning library" value={view}
+        onChange={event => onNavigate(event.target.value as LibraryView)}>
+        {!tabs.some(([id]) => id === view) && <option value={view}>{title}</option>}
+        {tabs.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+      </select>
       <button onClick={onReturn}>← Back to learning</button>
       <nav aria-label="Learning library">
         {tabs.map(([id, label]) => <button key={id} onClick={() => onNavigate(id)}
@@ -200,7 +206,7 @@ function VocabularyList({ query, onQuery }: { query: string; onQuery: (query: st
     </div>
     <p role="status">{results.length} of {vocabulary.length} words{recall && ' · Read each word aloud, then reveal its meaning.'}</p>
     {results.length === 0 ? <p>No matches. Try another spelling or clear the filters.</p> :
-      <ul className="library-grid word-list" key={filter + ':' + query}>
+      <StudyDeck className="library-grid word-list" label="Vocabulary" key={filter + ':' + query}>
         {results.map(item => {
           const answer = <div className="word-answer">
             <span lang={item.script === 'kanji' ? 'ja' : undefined}>{item.reading}</span>
@@ -217,6 +223,6 @@ function VocabularyList({ query, onQuery }: { query: string; onQuery: (query: st
             {recall ? <details><summary>Reading &amp; meaning</summary>{answer}</details> : answer}
           </li>
         })}
-      </ul>}
+      </StudyDeck>}
   </section>
 }

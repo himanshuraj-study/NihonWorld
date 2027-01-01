@@ -43,6 +43,7 @@ import { rhythmLesson, rhythmRecordingPath } from './kanaRhythm.ts'
 import { JumpToRhythmListening, KanaRhythmListening } from './KanaRhythmListening.tsx'
 import { useScreenHistory } from './useScreenHistory.ts'
 import './mobileHome.css'
+import { StudyDeck } from './StudyDeck.tsx'
 
 const copyrightYear = new Date().getFullYear()
 
@@ -789,7 +790,8 @@ function LearningApp({ user, accountNotice }: {
           }} aria-controls="kana-cards">
             {showRomaji ? 'Hide Romaji' : 'Show Romaji'}
           </button>
-          <ul id="kana-cards" className="kana-grid" aria-label={lessonTitle}>
+          <StudyDeck key={lessonId} id="kana-cards" className="kana-grid" label={lessonTitle} stroke={strokeKana}
+            labels={cards.map(card => card.kana)} onMove={() => { pronunciation.stop(); setStrokeKana(null) }}>
             {cards.map(vowel => (
               <li className="kana-card" key={vowel.kana}
                 data-recalls={automatic ? Math.min(4, evidence.get(vowel.kana)?.recalls ?? 0) : 0}>
@@ -819,7 +821,7 @@ function LearningApp({ user, accountNotice }: {
                 </div>
               </li>
             ))}
-          </ul>
+          </StudyDeck>
           <div role="status">
             {!pronunciation.source && pronunciation.message && <p className="notice">{pronunciation.message}</p>}
           </div>
