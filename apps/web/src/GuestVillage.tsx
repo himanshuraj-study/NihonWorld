@@ -3,6 +3,10 @@ import type { Look } from './avatar.ts'
 import type { mountVillage } from './villageScene.ts'
 import { canTalkToTeacher, moveInVillage, nearGuide, stepDuration, teacher, trailStop, type Direction, type VillagePosition } from './villageMap.ts'
 import { lessons } from './vowels.ts'
+import { beside, guide, walkTo, villageSize } from './villageMap.ts'
+import { hasStamp, neighbours, type Neighbour } from './neighbours.ts'
+import { NeighbourQuest } from './NeighbourQuest.tsx'
+import './villagePhone.css'
 import { syncVillagePresence, type VillagePeer } from './villagePresence.ts'
 
 const keyDirections: Record<string, Direction | undefined> = {
@@ -12,9 +16,10 @@ const keyDirections: Record<string, Direction | undefined> = {
 const controls = [
   ['up', '↑'], ['left', '←'], ['down', '↓'], ['right', '→'],
 ] as const
+const residents = [{ ...teacher, name: 'Sensei' }, { ...guide, name: 'Aoi' }, ...neighbours]
 
 type GuestVillageProps = {
-  shared: boolean
+  owner: string | null
   look: Look
   position: VillagePosition
   onMove: (position: VillagePosition) => void
@@ -26,7 +31,11 @@ type GuestVillageProps = {
   onClose: () => void
 }
 
-export function GuestVillage({ shared, look, position, onMove, questUnlocked, trailOpen, ambienceEnabled, onGuide, onTalk, onClose }: GuestVillageProps) {
+export function GuestVillage({ owner, look, position, onMove, questUnlocked, trailOpen, ambienceEnabled, onGuide, onTalk, onClose }: GuestVillageProps) {
+  const shared = Boolean(owner)
+  const [visitor, setVisitor] = useState<Neighbour>()
+  const [destination, setDestination] = useState<(VillagePosition & { name: string })>()
+  const neighbour = neighbours.find(n => beside(n, position))
   const [revealed, setRevealed] = useState(false)
   const stop = trailOpen ? trailStop(position) : null
   const word = stop === null ? null : lessons['hiragana-k-row'].cards[stop === 0 ? 1 : 4]
@@ -45,7 +54,7 @@ export function GuestVillage({ shared, look, position, onMove, questUnlocked, tr
   const nearby = canTalkToTeacher(position)
   const interaction = word ? (stop === 0 ? 'lower-sign' : 'upper-sign')
     : atGuide ? (trailOpen ? 'aoi' : null)
-      : nearby && questUnlocked ? 'sensei' : null
+      : nearby && questUnlocked ? 'sensei' : neighbour?.id ?? null
   const currentInteraction = useRef<Parameters<ReturnType<typeof mountVillage>['markInteraction']>[0]>(interaction)
 
   useEffect(() => {
@@ -152,7 +161,21 @@ export function GuestVillage({ shared, look, position, onMove, questUnlocked, tr
   const repeatTimer = useRef<number | undefined>(undefined)
   const [heldDirection, setHeldDirection] = useState<Direction | null>(null)
 
+  useEffect(() => {
+    if (!destination) return
+    const next = walkTo(position, destination, trailOpen)?.[0]
+    const timer = window.setTimeout(() => {
+      if (!next) return setDestination(undefined)
+      currentPosition.current = next
+      lastStep.current = performance.now()
+      setRevealed(false)
+      onMove(next)
+    }, Math.max(0, lastStep.current + stepDuration + 15 - performance.now()))
+    return () => window.clearTimeout(timer)
+  }, [destination, position, trailOpen, onMove])
+
   function move(direction: Direction) {
+    setDestination(undefined)
     if (performance.now() - lastStep.current < stepDuration) return
     const next = moveInVillage(currentPosition.current, direction, trailOpen)
     if (next === currentPosition.current) return
@@ -196,6 +219,17 @@ export function GuestVillage({ shared, look, position, onMove, questUnlocked, tr
     setHeldDirection(null)
   }
 
+  function visit(person: typeof residents[number]) {
+    if (!beside(position, person)) {
+      setDestination(person)
+      return
+    }
+    setDestination(undefined)
+    if ('id' in person) setVisitor(person)
+    else if (person.name === 'Sensei' && questUnlocked) onTalk()
+    else if (person.name === 'Aoi' && trailOpen) onGuide()
+  }
+
   function playKey(event: KeyboardEvent<HTMLDivElement>) {
     if (event.altKey || event.ctrlKey || event.metaKey) return
     const direction = keyDirections[event.key]
@@ -203,7 +237,12 @@ export function GuestVillage({ shared, look, position, onMove, questUnlocked, tr
       event.preventDefault()
       move(direction)
     }
-    if (event.key === 'Enter' && word) {
+    if (event.key === 'Enter' && destination) return
+    if (event.key === 'Enter' && neighbour) {
+      event.preventDefault()
+      setDestination(undefined)
+      setVisitor(neighbour)
+    } else if (event.key === 'Enter' && word) {
       event.preventDefault()
       setRevealed(true)
     } else if (event.key === 'Enter' && interaction === 'aoi') {
@@ -224,7 +263,8 @@ export function GuestVillage({ shared, look, position, onMove, questUnlocked, tr
         </div>
         <button onClick={onClose}>Back to lessons</button>
       </header>
-      <p id="village-help">Move with the arrow keys, WASD, or the pad. Press Enter on the map to use a highlighted interaction.</p>
+      <p id="village-help">Tap a villager or their name to walk over. Hold an arrow to move.
+        <span> Use WASD or arrow keys and press Enter to interact.</span></p>
       <button className="ambience-toggle" disabled={!ambienceEnabled} aria-pressed={playingAmbience} onClick={() => void toggleAmbience()}>
         {playingAmbience ? '♫ Village ambience on · turn off' : ambienceEnabled ? '♫ Play village ambience' : 'Village ambience is off in settings'}
       </button>
@@ -235,6 +275,14 @@ export function GuestVillage({ shared, look, position, onMove, questUnlocked, tr
         role="region"
         aria-label="Village map"
         aria-describedby="village-help village-position"
+        onClick={event => {
+          const rect = parent.current?.querySelector('canvas')?.getBoundingClientRect()
+          if (!rect || !rect.width || !rect.height) return
+          const x = (event.clientX - rect.left) * villageSize.columns / rect.width
+          const y = (event.clientY - rect.top) * villageSize.rows / rect.height
+          const hit = residents.find(npc => Math.abs(x - npc.x - .5) < .95 && Math.abs(y - npc.y - .2) < 1)
+          if (hit) visit(hit)
+        }}
         onKeyDown={playKey}
       />
       {mapState === 'loading' && <p role="status">Loading the village map…</p>}
@@ -251,7 +299,9 @@ export function GuestVillage({ shared, look, position, onMove, questUnlocked, tr
           ))}
         </div>
         <section className="village-interaction" aria-label="Nearby activity">
-          {word ? (
+          {destination ? <button onClick={() => setDestination(undefined)}>Walking to {destination.name} · Stop</button>
+            : neighbour ? <><p>{neighbour.stamp} {neighbour.title}</p>
+              <button className="village-talk" onClick={() => setVisitor(neighbour)}>Talk to {neighbour.name}</button></> : word ? (
             <div className="trail-reading">
               <p className="trail-stop-label">North trail · Stop {stop === 0 ? '1' : '2'} of 2</p>
               <p className="trail-reading-word" lang="ja">{word.word}</p>
@@ -269,7 +319,7 @@ export function GuestVillage({ shared, look, position, onMove, questUnlocked, tr
               ? 'Follow the north path to meet Aoi, or walk up to Sensei.'
               : 'Walk up to Sensei in front of the school. Pass the K-row assessment to open the north trail.')}
           </p>}
-          {word ? <button className="village-talk" aria-controls="trail-reading-answer" aria-expanded={revealed} onClick={() => setRevealed(!revealed)}>
+          {destination || neighbour ? null : word ? <button className="village-talk" aria-controls="trail-reading-answer" aria-expanded={revealed} onClick={() => setRevealed(!revealed)}>
             {revealed ? 'Hide reading' : 'Reveal reading'}
           </button> : interaction === 'aoi' ? (
             <button className="village-talk" onClick={onGuide}>Talk to Aoi</button>
@@ -278,6 +328,19 @@ export function GuestVillage({ shared, look, position, onMove, questUnlocked, tr
           ) : null}
         </section>
       </div>
+      <nav className="village-visits" aria-label="Walk to a villager">
+        <b>Walk to a villager</b>
+        <div>{residents.map(person =>
+          <button key={person.name} aria-pressed={destination?.name === person.name || (!destination && beside(position, person))}
+            onClick={() => visit(person)}>
+            <span aria-hidden="true">{'stamp' in person ? person.stamp : person.name === 'Aoi' ? '🌸' : '📜'}</span>
+            {person.name}{'id' in person && hasStamp(owner, person.id) && ' ✓'}
+          </button>)}</div>
+      </nav>
+      {visitor && <NeighbourQuest person={visitor} owner={owner} close={() => {
+        setVisitor(undefined)
+        parent.current?.focus({ preventScroll: true })
+      }} />}
       <p id="village-position" className="village-position">
         Your tile · Column {position.x + 1}, row {position.y + 1}. Teacher · Column {teacher.x + 1}, row {teacher.y + 1}.
       </p>

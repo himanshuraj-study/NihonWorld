@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { loadQuestReward } from './guestProgress.ts'
 import { accountQuest } from './accountVillage.ts'
+import { neighbours, hasStamp } from './neighbours.ts'
+import './villagePhone.css'
 import { journal, questStatus } from './questJournal.ts'
 import { isLessonUnlocked, lessons, type LessonId } from './vowels.ts'
 
@@ -62,6 +64,14 @@ export function QuestJournal({ owner, completed, onVisit, onLesson, onClose }: {
           })}
           </div>
         </>}
+      <section className="stamp-book">
+        <h2>Side quests</h2>
+        <p>Tap a villager’s name in the square to walk over. Collect stamps on this device. These quests give no XP.</p>
+        {neighbours.map(person => <div key={person.id}>
+          <strong>{person.stamp} {person.title}</strong>
+          <p>{person.name} · {hasStamp(owner, person.id) ? 'Stamp collected' : 'Ready to play'}</p>
+        </div>)}
+      </section>
       <div className="actions">
         <button className="primary" onClick={onVisit}>Enter village</button>
         <button onClick={onClose}>Back to lessons</button>

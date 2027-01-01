@@ -1,5 +1,7 @@
 # NihonWorld product requirements
 
+School square (#97). Provide touch navigation to villagers alongside the directional pad and keyboard. Hana, Ren and Yui offer replayable language side quests, with device-local stamps separated by account and guest. These optional exercises do not affect XP, streaks or the two synced story quests.
+
 Mobile study (#93). At dashboard phone widths, show one kana or kanji card at a time with direct selection, five vocabulary results per page and compact quiz controls. Keep all cards visible on desktop and share scoring and lesson progress.
 
 Mobile dashboard (#91). At 780 CSS pixels and below, keep the current lesson, due reviews, writing systems and quick links on Home. Use bottom navigation for Home, Learn, Village, Tools and Progress. Learn groups the daily plan and expandable Hiragana path. Preserve desktop navigation and share account, guest and lesson state across layouts.
