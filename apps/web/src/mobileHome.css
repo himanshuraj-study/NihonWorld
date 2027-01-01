@@ -1,0 +1,67 @@
+[data-phone] .phone-only { display: none; }
+
+@media (max-width: 780px) {
+  html:has([data-phone]) { scroll-padding-bottom: calc(88px + env(safe-area-inset-bottom)); }
+  body:has([data-phone]) { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+  [data-phone]:focus { outline: none; }
+  [data-phone] .mast { min-height: 62px; padding: 6px 0; }
+  [data-phone] .home-menu nav { max-height: 65dvh; overflow: auto; }
+  [data-phone] .home-footer,
+  [data-phone]:not([data-phone="Home"]) .panorama,
+  [data-phone]:not([data-phone="Tools"]) .guest-village-card,
+  [data-phone]:not([data-phone="Learn"]) :is(.daily-plan, #path, .kana-marks-link),
+  [data-phone]:not([data-phone="Progress"]) .columns > aside,
+  [data-phone]:is([data-phone="Home"],[data-phone="Tools"]) .columns,
+  [data-phone]:is([data-phone="Learn"],[data-phone="Progress"]) .library-shortcuts,
+  [data-phone]:is([data-phone="Progress"],[data-phone="Tools"]) .script-selector,
+  [data-phone="Home"] .library-shortcuts button:not(.books-link,.sensei-shortcut,.duel-link,.guide-link) { display: none; }
+
+  [data-phone]:not([data-phone="Home"]) .phone-heading { display: block; margin: 10px 0; font-size: 2rem; }
+  [data-phone] .panorama { padding: 20px; border-radius: 19px; }
+  [data-phone] .panorama h1 { margin: 6px 0; font-size: clamp(1.75rem,7vw,2.4rem); line-height: 1.05; }
+  [data-phone] .panorama .sample { font-size: 1rem; }
+  [data-phone] .panorama button { display: block; margin-top: 14px; font-size: .92rem; padding: 8px 14px; }
+  [data-phone="Home"] .phone-meter {
+    display: flex; width: 100%; align-items: center; gap: 10px;
+    background: transparent; border: none; padding: 4px; font-size: .86rem; color: #ffdbeb;
+  }
+  .phone-meter progress { flex: 1; min-width: 12px; width: 0; height: 10px; accent-color: var(--pink); }
+  [data-phone] .script-selector { margin-top: 4px; }
+  [data-phone] :is(.script-selector,.phone-shortcuts) h2 { margin: 0 0 8px; font-size: 1.25rem; }
+  [data-phone] :is(.script-options,.library-shortcuts) {
+    display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; margin-top: 0;
+  }
+  [data-phone] :is(.script-options,.library-shortcuts) button {
+    display: flex; flex-direction: column; justify-content: center; text-align: center;
+    padding: 10px 3px; gap: 5px; min-height: 82px; font-size: .86rem; line-height: 1.25;
+    border-radius: 15px; overflow-wrap: anywhere;
+  }
+  [data-phone] .script-symbol { font-size: 1.7rem; }
+  [data-phone] .library-glyph { width: 2.1em; font-size: 1.06rem; }
+  [data-phone] :is(.script-options,.library-shortcuts) small { display: none; }
+  [data-phone="Home"] .phone-shortcuts { display: flex; align-items: center; justify-content: space-between; margin-top: 6px; }
+  [data-phone] .phone-shortcuts h2 { margin-bottom: 0; }
+  .phone-shortcuts button { background: transparent; border: none; color: #ffc2db; padding: 0 4px; font-size: .9rem; }
+  [data-phone] .columns { margin-top: 16px; }
+  [data-phone] .phone-expand, [data-phone="Home"] .phone-review {
+    display: block; width: 100%; margin: 10px 0; color: #ffbfd7;
+  }
+  [data-phone] .phone-expand[aria-expanded="false"] + .lesson-list { display: none; }
+  [data-phone="Tools"] .guest-village-card { margin: 12px 0; padding: 16px; }
+  [data-phone="Tools"] .guest-village-card :is(p,small) { display: none; }
+  [data-phone="Progress"] .phone-account { display: flex; gap: 8px; margin-top: 14px; }
+  [data-phone] .phone-dock {
+    display: grid; grid-template-columns: repeat(5,minmax(0,1fr));
+    position: fixed; inset: auto 0 0; z-index: 4;
+    padding: 6px 2vw calc(6px + env(safe-area-inset-bottom));
+    border-top: 1px solid #704963; background: #21182dfc; box-shadow: 0 -6px 24px #140b222e;
+  }
+  .phone-dock button {
+    display: grid; justify-items: center; align-content: center; gap: 4px; min-height: 54px;
+    color: #d7c7de; background: transparent; border: none; padding: 4px 0;
+    font-size: clamp(.69rem,3vw,.83rem); line-height: 1.2; min-width: 0; overflow-wrap: anywhere;
+  }
+  .phone-dock svg { width: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
+  .phone-dock [aria-current] { color: #ffbad4; background: #462c44; font-weight: 700; }
+  .phone-dock button:focus-visible { outline-offset: -2px; }
+}
