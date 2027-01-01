@@ -1,0 +1,217 @@
+import { useEffect, useRef, useState } from 'react'
+import type { LibraryView } from './LearningLibrary.tsx'
+import { levels, official } from './jlpt.ts'
+import { papers, sections, remaining, report, type Level, type Skill } from './mockPaper.ts'
+import './mockExam.css'
+
+type Attempt = {
+  level: Level
+  part: number
+  deadline: number
+  index: number
+  answers: number[]
+  flags: boolean[]
+}
+const revision = {
+  Vocabulary: 'Cover the reading and say the word aloud. Write one phrase using it, then try again tomorrow.',
+  Grammar: 'Rewrite each missed sentence with the correct form. Change the subject or tense and say it again.',
+  Reading: 'Underline the words that prove the answer. Check dates, exceptions and changes of plan before choosing.',
+  Listening: 'Replay the missed clip without looking. Note who, when and where, then check the transcript and repeat.',
+}
+function restore(key: string): Attempt | null {
+  try {
+    const a = JSON.parse(sessionStorage.getItem(key) ?? 'null')
+    if (a && ['N5','N4'].includes(a.level) && a.answers?.length === 30 && a.flags?.length === 30 &&
+      Number.isFinite(a.deadline) && Number.isInteger(a.part) && a.part >= 0 && a.part <= sections.length &&
+      Number.isInteger(a.index) && papers[a.level as Level][a.index]) return a
+  } catch { /* Storage is optional. */ }
+  return null
+}
+function Clip({ id }: { id: string }) {
+  const [failed, fail] = useState(false)
+  const player = useRef<HTMLAudioElement>(null)
+  return <>
+    <audio ref={player} controls preload="metadata" aria-label="Japanese dialogue"
+      src={import.meta.env.BASE_URL + 'audio/ja/listening/' + id + '.wav'} onError={() => fail(true)} />
+    {failed && <p role="alert">Audio unavailable. <button onClick={() => { fail(false); player.current?.load() }}>Retry audio</button></p>}
+  </>
+}
+
+export default function MockExam({ owner, home, learn }: {
+  owner: string | null; home: () => void; learn: (view: LibraryView) => void
+}) {
+  const key = 'nihon.mock.v1.' + (owner ?? 'guest')
+  const [run, setRun] = useState(() => restore(key))
+  const [level, choose] = useState<Level>(run?.level ?? 'N5')
+  const [now, tick] = useState(Date.now)
+  const [review, showReview] = useState(false)
+  const [filter, select] = useState<Skill | 'All' | 'Missed'>('All')
+  const [storageError, warn] = useState(false)
+  const top = useRef<HTMLElement>(null)
+  const paper = papers[level]
+  const part = run?.part ?? 0
+  const section = sections[part]
+  const deadline = run?.deadline ?? 0
+  const seconds = remaining(deadline, now)
+  const expired = deadline > 0 && !seconds
+  const index = run?.index ?? 0
+  const item = paper[index]
+  useEffect(() => {
+    if (!deadline || expired) return
+    const timer = window.setInterval(() => tick(Date.now()), 250)
+    return () => window.clearInterval(timer)
+  }, [deadline, expired])
+  function save(next: Attempt | null) {
+    setRun(next)
+    try {
+      if (next) sessionStorage.setItem(key, JSON.stringify(next))
+      else sessionStorage.removeItem(key)
+    } catch { warn(true) }
+  }
+  useEffect(() => {
+    top.current?.querySelector('h1')?.focus({ preventScroll: true })
+    window.scrollTo(0, 0)
+  }, [index, part, review, expired, deadline])
+
+  function start() {
+    const time = Date.now()
+    tick(time)
+    save({ level, part, index: section.start, deadline: time + section.minutes * 60000,
+      answers: run?.answers ?? Array(30).fill(-1), flags: run?.flags ?? Array(30).fill(false) })
+  }
+  function finish() {
+    showReview(false)
+    if (run) save({ ...run, deadline: 0, part: part + 1 })
+  }
+  function body() {
+    if (!run) return <>
+      <header className="mx-hero">
+        <small>日本語能力試験　 /　Practice room</small>
+        <h1 tabIndex={-1}>JLPT mock exams</h1>
+        <p>30 questions · 25 minutes · Instant feedback after the paper</p>
+      </header>
+      <div className="mx-layout">
+        <section>
+          <h2>Choose your paper</h2>
+          {(['N5','N4'] as const).map(l => <button key={l} className="mx-level" aria-pressed={level === l} onClick={() => choose(l)}>
+            <b>{l}</b><span>{levels[l].target}</span>
+          </button>)}
+          <button className="primary" onClick={start}>Start {level} vocabulary →</button>
+          <p>6 minutes for this section. The timer keeps running if you leave.</p>
+        </section>
+        <section>
+          <h2>Exam plan</h2>
+          {sections.map(s => <div className="mx-row" key={s.name}><strong>{s.name}</strong><span>{s.end-s.start} Q · {s.minutes} min</span></div>)}
+          <p>Take a break between sections. When time runs out, your answers lock. Blanks earn zero.</p>
+          <p>Independent short mock. The full {level} test uses {levels[level].minutes.join(' / ')} minutes for these sections. We report raw marks, not official scaled scores.</p>
+          <a href={official.guide} target="_blank" rel="noreferrer">Official JLPT guide ↗</a>
+        </section>
+      </div>
+    </>
+    const { answers, flags } = run
+    if (!section) {
+      const scores = report(paper, answers)
+      const count = scores.reduce((n,s) => n+s.right,0)
+      const missed = scores.filter(s => s.misses.length)
+      return <>
+        <header className="mx-hero"><small>{level} / Practice result</small>
+          <h1 tabIndex={-1}>{count} / {paper.length} · {Math.round(count / paper.length * 100)}%</h1>
+          <p>{answers.filter(a => a < 0).length} unanswered · Raw marks only. This does not predict a JLPT pass.</p>
+        </header>
+        <div className="mx-layout">
+          <section><h2>Skill breakdown</h2>
+            {scores.map(s => <div key={s.skill}>
+              <div className="mx-row"><strong>{s.skill}</strong>{s.right} / {s.total}</div>
+              <progress aria-label={s.skill} max={s.total} value={s.right} />
+            </div>)}
+          </section>
+          <section><h2>Your revision plan</h2>
+            {!missed.length && <p>Perfect paper. Try a fresh set of <a href={official.questions}>official sample questions</a> without hints.</p>}
+            {missed.slice(0,2).map((s,i) => <div key={s.skill}>
+              <strong>{i ? 'Then' : 'Start with'} {s.skill.toLowerCase()} · Q{s.misses.map(n => n+1).join(', ')}</strong>
+              <p>{revision[s.skill]}</p>
+              <button onClick={() => learn(s.skill.toLowerCase() as LibraryView)}>Practise {s.skill.toLowerCase()} →</button>
+            </div>)}
+          </section>
+        </div>
+        <section><div className="mx-row"><h2>Answer review</h2>
+          <select aria-label="Filter answers" value={filter} onChange={e => select(e.target.value as typeof filter)}>
+            {['All','Missed',...scores.map(s => s.skill)].map(f => <option key={f}>{f}</option>)}
+          </select></div>
+          {filter === 'Missed' && !missed.length && <p>No missed answers.</p>}
+          {paper.map((q,i) => {
+            const ok = answers[i] === q.answer
+            if (filter !== 'All' && (filter === 'Missed' ? ok : filter !== q.skill)) return null
+            return <details key={level+i}>
+              <summary>{i+1}. {ok ? '✓ Correct' : answers[i] < 0 ? 'Skipped' : 'Missed'} · <span lang="ja">{q.prompt}</span></summary>
+              {q.recording && <Clip id={q.recording} />}
+              {q.passage && <p lang="ja">{q.passage}</p>}
+              <p>Your answer · <span lang="ja">{q.options[answers[i]] ?? 'Unanswered'}</span></p>
+              <strong>Correct · <span lang="ja">{q.options[q.answer]}</span></strong><p>{q.why}</p>
+            </details>
+          })}
+        </section>
+        <button onClick={() => { save(null); select('All') }}>Choose another paper</button>
+      </>
+    }
+    if (!deadline) return <section>
+      <small>{level} · Break · No timer running</small>
+      <h1 tabIndex={-1}>{section.name}</h1>
+      <p>{section.end-section.start} questions · {section.minutes} minutes. Your previous section is locked.</p>
+      {part === 2 && <><p>Check your volume with this sample. Each dialogue covers three questions. You can replay it.</p><Clip id={level === 'N5' ? 'weekend' : 'cafe'} /></>}
+      <button className="primary" onClick={start}>Start section →</button>
+    </section>
+    const numbers = paper.slice(section.start,section.end).map((_,i) => i+section.start)
+    const blanks = numbers.filter(i => answers[i] < 0).length
+    function go(i: number) {
+      if (run) save({ ...run, index: i })
+      showReview(false)
+    }
+    const submit = <button className="primary" onClick={finish}>{part === 2 ? 'Submit & see results' : 'Lock section & continue'}</button>
+    if (expired) return <section><h1 tabIndex={-1}>Time’s up</h1>
+      <p>{section.name} is locked. {blanks} unanswered.</p>{submit}</section>
+    return <>
+      <div className="mx-clock" data-low={seconds <= 60}>
+        <strong>{level} · {section.name}</strong>
+        <b role="timer">{Math.floor(seconds/60)}:{String(seconds%60).padStart(2,'0')}</b>
+        <progress aria-label="Questions answered" value={numbers.length-blanks} max={numbers.length} />
+      </div>
+      {review ? <section>
+        <h1 tabIndex={-1}>Check your answers</h1>
+        <p>{blanks} unanswered · {numbers.filter(i => flags[i]).length} flagged. Select a number to revisit it. Submitting locks this section.</p>
+        <div className="mx-map">{numbers.map(i => <button key={i} onClick={() => go(i)}
+          aria-label={'Question '+(i+1)+(answers[i]<0?', unanswered':', answered')+(flags[i]?', flagged':'')}>
+          {i+1} {answers[i]<0?'–':'✓'}{flags[i]?' ⚑':''}</button>)}</div>
+        {submit}
+      </section> : <section className="mx-question">
+        <div className="mx-row"><small>Question {index+1} / 30</small>
+          <button aria-pressed={flags[index]} onClick={() => save({...run, flags: flags.map((v,i) => i===index?!v:v)})}>{flags[index]?'⚑ Flagged':'⚐ Flag'}</button></div>
+        {item.recording ? <Clip key={item.recording} id={item.recording} /> : item.passage && <blockquote lang="ja">{item.passage}</blockquote>}
+        <h1 tabIndex={-1} lang="ja">{item.prompt}</h1>
+        <div className="mx-options" role="group" aria-label="Answer choices">
+          {item.options.map((o,i) => <button key={i} aria-pressed={answers[index]===i} lang="ja" onClick={() => {
+            if (Date.now() < deadline) save({...run, answers: answers.map((v,j) => j===index?i:v)})
+            else tick(Date.now())
+          }}><b>{String.fromCharCode(65+i)}</b>{o}</button>)}
+        </div>
+        <div className="mx-controls">
+          <button disabled={index===section.start} onClick={() => go(index-1)}>Back</button>
+          <button onClick={() => showReview(true)}>Review</button>
+          <button className="primary" onClick={() => index+1===section.end ? showReview(true) : go(index+1)}>
+            {index+1===section.end?'Check':answers[index]<0?'Skip':'Next'} →</button>
+        </div>
+      </section>}
+    </>
+  }
+  return <main className="mx" ref={top}>
+    <div className="mx-row"><button onClick={home}>← Learning</button>
+      {!run && <button onClick={() => learn('jlpt')}>Exam guide</button>}</div>
+    {storageError && <p role="alert">Storage unavailable. Stay on this page to keep your answers.</p>}
+    {body()}
+    {!storageError && <p>Progress stays in this tab until you close it or start another paper.</p>}
+    {run && section && <details><summary>End attempt early</summary>
+      <p>All remaining questions will be marked unanswered.</p>
+      <button onClick={() => { showReview(false); save({...run, deadline:0, part: sections.length}) }}>End and mark paper</button>
+    </details>}
+  </main>
+}

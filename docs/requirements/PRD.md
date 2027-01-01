@@ -290,3 +290,5 @@ Study Library editors manage free course outlines by level and subject. Saving a
 The dashboard shows distinct signed-in readers and download clickers across the library and per chapter, plus chapter counts by format, for the last 7 or 30 UTC calendar days including today. Exclude editor previews, draft activity and guests. Keep only the latest day per account, material and action. Prune entries outside the reporting window on new activity. The editor sees totals only. Opening a file does not establish that a student completed it. Reports must never block reading.
 
 On phones (#103), group player search and ID, friends, duel invitations and results into separate views. Keep the timer, kana and answer choices together during each duel round.
+
+The mock examination centre (#105) offers guests and members independent 30-question N5 and N4 practice papers. Each uses six minutes for vocabulary, fourteen for grammar and reading, and five for listening, with untimed breaks. Keep attempts in the current tab per learner. Mark blanks as zero, explain every answer and prioritise revision by accuracy. Never convert raw marks to JLPT pass predictions.

@@ -16,8 +16,9 @@ import { jlptCourses, searchVocabulary, vocabulary, vocabularyGroups, type Cours
 const StudyLibrary = lazy(() => import('./StudyLibrary.tsx'))
 const ReadingRoom = lazy(() => import('./ReadingRoom.tsx'))
 const JlptCentre = lazy(() => import('./JlptCentre.tsx'))
+const MockExam = lazy(() => import('./MockExam.tsx'))
 
-export type LibraryView = 'study' | 'foundations' | 'guide' | 'grammar' | 'reading' | 'listening' | 'kana-marks' | 'vocabulary' | 'courses' | 'katakana' | 'kanji' | 'jlpt' | CourseLevel
+export type LibraryView = 'study' | 'foundations' | 'guide' | 'grammar' | 'reading' | 'listening' | 'kana-marks' | 'vocabulary' | 'courses' | 'katakana' | 'kanji' | 'jlpt' | 'mock' | CourseLevel
 export type LibraryScreen = {
   view: LibraryView
   jlpt?: JlptPage
@@ -66,6 +67,9 @@ export function LearningLibrary({ owner, screen, onNavigate, onScreen, onReturn,
 
   useEffect(() => { heading.current?.focus() }, [view])
 
+  if (view === 'mock') return <Suspense fallback={<p role="status">Opening mock exams…</p>}>
+    <MockExam key={owner ?? 'guest'} owner={owner} home={onReturn} learn={onNavigate} />
+  </Suspense>
   if (view === 'jlpt') return <Suspense fallback={<p role="status">Opening the JLPT information centre…</p>}>
     <JlptCentre page={screen.jlpt} change={(jlpt, replace) => onScreen({ view, jlpt }, replace)}
       home={onReturn} learn={onNavigate} />
