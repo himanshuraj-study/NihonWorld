@@ -56,3 +56,27 @@
   .plan-steps svg { width: 2.35rem; }
   .plan-message { grid-column: 1; }
 }
+
+.plan-budget {
+  display: grid;
+  grid-template-columns: repeat(4,minmax(0,1fr));
+  gap: 6px;
+  max-width: 430px;
+}
+.plan-budget button { padding: 6px 2px; font-size: .9rem; min-height: 44px; }
+.plan-budget button[aria-pressed=true] {
+  color: #25182d;
+  background: #ffb3d0;
+  font-weight: 700;
+}
+.daily-plan .plan-note { margin: 10px 0; font-size: .85rem; color: #d7c4d9; }
+.plan-steps { grid-template-columns: repeat(auto-fit,minmax(min(100%,220px),1fr)); }
+.plan-more { display: flex; align-items: stretch; gap: 10px; flex-wrap: wrap; }
+.plan-more:not(:empty) { margin-top: 12px; }
+.plan-more > * { flex: 1 1 230px; }
+.plan-more > button { color: #ffe0a4; min-height: 44px; }
+.plan-more .plan-steps svg { width: 2rem; }
+@container (max-width: 540px) {
+  .daily-plan .plan-steps { grid-template-columns: minmax(0,1fr); }
+  .plan-budget button { font-size: .8rem; }
+}
