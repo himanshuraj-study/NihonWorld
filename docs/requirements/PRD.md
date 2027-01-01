@@ -1,5 +1,7 @@
 # NihonWorld product requirements
 
+Village visuals (#101). Use device-local dawn, day, dusk and night lighting with manual previews. Keep characters readable, mark available quests and collected side stamps, and respect reduced motion for resident and marker animations. Shop decoration leaves paths and rewards unchanged.
+
 School square (#97, #99). Keep touch navigation alongside the directional pad and keyboard. Hana, Ren, Yui, café host Mio and convenience store clerk Sora offer replayable side quests. Guests collect local stamps. The first verified completion per account and side quest earns a synced stamp, 30 XP and a study day. Older local stamps remain visible and require a replay for account credit. The two story quests remain unchanged.
 
 Mobile study (#93). At dashboard phone widths, show one kana or kanji card at a time with direct selection, five vocabulary results per page and compact quiz controls. Keep all cards visible on desktop and share scoring and lesson progress.

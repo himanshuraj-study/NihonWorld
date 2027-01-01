@@ -8,6 +8,7 @@ import { neighbours, type Neighbour } from './neighbours.ts'
 import { useStamps } from './sideQuestSync.ts'
 import { NeighbourQuest } from './NeighbourQuest.tsx'
 import './villagePhone.css'
+import { lighting, villageLight, type Light } from './villageLight.ts'
 import { syncVillagePresence, type VillagePeer } from './villagePresence.ts'
 
 const keyDirections: Record<string, Direction | undefined> = {
@@ -35,6 +36,13 @@ type GuestVillageProps = {
 export function GuestVillage({ owner, look, position, onMove, questUnlocked, trailOpen, ambienceEnabled, onGuide, onTalk, onClose }: GuestVillageProps) {
   const shared = Boolean(owner)
   const stamps = useStamps(owner)
+  const [lightingMode, setLightingMode] = useState<Light | 'Auto'>('Auto')
+  const [localLight, setLocalLight] = useState(() => villageLight(new Date().getHours()))
+  const mode = lightingMode === 'Auto' ? localLight : lightingMode
+  useEffect(() => {
+    const timer = window.setInterval(() => setLocalLight(villageLight(new Date().getHours())), 60000)
+    return () => window.clearInterval(timer)
+  }, [])
   const [visitor, setVisitor] = useState<Neighbour>()
   const [destination, setDestination] = useState<(VillagePosition & { name: string })>()
   const neighbour = neighbours.find(n => beside(n, position))
@@ -43,6 +51,12 @@ export function GuestVillage({ owner, look, position, onMove, questUnlocked, tra
   const word = stop === null ? null : lessons['hiragana-k-row'].cards[stop === 0 ? 1 : 4]
   const parent = useRef<HTMLDivElement>(null)
   const renderer = useRef<ReturnType<typeof mountVillage> | null>(null)
+  const done = neighbours.filter(person => stamps.collected(person.id)).map(person => person.id)
+  const display = useRef({ mode, done, questUnlocked })
+  useEffect(() => {
+    display.current = { mode, done, questUnlocked }
+    renderer.current?.updateSquare(mode, done, questUnlocked)
+  })
   const currentPosition = useRef(position)
   const peers = useRef<VillagePeer[]>([])
   const [peerCount, setPeerCount] = useState(0)
@@ -140,6 +154,8 @@ export function GuestVillage({ owner, look, position, onMove, questUnlocked, tra
       renderer.current = mount(parent.current, currentPosition.current, look, trailOpen, () => {
         if (!active) return
         renderer.current?.markInteraction(currentInteraction.current)
+        const settings = display.current
+        renderer.current?.updateSquare(settings.mode, settings.done, settings.questUnlocked)
         renderer.current?.showPeers(peers.current)
         setMapState('ready')
       })
@@ -267,9 +283,15 @@ export function GuestVillage({ owner, look, position, onMove, questUnlocked, tra
       </header>
       <p id="village-help">Tap a villager or their name to walk over. Hold an arrow to move.
         <span> Use WASD or arrow keys and press Enter to interact.</span></p>
-      <button className="ambience-toggle" disabled={!ambienceEnabled} aria-pressed={playingAmbience} onClick={() => void toggleAmbience()}>
-        {playingAmbience ? '♫ Village ambience on · turn off' : ambienceEnabled ? '♫ Play village ambience' : 'Village ambience is off in settings'}
-      </button>
+      <div className="square-toolbar">
+        <select aria-label="Village lighting" value={lightingMode} onChange={event => setLightingMode(event.target.value as Light | 'Auto')}>
+          <option value="Auto">Auto · {localLight}</option>
+          {Object.keys(lighting).map(name => <option key={name}>{name}</option>)}
+        </select>
+        <button className="ambience-toggle" disabled={!ambienceEnabled} aria-pressed={playingAmbience} onClick={() => void toggleAmbience()}>
+          {playingAmbience ? '♫ Sound on' : ambienceEnabled ? '♫ Play ambience' : '♫ Off in settings'}
+        </button>
+      </div>
       <div
         className="village-map"
         ref={parent}
@@ -336,6 +358,7 @@ export function GuestVillage({ owner, look, position, onMove, questUnlocked, tra
       </div>
       <nav className="village-visits" aria-label="Walk to a villager">
         <b>Walk to a villager</b>
+        <small className="square-key"><b>!</b> Quest available　<span>✓</span> Stamp collected</small>
         <div>{residents.map(person =>
           <button key={person.name} aria-pressed={destination?.name === person.name || (!destination && beside(position, person))}
             onClick={() => visit(person)}>
