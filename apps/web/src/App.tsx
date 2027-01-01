@@ -42,12 +42,22 @@ import { kanaMark, kanaRecordingPath } from './modifiedKana.ts'
 import { rhythmLesson, rhythmRecordingPath } from './kanaRhythm.ts'
 import { JumpToRhythmListening, KanaRhythmListening } from './KanaRhythmListening.tsx'
 import { useScreenHistory } from './useScreenHistory.ts'
+import './mobileHome.css'
 
 const copyrightYear = new Date().getFullYear()
 
 type Page = 'welcome' | 'lesson' | 'assessment' | 'result' | 'practice' | 'village' | 'journal' | 'quest' | 'trailQuest' | 'account' | 'tutor' | 'library' | 'players'
 type SaveStatus = 'idle' | 'saving' | 'saved' | 'error'
+const phoneTabs = [
+  ['Home', 'M3 10 12 3l9 7v11h-6v-7H9v7H3Z'],
+  ['Learn', 'M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14'],
+  ['Village', 'M2 4q10 3 20 0M4 10h16M7 6 6 21M17 6l1 15M12 6v4'],
+  ['Tools', 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z'],
+  ['Progress', 'M3 20h18M5 16v-5m7 5V4m7 12V8'],
+] as const
+type PhoneTab = Exclude<typeof phoneTabs[number][0], 'Village'>
 type Screen = {
+  phoneTab?: PhoneTab
   page: Page
   planRound?: PlanRound
   lessonId?: LessonId
@@ -191,9 +201,26 @@ function LearningApp({ user, accountNotice }: {
     }
   }
 
+  const phoneTab = route.phoneTab ?? 'Home'
+  const [showPath, setShowPath] = useState(false)
+  const dashboard = useRef<HTMLElement>(null)
+  useEffect(() => {
+    if (page === 'welcome' && window.matchMedia('(max-width: 780px)').matches) {
+      dashboard.current?.focus({ preventScroll: true })
+      window.scrollTo(0, 0)
+    }
+  }, [page, phoneTab])
+
+  function switchTab(tab: PhoneTab) {
+    if (menu.current) menu.current.open = false
+    if (tab === phoneTab) window.scrollTo(0, 0)
+    else navigate({ page: 'welcome', phoneTab: tab })
+  }
+
   function navigateHome(destination: 'learn' | 'practice' | 'village' | 'tutor' | 'journal' | 'players') {
     if (menu.current) menu.current.open = false
     if (destination === 'learn') {
+      if (window.matchMedia('(max-width: 780px)').matches) return switchTab('Learn')
       const path = document.getElementById('path')
       path?.focus()
       path?.scrollIntoView({ block: 'start' })
@@ -418,7 +445,7 @@ function LearningApp({ user, accountNotice }: {
     const lessonAction = courseComplete ? 'Review vowels' : accountTarget?.resume ? 'Resume lesson' :
       owner && progress[current] ? 'Retry lesson' : count || progress[current] ? 'Continue learning' : 'Start learning'
     return (
-      <main className={owner ? 'dashboard' : 'dashboard guest-dashboard'}>
+      <main ref={dashboard} tabIndex={-1} data-phone={phoneTab} className={owner ? 'dashboard' : 'dashboard guest-dashboard'}>
         <header className="mast">
           <details ref={menu} className="home-menu" onKeyDown={event => {
             if (event.key !== 'Escape' || !event.currentTarget.open) return
@@ -527,6 +554,7 @@ function LearningApp({ user, accountNotice }: {
             <p>The guest experience saves your progress in this browser.</p>
           </details>
         </dialog>
+        <h1 className="phone-only phone-heading">{phoneTab === 'Learn' ? 'Your lessons' : phoneTab === 'Tools' ? 'Study tools' : phoneTab}</h1>
         <section className="panorama">
           <div className="petals" aria-hidden="true">{Array.from({ length: 12 }, (_, i) =>
             <i key={i} style={{ left: (i * 37 % 100) + '%', animationDelay: -i * 1.7 + 's' }} />)}</div>
@@ -534,7 +562,18 @@ function LearningApp({ user, accountNotice }: {
             `Lesson ${String(owner ? lessonNumber : count + 1).padStart(2, '0')} of ${lessonIds.length}`}</p>
           <h1>{current === 'hiragana-final-kana' ? 'Final Hiragana' : lesson.title}</h1>
           <p className="sample" lang="ja">{lesson.cards.map(card => card.kana).join('　')}</p>
+          <button className="phone-only primary" disabled={loading || storageWarning}
+            onClick={() => openLesson(current)}>{lessonAction} →</button>
         </section>
+        <button className="phone-only phone-meter" onClick={() => switchTab('Learn')}>
+          <span>Hiragana path</span>
+          <progress aria-label="Completed lessons" value={count} max={lessonIds.length} />
+          <span>{count}/{lessonIds.length} ›</span>
+        </button>
+        {count > 0 && !loading && !storageWarning && homePractice.status === 'ready' && homePractice.due.length > 0 &&
+          <button className="phone-only phone-review" onClick={() => navigate({ page: 'practice', planRound: 'review' })}>
+            {homePractice.due.length} kana due · Review now →
+          </button>}
         <section className="script-selector" aria-labelledby="script-selector-label">
           <h2 id="script-selector-label">Choose a writing system</h2>
           <div className="script-options">
@@ -567,12 +606,15 @@ function LearningApp({ user, accountNotice }: {
               <button disabled={loading || storageWarning} onClick={() => setPage('journal')}>Quest journal</button>
             </div>
         </section>
+        <div className="phone-only phone-shortcuts"><h2>Quick access</h2>
+          <button onClick={() => switchTab('Tools')}>All tools →</button>
+        </div>
         <nav className="library-shortcuts" aria-label="Explore Japanese learning">
           <button className="books-link" onClick={() => openLibrary('study')}>
             <span className="library-glyph" lang="ja" aria-hidden="true">学</span>
             <span><strong>Study Library</strong><small>Study notes, PDFs and slides</small></span>
           </button>
-          {accountsAvailable && <button onClick={() => owner ? navigateHome('players') : openAccount()}>
+          {accountsAvailable && <button className="duel-link" onClick={() => owner ? navigateHome('players') : openAccount()}>
             <span className="library-glyph" aria-hidden="true">1v1</span>
             <span><strong>1v1 Duel</strong><small>{owner ? 'Challenge a friend to Hiragana' : 'Sign in to challenge a friend'}</small></span>
           </button>}
@@ -580,7 +622,7 @@ function LearningApp({ user, accountNotice }: {
             <span className="library-glyph" lang="ja" aria-hidden="true">先</span>
             <span><strong>Ask Sensei</strong><small>{owner ? 'Japanese explanations and practice' : 'Try the scripted tutor demo'}</small></span>
           </button>
-          <button onClick={() => openLibrary('guide')}>
+          <button className={accountsAvailable ? undefined : 'guide-link'} onClick={() => openLibrary('guide')}>
             <span className="library-glyph" lang="ja" aria-hidden="true">あ</span>
             <span><strong>Japanese guide</strong><small>Hiragana, Katakana, Kanji, and how to start</small></span>
           </button>
@@ -618,6 +660,9 @@ function LearningApp({ user, accountNotice }: {
         <div className="columns">
           <section id="path" tabIndex={-1}>
             <div className="section-title"><h2>Hiragana path</h2><span>{count} / {lessonIds.length} lessons</span></div>
+            <button className="phone-only phone-expand" aria-expanded={showPath} onClick={() => setShowPath(!showPath)}>
+              {showPath ? 'Collapse lessons −' : 'Show all ' + lessonIds.length + ' lessons +'}
+            </button>
             <KanaLessonPath label="Hiragana lessons" entries={lessonIds.map(id => {
                 const saved = progress[id]
                 const locked = !isLessonUnlocked(id, progress) || Boolean(owner && (loading || storageWarning))
@@ -643,6 +688,16 @@ function LearningApp({ user, accountNotice }: {
             </div>
           </aside>}
         </div>
+        <div className="phone-only phone-account">
+          <button onClick={() => openSettings(true)}>About</button>
+          {accountsAvailable && <button onClick={() => openAccount()}>{hasSession ? 'Account' : 'Sign in'}</button>}
+        </div>
+        <nav className="phone-only phone-dock" aria-label="Dashboard">
+          {phoneTabs.map(([tab, icon]) => <button key={tab} aria-current={tab === phoneTab ? 'page' : undefined}
+            onClick={() => tab === 'Village' ? navigateHome('village') : switchTab(tab)}>
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d={icon} /></svg>{tab}
+          </button>)}
+        </nav>
         <footer className="home-footer">
           <div className="footer-intro">
             <strong className="brand"><SakuraMark /> NihonWorld</strong>

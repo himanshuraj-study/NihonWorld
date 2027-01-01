@@ -1,5 +1,7 @@
 # NihonWorld product requirements
 
+Mobile dashboard (#91). At 780 CSS pixels and below, keep the current lesson, due reviews, writing systems and quick links on Home. Use bottom navigation for Home, Learn, Village, Tools and Progress. Learn groups the daily plan and expandable Hiragana path. Preserve desktop navigation and share account, guest and lesson state across layouts.
+
 Draft v0.2 for owner review · 14 December 2026 · Based on the NihonWorld master handover v0.1
 
 ## Learning outcome
