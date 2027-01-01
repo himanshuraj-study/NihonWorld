@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import type { LibraryView } from './LearningLibrary.tsx'
 import { levels, official } from './jlpt.ts'
-import { papers, sections, remaining, report, type Level, type Skill } from './mockPaper.ts'
+import { papers, fullPapers, examSections, remaining, report, type Level, type Skill } from './mockPaper.ts'
 import './mockExam.css'
 import { MockHistory } from './MockHistory.tsx'
 
 type Attempt = {
   resultId?: string
+  full?: boolean
   level: Level
   part: number
   deadline: number
@@ -23,9 +24,9 @@ const revision = {
 function restore(key: string): Attempt | null {
   try {
     const a = JSON.parse(sessionStorage.getItem(key) ?? 'null')
-    if (a && ['N5','N4'].includes(a.level) && a.answers?.length === 30 && a.flags?.length === 30 &&
-      Number.isFinite(a.deadline) && Number.isInteger(a.part) && a.part >= 0 && a.part <= sections.length &&
-      Number.isInteger(a.index) && papers[a.level as Level][a.index]) return a
+    if (a && ['N5','N4'].includes(a.level) && a.answers?.length === (a.full ? fullPapers : papers)[a.level as Level].length && a.flags?.length === a.answers.length &&
+      Number.isFinite(a.deadline) && Number.isInteger(a.part) && a.part >= 0 && a.part <= 3 &&
+      Number.isInteger(a.index) && (a.full ? fullPapers : papers)[a.level as Level][a.index]) return a
   } catch { /* Storage is optional. */ }
   return null
 }
@@ -50,7 +51,10 @@ export default function MockExam({ owner, home, learn }: {
   const [filter, select] = useState<Skill | 'All' | 'Missed'>('All')
   const [storageError, warn] = useState(false)
   const top = useRef<HTMLElement>(null)
-  const paper = papers[level]
+  const [full, setFull] = useState(run?.full ?? false)
+  const paper = (full ? fullPapers : papers)[level]
+  const sections = examSections(level, full)
+  const minutes = sections.reduce((sum,s) => sum+s.minutes,0)
   const part = run?.part ?? 0
   const section = sections[part]
   const deadline = run?.deadline ?? 0
@@ -78,8 +82,8 @@ export default function MockExam({ owner, home, learn }: {
   function start() {
     const time = Date.now()
     tick(time)
-    save({ level, part, index: section.start, deadline: time + section.minutes * 60000,
-      answers: run?.answers ?? Array(30).fill(-1), flags: run?.flags ?? Array(30).fill(false) })
+    save({ full, level, part, index: section.start, deadline: time + section.minutes * 60000,
+      answers: run?.answers ?? Array(paper.length).fill(-1), flags: run?.flags ?? Array(paper.length).fill(false) })
   }
   function finish() {
     showReview(false)
@@ -91,26 +95,30 @@ export default function MockExam({ owner, home, learn }: {
       <header className="mx-hero">
         <small>日本語能力試験　 /　Practice room</small>
         <h1 tabIndex={-1}>JLPT mock exams</h1>
-        <p>30 questions · 25 minutes · Instant feedback after the paper</p>
+        <p>{paper.length} questions · {minutes} minutes · Instant feedback after the paper</p>
       </header>
       <div className="mx-layout">
         <section>
           <h2>Choose your paper</h2>
+          <div className="mx-format" role="group" aria-label="Exam format">
+            <button aria-pressed={!full} onClick={() => setFull(false)}>Short<br/>25 min</button>
+            <button aria-pressed={full} onClick={() => setFull(true)}>Full length<br/>{levels[level].minutes.reduce((a,b) => a+b,0)} min</button>
+          </div>
           {(['N5','N4'] as const).map(l => <button key={l} className="mx-level" aria-pressed={level === l} onClick={() => choose(l)}>
             <b>{l}</b><span>{levels[l].target}</span>
           </button>)}
           <button className="primary" onClick={start}>Start {level} vocabulary →</button>
-          <p>6 minutes for this section. The timer keeps running if you leave.</p>
+          <p>{section.minutes} minutes for this section. The timer keeps running if you leave.</p>
         </section>
         <section>
           <h2>Exam plan</h2>
           {sections.map(s => <div className="mx-row" key={s.name}><strong>{s.name}</strong><span>{s.end-s.start} Q · {s.minutes} min</span></div>)}
           <p>Take a break between sections. When time runs out, your answers lock. Blanks earn zero.</p>
-          <p>Independent short mock. The full {level} test uses {levels[level].minutes.join(' / ')} minutes for these sections. We report raw marks, not official scaled scores.</p>
+          <p>Independent {full ? "full-length" : "short"} mock. The full {level} test uses {levels[level].minutes.join(' / ')} minutes for these sections. We report raw marks, not official scaled scores.</p>
           <a href={official.guide} target="_blank" rel="noreferrer">Official JLPT guide ↗</a>
         </section>
       </div>
-      {owner && <MockHistory key={level} owner={owner} level={level} />}
+      {owner && <MockHistory key={level+String(full)} full={full} owner={owner} level={level} />}
     </>
     const { answers, flags } = run
     if (!section) {
@@ -118,7 +126,7 @@ export default function MockExam({ owner, home, learn }: {
       const count = scores.reduce((n,s) => n+s.right,0)
       const missed = scores.filter(s => s.misses.length)
       return <>
-        <header className="mx-hero"><small>{level} / Practice result</small>
+        <header className="mx-hero"><small>{level} / {full ? 'Full length' : 'Short'} / Practice result</small>
           <h1 tabIndex={-1}>{count} / {paper.length} · {Math.round(count / paper.length * 100)}%</h1>
           <p>{answers.filter(a => a < 0).length} unanswered · Raw marks only. This does not predict a JLPT pass.</p>
         </header>
@@ -138,7 +146,7 @@ export default function MockExam({ owner, home, learn }: {
             </div>)}
           </section>
         </div>
-        {owner && run.resultId && <MockHistory key={run.resultId} owner={owner} level={level} attempt={run.resultId} answers={answers} />}
+        {owner && run.resultId && <MockHistory key={run.resultId} full={full} owner={owner} level={level} attempt={run.resultId} answers={answers} />}
         <section><div className="mx-row"><h2>Answer review</h2>
           <select aria-label="Filter answers" value={filter} onChange={e => select(e.target.value as typeof filter)}>
             {['All','Missed',...scores.map(s => s.skill)].map(f => <option key={f}>{f}</option>)}
@@ -163,7 +171,7 @@ export default function MockExam({ owner, home, learn }: {
       <small>{level} · Break · No timer running</small>
       <h1 tabIndex={-1}>{section.name}</h1>
       <p>{section.end-section.start} questions · {section.minutes} minutes. Your previous section is locked.</p>
-      {part === 2 && <><p>Check your volume with this sample. Each dialogue covers three questions. You can replay it.</p><Clip id={level === 'N5' ? 'weekend' : 'cafe'} /></>}
+      {part === 2 && <><p>Check your volume with this sample. Each clip covers {full ? 'two' : 'three'} questions. You can replay it.</p><Clip id={level === 'N5' ? 'weekend' : 'cafe'} /></>}
       <button className="primary" onClick={start}>Start section →</button>
     </section>
     const numbers = paper.slice(section.start,section.end).map((_,i) => i+section.start)
@@ -189,9 +197,10 @@ export default function MockExam({ owner, home, learn }: {
           {i+1} {answers[i]<0?'–':'✓'}{flags[i]?' ⚑':''}</button>)}</div>
         {submit}
       </section> : <section className="mx-question">
-        <div className="mx-row"><small>Question {index+1} / 30</small>
+        <div className="mx-row"><small>Question {index+1} / {paper.length}</small>
           <button aria-pressed={flags[index]} onClick={() => save({...run, flags: flags.map((v,i) => i===index?!v:v)})}>{flags[index]?'⚑ Flagged':'⚐ Flag'}</button></div>
         {item.recording ? <Clip key={item.recording} id={item.recording} /> : item.passage && <blockquote lang="ja">{item.passage}</blockquote>}
+        {full && item.prompt.endsWith('→　？') && <small>Choose the matching reading, spelling or meaning.</small>}
         <h1 tabIndex={-1} lang="ja">{item.prompt}</h1>
         <div className="mx-options" role="group" aria-label="Answer choices">
           {item.options.map((o,i) => <button key={i} aria-pressed={answers[index]===i} lang="ja" onClick={() => {
@@ -213,7 +222,7 @@ export default function MockExam({ owner, home, learn }: {
       {!run && <button onClick={() => learn('jlpt')}>Exam guide</button>}</div>
     {storageError && <p role="alert">Storage unavailable. Stay on this page to keep your answers.</p>}
     {body()}
-    {!storageError && <p>{owner ? 'Full papers sync to your account. Individual answers and unfinished papers stay in this tab.' : 'Progress stays in this tab until you close it or start another paper.'}</p>}
+    {!storageError && <p>{owner ? 'Completed papers sync to your account. Individual answers and unfinished papers stay in this tab.' : 'Progress stays in this tab until you close it or start another paper.'}</p>}
     {run && section && <details><summary>End attempt early</summary>
       <p>All remaining questions will be marked unanswered. Early exits do not count toward exam history.</p>
       <button onClick={() => { showReview(false); save({...run, deadline:0, part: sections.length}) }}>End and mark paper</button>
