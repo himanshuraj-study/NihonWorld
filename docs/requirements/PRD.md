@@ -296,3 +296,5 @@ The mock examination centre (#105) offers guests and members independent 30-ques
 For signed-in learners (#107), sync completed paper scores by skill and level. Show the latest ten per level with averages, best scores and changes. Exclude early exits. Individual answers and guest attempts stay in the tab.
 
 Full-length independent mocks (#109) use official section timings, with 78 N5 or 94 N4 original questions and replayable audio. Store scores separately from the 30-item short mocks. No scaled score prediction.
+
+Mistake Notebook (#111) saves the latest incorrect choice per level, paper type and stable slot after submission. Skip blanks and early exits. Store guest mistakes on this browser only and signed-in mistakes privately on the account. Practise up to ten due items per round. Schedule correct retries after 1, 3, 7 and 14 days before the final mastery check. Wrong retries reset to today. Exam scores stay unchanged.
