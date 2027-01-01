@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { noticeboardQuest, trailQuest } from './noticeboardQuest.ts'
 import { loadQuestReward, loadPracticeHistory, type GuestProgress } from './guestProgress.ts'
 import { loadAccountActivity, loadAccountPractice } from './accountLearning.ts'
+import { loadStamps } from './sideQuestSync.ts'
 import { loadDuelRewards } from './duelInvitations.ts'
 import { loadConversations } from './conversationProgress.ts'
 import { loadGrammar } from './grammarProgress.ts'
@@ -70,15 +71,15 @@ const collection = [
 
 async function loadRewardInputs(owner?: string) {
   if (owner) {
-    const [history, activity, duel] = await Promise.all([loadAccountPractice(owner), loadAccountActivity(owner), loadDuelRewards()])
-    return { history, ...accountRewardInputs(activity), duel }
+    const [history, activity, duel, stamps] = await Promise.all([loadAccountPractice(owner), loadAccountActivity(owner), loadDuelRewards(), loadStamps(owner)])
+    return { history, ...accountRewardInputs(activity), duel, stamps }
   }
   const [history, quest, trail] = await Promise.all([
     loadPracticeHistory(), loadQuestReward(noticeboardQuest), loadQuestReward(trailQuest),
   ])
   return {
     history, days: [...(quest?.days ?? []), ...(trail?.days ?? [])],
-    questXp: quest?.xp ?? 0, trailXp: trail?.xp ?? 0, duel: undefined,
+    questXp: quest?.xp ?? 0, trailXp: trail?.xp ?? 0, duel: undefined, stamps: [],
   }
 }
 
@@ -102,7 +103,7 @@ export function GuestRewards({ progress, profile = false, owner }: {
         setGrammarCount(passedGrammar(attempts).length)
         if (profile) setEvidence(mastery(inputs.history))
         const nextStats = guestRewards(lessons.filter(item => item.completed).length,
-          days.concat(inputs.days), inputs.history, inputs.questXp, inputs.trailXp, inputs.duel, scenes, attempts)
+          days.concat(inputs.days), inputs.history, inputs.questXp, inputs.trailXp, inputs.duel, scenes, attempts, inputs.stamps)
         setStats(previous => {
           if (previous && nextStats.level > previous.level) setLevelUp(true)
           return nextStats

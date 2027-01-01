@@ -1,5 +1,5 @@
 .village-visits > div {
-  display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 6px; margin: 8px 0 14px;
+  display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: 6px; margin: 8px 0 14px;
 }
 .village-visits button { padding: 6px 2px; overflow-wrap: anywhere; background: linear-gradient(150deg,#48304d,#241c34); }
 .village-visits button span { display: block; font-size: 1.35rem; }
@@ -33,7 +33,8 @@
   .village-screen .village-interaction { padding: 8px; font-size: .86rem; line-height: 1.35; }
   .village-interaction button { width: 100%; padding: 6px; font-size: .88rem; }
   .village-screen .village-talk { margin-top: 6px; }
-  .village-visits > div { gap: 4px; }
+  .village-visits > div { gap: 4px; grid-template-columns: repeat(4,minmax(0,1fr)); }
+  .village-visits button:last-child { grid-column: span 2; }
   .village-visits button { font-size: .81rem; }
   .village-position { font-size: .77rem; }
   .village-screen .village-map { max-width: 68dvh; margin-inline: auto; }

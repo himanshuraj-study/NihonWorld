@@ -32,7 +32,30 @@ export const neighbours = [
     ],
     thanks: 'See you in front of the school at 6 pm on Saturday!',
   },
+  {
+    id: 'cafe', name: 'Mio', title: 'Sakura Café', stamp: '☕',
+    x: 1, y: 5, look: { style: 'Bun', color: 'Plum' },
+    greeting: 'Help me serve a customer. Read their order and prepare the tray.',
+    tasks: [
+      ['温かいお茶をください。', 'Hot tea', 'Iced tea', 'Hot coffee', '温かい (あたたかい) means warm. お茶 (おちゃ) is tea.'],
+      ['砂糖はいりません。', 'No sugar', 'Extra sugar', 'No milk', '砂糖 (さとう) means sugar. いりません politely says you don’t need it.'],
+      ['ここで飲みます。', 'Serve here', 'Pack to go', 'Cancel the order', 'ここで means here. 飲みます (のみます) means to drink.'],
+    ],
+    thanks: 'One warm tea, no sugar, served here. The customer loved it!',
+  },
+  {
+    id: 'konbini', name: 'Sora', title: 'Star convenience store', stamp: '🏪',
+    x: 11, y: 8, look: { style: 'Bob', color: 'Jade' },
+    greeting: 'Take a turn at the konbini checkout. Help the customer with their lunch.',
+    tasks: [
+      ['おにぎりを三つください。', 'Three rice balls', 'Two rice balls', 'Three sandwiches', 'おにぎり means rice ball. 三つ (みっつ) means three items.'],
+      ['袋を一枚お願いします。', 'One bag', 'One bottle', 'Two bags', '袋 (ふくろ) means bag. 一枚 (いちまい) counts one flat item, such as a shopping bag.'],
+      ['カードで払います。', 'Pay by card', 'Pay in cash', 'Ask the price', 'カードで means by card. 払います (はらいます) means to pay.'],
+    ],
+    thanks: 'Three rice balls in one bag, paid by card. ありがとうございました！',
+  },
 ] as const
+export const sideQuestXp = 30
 export type Neighbour = typeof neighbours[number]
 
 export function hasStamp(owner: string | null, id: string) {

@@ -4,7 +4,8 @@ import type { mountVillage } from './villageScene.ts'
 import { canTalkToTeacher, moveInVillage, nearGuide, stepDuration, teacher, trailStop, type Direction, type VillagePosition } from './villageMap.ts'
 import { lessons } from './vowels.ts'
 import { beside, guide, walkTo, villageSize } from './villageMap.ts'
-import { hasStamp, neighbours, type Neighbour } from './neighbours.ts'
+import { neighbours, type Neighbour } from './neighbours.ts'
+import { useStamps } from './sideQuestSync.ts'
 import { NeighbourQuest } from './NeighbourQuest.tsx'
 import './villagePhone.css'
 import { syncVillagePresence, type VillagePeer } from './villagePresence.ts'
@@ -33,6 +34,7 @@ type GuestVillageProps = {
 
 export function GuestVillage({ owner, look, position, onMove, questUnlocked, trailOpen, ambienceEnabled, onGuide, onTalk, onClose }: GuestVillageProps) {
   const shared = Boolean(owner)
+  const stamps = useStamps(owner)
   const [visitor, setVisitor] = useState<Neighbour>()
   const [destination, setDestination] = useState<(VillagePosition & { name: string })>()
   const neighbour = neighbours.find(n => beside(n, position))
@@ -280,7 +282,11 @@ export function GuestVillage({ owner, look, position, onMove, questUnlocked, tra
           if (!rect || !rect.width || !rect.height) return
           const x = (event.clientX - rect.left) * villageSize.columns / rect.width
           const y = (event.clientY - rect.top) * villageSize.rows / rect.height
-          const hit = residents.find(npc => Math.abs(x - npc.x - .5) < .95 && Math.abs(y - npc.y - .2) < 1)
+          const hit = residents.find(npc => {
+            const shop = 'id' in npc && (npc.id === 'cafe' || npc.id === 'konbini')
+            return Math.abs(x - npc.x - .5) < (shop ? 1.12 : .95)
+              && y > npc.y - (shop ? 1.45 : .8) && y < npc.y + 1.2
+          })
           if (hit) visit(hit)
         }}
         onKeyDown={playKey}
@@ -334,10 +340,11 @@ export function GuestVillage({ owner, look, position, onMove, questUnlocked, tra
           <button key={person.name} aria-pressed={destination?.name === person.name || (!destination && beside(position, person))}
             onClick={() => visit(person)}>
             <span aria-hidden="true">{'stamp' in person ? person.stamp : person.name === 'Aoi' ? '🌸' : '📜'}</span>
-            {person.name}{'id' in person && hasStamp(owner, person.id) && ' ✓'}
+            {person.name}{'id' in person && stamps.collected(person.id) && ' ✓'}
           </button>)}</div>
       </nav>
-      {visitor && <NeighbourQuest person={visitor} owner={owner} close={() => {
+      {stamps.failed && <p role="status">Account stamps unavailable. Reopen the village to refresh.</p>}
+      {visitor && <NeighbourQuest person={visitor} owner={owner} onSaved={stamps.add} close={() => {
         setVisitor(undefined)
         parent.current?.focus({ preventScroll: true })
       }} />}
