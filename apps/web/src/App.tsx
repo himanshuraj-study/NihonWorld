@@ -664,7 +664,7 @@ function LearningApp({ user, accountNotice }: {
           </button>
           <button onClick={() => openLibrary('grammar')}>
             <span className="library-glyph" lang="ja" aria-hidden="true">文</span>
-            <span><strong>Grammar</strong><small>N5 patterns, sentence building and quizzes</small></span>
+            <span><strong>Grammar</strong><small>N5 &amp; N4 · Build sentences and practise</small></span>
           </button>
           <button onClick={() => openLibrary('reading')}>
             <span className="library-glyph" lang="ja" aria-hidden="true">読</span>

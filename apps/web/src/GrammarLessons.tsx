@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { grammar, grammarScore, passedGrammar, type GrammarAttempt } from './grammar.ts'
+import { grammar, grammarScore, passedGrammar, n5Length, type GrammarAttempt } from './grammar.ts'
 import { loadGrammar, loadReviews, saveGrammar, saveReviews } from './grammarProgress.ts'
 import { gradeReview, missedQuestions, reviewKey, reviewRound, reviewSchedule, type Review } from './grammarReview.ts'
 import { localDay } from './rewards.ts'
@@ -63,12 +63,27 @@ export function GrammarLessons({ owner, selected, choose }: {
         <span>Review mistakes<small>{reviewError ? 'Couldn’t load · Retry' : due ? due + ' due now' :
           schedule.length ? nextReview(schedule[0].due - today) : 'No questions due'}</small></span>
       </button>
-      {grammar.map((item, i) => <button key={item.id} disabled={i > count}
+      <select className="grammar-jump" aria-label="Switch grammar lesson" value={current}
+        onChange={event => choose(grammar[Number(event.target.value)].id)}>
+        {grammar.map((item,i) => <option key={item.id} value={i} disabled={i>count}>
+          {i<n5Length?'N5':'N4'} · {item.title}{i>count?' · Locked':''}
+        </option>)}
+      </select>
+      {[0,n5Length].map(start => {
+        const end = start ? grammar.length : n5Length
+        const passed = Math.max(0,Math.min(end,count)-start)
+        const active = current >= start && current < end
+        return <details className="grammar-track" key={start+'-'+active} open={active && !reviewing}>
+          <summary>{start ? 'N4 · Everyday situations' : 'N5 · Foundations'}<small>{passed} of {end-start} passed</small></summary>
+          {start>count && <p>Finish N5 to unlock these lessons.</p>}
+          {grammar.map((item, i) => i>=start && i<end && <button key={item.id} disabled={i > count}
         aria-current={!reviewing && i === current ? 'step' : undefined} onClick={() => choose(item.id)}>
         <span lang="ja">{item.mark}</span>
         <span>{item.title}<small>{i > count ? 'Locked' : rows[i] ?
           (i < count ? '✓ Passed' : 'Retry') + ' · Best ' + grammarScore(rows[i]) + '%' : 'Up next'}</small></span>
       </button>)}
+        </details>
+      })}
       <small>{owner ? 'Best scores sync to your account.' : 'Best scores stay in this browser.'}</small>
     </nav>
     {reviewing ? <ReviewSession schedule={schedule} record={record} back={() => choose(grammar[Math.min(count, grammar.length - 1)].id)} /> :
@@ -119,13 +134,18 @@ function Lesson({ index, onNext, save, review, due }: {
   }
 
   return <article className="grammar-panel">
-    <p className="eyebrow">Lesson {index + 1} · {lesson.title}</p>
+    <p className="eyebrow">{index<n5Length ? 'N5' : 'N4'} · Lesson {index<n5Length ? index+1 : index-n5Length+1} · {lesson.title}</p>
     <h2 tabIndex={-1} ref={title}>{stage === 'study' ? lesson.pattern :
       stage === 'build' ? 'Build a sentence' : stage === 'quiz' ? 'Question ' + (answers.length + 1) + ' of 4' :
         (passed ? 'Lesson passed' : 'Keep practising') + ' · ' + score + '%'}</h2>
     {stage === 'study' && <>
       <p>{lesson.explanation}</p>
-      {lesson.examples.map(([ja, reading, meaning]) => <div className="grammar-example" key={ja}>
+      <div className="grammar-model" aria-label="Sentence parts">
+        {lesson.build.map((word,i) => <span lang="ja" key={i}>{word}</span>)}
+        {lesson.examples[0][0] === lesson.build.join('')+'。' && <small>{lesson.examples[0][1]}</small>}
+        <small>{lesson.meaning}</small>
+      </div>
+      {lesson.examples.filter(([ja]) => ja !== lesson.build.join('')+'。').map(([ja, reading, meaning]) => <div className="grammar-example" key={ja}>
         <strong lang="ja">{ja}</strong><small>{reading}</small>{meaning}
       </div>)}
       <button className="primary" onClick={() => setStage('build')}>Build a sentence →</button>
@@ -148,7 +168,8 @@ function Lesson({ index, onNext, save, review, due }: {
       </>}
     </>}
     {stage === 'result' && <>
-      <p>{score / 25} of 4 correct. {passed ? index === grammar.length - 1 ? 'You’ve finished all six grammar lessons!' :
+      <p>{score / 25} of 4 correct. {passed ? index === grammar.length - 1 ? 'You’ve finished both grammar paths!' :
+        index === n5Length-1 ? 'N5 complete! Your N4 lessons are unlocked.' :
         'You can move on to the next pattern.' : 'Get at least three right to pass. Review the examples, then try again.'}</p>
       <div role="status">{saving === 'busy' ? 'Saving…' : saving === 'saved' ? 'Best score saved.' :
         <button onClick={() => void finish(answers)}>Couldn’t save · Retry save</button>}</div>

@@ -64,7 +64,7 @@ export function LearningLibrary({ owner, screen, onNavigate, onScreen, onReturn,
   const activeTab = course ? 'courses' : script || view === 'kana-marks' ? 'guide' : view
   const title = course ? `JLPT ${course.level} Preparation` : script?.name ??
     (view === 'guide' ? 'Japanese for beginners' : view === 'kana-marks' ? 'Modified kana' :
-      view === 'listening' ? 'Listening practice' : view === 'reading' ? 'Japanese reading' : view === 'grammar' ? 'N5 grammar' : view === 'vocabulary' ? 'Vocabulary' : 'JLPT course catalog')
+      view === 'listening' ? 'Listening practice' : view === 'reading' ? 'Japanese reading' : view === 'grammar' ? 'N5 & N4 grammar' : view === 'vocabulary' ? 'Vocabulary' : 'JLPT course catalog')
 
   useEffect(() => { heading.current?.focus() }, [view])
 
@@ -108,7 +108,7 @@ export function LearningLibrary({ owner, screen, onNavigate, onScreen, onReturn,
       <p>{course?.description ?? script?.explanation ??
         (view === 'guide' ? 'Follow a learning roadmap, practise the writing systems, and read everyday conversations with Aoi and Sensei.' :
           view === 'kana-marks' ? 'Learn how two strokes or a small circle change a kana’s sound.' :
-          view === 'grammar' ? 'Build your first Japanese sentences. Study six patterns, put the words in order and check your understanding.' :
+          view === 'grammar' ? 'Start with simple sentences, then learn to give advice, describe experiences and make plans. These 24 independent lessons are practice for the JLPT.' :
           view === 'reading' ? 'Choose a short story. Try reading it in Japanese first, then use the clues in the text to answer four questions.' :
           view === 'listening' ? 'Listen to a conversation, answer three questions and compare what you heard with the Japanese and English transcript.' :
           view === 'vocabulary' ? 'Review words from your Hiragana and Kanji lessons.' :
