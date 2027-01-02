@@ -5,7 +5,9 @@ import { listeningPlan, type ListeningRow } from './listeningState.ts'
 import { answerListening, loadListening } from './listeningProgress.ts'
 import './reading.css'
 
-export function Listening({ owner, selected, choose }: { owner: string | null; selected?: string; choose: (id: string) => void }) {
+export function Listening({ owner, selected, choose, startReview }: {
+  owner: string | null; selected?: string; choose: (id: string) => void; startReview?: boolean
+}) {
   const [rows, setRows] = useState<ListeningRow[]>([])
   const [status, setStatus] = useState(owner ? 'loading' : 'ready')
   const [refresh, setRefresh] = useState(0)
@@ -19,11 +21,13 @@ export function Listening({ owner, selected, choose }: { owner: string | null; s
     loadListening(owner).then(saved => {
       if (!active) return
       setRows(saved)
-      setInitial(listeningPlan(saved).resume ?? saved[0]?.scene)
+      const plan = listeningPlan(saved)
+      setInitial((startReview && plan.first ? plan.first.id : plan.resume) ?? saved[0]?.scene)
+      if (startReview && plan.first) setReview({ id: plan.first.id, items: plan.questions })
       setStatus('ready')
     }).catch(() => { if (active) setStatus('failed') })
     return () => { active = false }
-  }, [owner, refresh])
+  }, [owner, refresh, startReview])
   function reload() {
     setStatus('loading')
     setReview(undefined)
