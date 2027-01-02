@@ -11,7 +11,7 @@ test('narration reads the original Japanese once without pronunciation annotatio
 })
 
 test('saved checkpoints preserve high scores and agree with the server answer keys', () => {
-  const sql = readFileSync(new URL('../../../supabase/migrations/20261231000500_reading_progress.sql', import.meta.url), 'utf8')
+  const sql = readFileSync(new URL('../../../supabase/migrations/20270101000600_reading_paths.sql', import.meta.url), 'utf8')
   for (const story of stories) {
     const correct = story.questions.map(q => q.correct)
     assert.ok(sql.includes("when '" + story.id + "' then '" + correct.join('') + "'"))
@@ -43,8 +43,24 @@ test('story readings cover every kanji and keep kana endings outside ruby', () =
   }
 })
 
+test('each level includes six readings, paired dialogue and matching illustrations', () => {
+  const art = readFileSync(new URL('../src/ReadingArt.tsx', import.meta.url),'utf8')
+  for (const level of ['N5','N4']) {
+    const group = stories.filter(s => (s.level ?? 'N5') === level)
+    assert.equal(group.length,6)
+    assert.ok(group.some(s=>s.roles) && group.some(s=>!s.roles))
+    for (const story of group) {
+      assert.ok(art.includes(story.id + ': <'))
+      if (story.roles) {
+        assert.equal(new Set(story.roles).size,2)
+        assert.equal(story.lines.length % 2,0)
+      }
+    }
+  }
+})
+
 test('each story has four supported questions and retries only incorrect items', () => {
-  assert.equal(new Set(stories.map(s => s.id)).size, 3)
+  assert.equal(new Set(stories.map(s => s.id)).size, 12)
   for (const {questions, lines} of stories) {
     assert.equal(questions.length, 4)
     for (const q of questions) {

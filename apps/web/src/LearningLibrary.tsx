@@ -109,7 +109,7 @@ export function LearningLibrary({ owner, screen, onNavigate, onScreen, onReturn,
         (view === 'guide' ? 'Follow a learning roadmap, practise the writing systems, and read everyday conversations with Aoi and Sensei.' :
           view === 'kana-marks' ? 'Learn how two strokes or a small circle change a kana’s sound.' :
           view === 'grammar' ? 'Start with simple sentences, then learn to give advice, describe experiences and make plans. These 24 independent lessons are practice for the JLPT.' :
-          view === 'reading' ? 'Choose a short story. Try reading it in Japanese first, then use the clues in the text to answer four questions.' :
+          view === 'reading' ? 'Choose an N5 or N4 practice story or conversation. Try Japanese first, then reveal the English and check your understanding.' :
           view === 'listening' ? 'Listen to a conversation, answer three questions and compare what you heard with the Japanese and English transcript.' :
           view === 'vocabulary' ? 'Review words from your Hiragana and Kanji lessons.' :
             'Explore the planned video courses, from beginner Japanese at N5 to advanced Japanese at N1.')}</p>

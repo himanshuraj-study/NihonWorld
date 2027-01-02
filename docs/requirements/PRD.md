@@ -302,3 +302,5 @@ Mistake Notebook (#111) saves the latest incorrect choice per level, paper type 
 The daily plan (#113) uses the selected goal as an estimated time budget. Prioritise due notebook and kana reviews, suggest a lesson and target the skill with the most unresolved JLPT mistakes. Rotate skills when there are none. Keep extra activities accessible without awarding XP for opening them.
 
 Grammar paths (#115) expand the six original lessons in place to twelve N5 and twelve N4 lessons. Keep the first six IDs and grading keys. Pass N5 before N4. Retain the existing quiz, first-pass XP and review rules. Level labels are independent study guidance. Examples are original. See the [Japan Foundation Irodori reference](https://www.irodori.jpf.go.jp/en/elementary01/pdf.html).
+
+Reading paths (#117) expand the three existing stories to six N5 and six N4 practice readings. Both levels are open. Preserve earlier checkpoints, optional readings and translations, glossary, four-question quizzes and line-specific feedback. The level labels are independent study guidance.
