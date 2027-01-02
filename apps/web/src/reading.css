@@ -1,4 +1,5 @@
 .reading { margin-block: 20px; }
+.reading .listen-from { display: block; margin-top: 10px; min-height: 44px; color: #ffcde2; }
 .listening-player { display: block; width: 100%; margin-top: 24px; }
 .reading .listening-hint, .listening-script { margin-top: 18px; color: var(--dim); }
 .listening-script div { padding: 12px; border-radius: 12px; margin-top: 10px; background: #21182e; margin-right: 7%; }

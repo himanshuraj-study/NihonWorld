@@ -22,6 +22,20 @@ for (const [folder, items] of [['listening', dialogues], ['sensei', [...phrases,
   })
 }
 
+test('both levels have six scenes with four ordered playback cues inside each recording', () => {
+  for (const level of ['N5','N4']) assert.equal(dialogues.filter(d => d.level === level).length, 6)
+  for (const { id, starts, lines } of dialogues) {
+    const wav = readFileSync(new URL('../public/audio/ja/listening/' + id + '.wav', import.meta.url))
+    assert.equal(starts.length, lines.length)
+    assert.equal(starts[0], 0)
+    starts.forEach((start,i) => {
+      const end = starts[i+1] ?? (wav.length-44)/48000
+      assert.ok(end > start + .5, id)
+      assert.ok(Math.abs(wav.readInt16LE(44 + Math.round(start*24000)*2)) < 500, id)
+    })
+  }
+})
+
 test('each listening answer cites a line and only misses repeat', () => {
   for (const {questions, lines} of dialogues) {
     assert.equal(questions.length, 3)
