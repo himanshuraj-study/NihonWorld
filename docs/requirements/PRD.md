@@ -261,6 +261,8 @@ Guests and members can listen to three [recorded conversations](AUDIO-CREDITS.md
 
 Listening paths (#119) offer six independent N5 and six N4 practice conversations. Use bundled audio at slow, normal or faster speed. Replay from a clue after answering or from each transcript line after finishing. Track the best full-round score during this visit only. Retrying missed items cannot replace the full score.
 
+Listening sync (#121) supersedes visit-only scores for members. Save each confirmed answer, resume partial quizzes on opening or refreshing Listening, and retain the best three-question result. A stale device must refresh before writing. Prioritise the oldest due mistakes and group them by recording. A miss resets the question to today. Correct due answers schedule reviews in 1, 3, 7 and 14 days, followed by a final check. Use UTC dates. Reviews preserve quiz scores and partial answers. Guest results stay in memory. No XP changes.
+
 ### Ask Sensei study room (#69)
 
 Show one activity at a time with illustrated navigation for questions, conversations, the mini quiz, speaking and study summaries. Browser history follows activity changes. Preserve quiz and dialogue progress while switching activities within the study room. Stop playback and release the microphone on leaving an activity. Existing consent, guest access and request limits still apply.

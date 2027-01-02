@@ -2,8 +2,30 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { dialogues } from '../src/listening.ts'
+import { listeningPlan } from '../src/listeningState.ts'
 import { missed } from '../src/stories.ts'
 import { phrases } from '../src/senseiPhrases.ts'
+
+test('listening revision groups the oldest due scene, keeps partial quizzes and skips future items', () => {
+  const rows = [
+    { scene: 'bus', answers: '10', reviews: { 0: {due:'2027-01-04'} } },
+    { scene: 'cafe', answers: '', reviews: { 0: {due:'2027-01-04'}, 1: {due:'2027-01-05'}, 2: {due:'2027-01-02'} } },
+    { scene: 'retired', answers: '', reviews: { 0: {due:'2026-12-20'} } },
+  ]
+  const plan = listeningPlan(rows,'2027-01-04')
+  assert.equal(plan.resume,'bus')
+  assert.equal(plan.count,3)
+  assert.equal(plan.first.id,'cafe')
+  assert.deepEqual(plan.questions,[dialogues[0].questions[2],dialogues[0].questions[0]])
+  assert.equal(plan.next,'2027-01-05')
+  assert.equal(listeningPlan(rows,'2027-01-01').count,0)
+  assert.equal(listeningPlan([]).first,undefined)
+})
+
+test('server grading keys match all published listening quizzes', () => {
+  const sql = readFileSync(new URL('../../../supabase/migrations/20270101000700_listening_sync.sql', import.meta.url),'utf8')
+  for (const d of dialogues) assert.ok(sql.includes("when '" + d.id + "' then '" + d.questions.map(q => q.correct).join('') + "'"))
+})
 
 const tutorClips = ['focus', 'general', 'vowels', 'kana', 'particle', 'review'].map(id => ({ id }))
 for (const [folder, items] of [['listening', dialogues], ['sensei', [...phrases, ...tutorClips]]]) {

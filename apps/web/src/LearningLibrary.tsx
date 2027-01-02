@@ -119,7 +119,7 @@ export function LearningLibrary({ owner, screen, onNavigate, onScreen, onReturn,
         </button></div>}
     </section>
 
-    {view === 'listening' && <Listening selected={screen.dialogueId} choose={dialogueId => onScreen({ view, dialogueId })} />}
+    {view === 'listening' && <Listening key={owner ?? 'guest'} owner={owner} selected={screen.dialogueId} choose={dialogueId => onScreen({ view, dialogueId })} />}
     {view === 'reading' && <Reading key={owner ?? 'guest'} owner={owner} selected={screen.storyId}
       choose={storyId => onScreen({ view, storyId })} />}
     {view === 'grammar' && <GrammarLessons key={owner ?? 'guest'} owner={owner} selected={screen.grammarId}

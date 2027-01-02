@@ -1,4 +1,16 @@
 .reading { margin-block: 20px; }
+.listening-plan {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 12px;
+  padding: 16px; margin-bottom: 14px; border: 1px solid var(--line); border-radius: 18px;
+  background: linear-gradient(120deg,#352441,#251b31);
+}
+.listening-plan > div { flex: 1 1 220px; }
+.listening-plan strong { color: #ffdfa9; }
+.listening-plan p { color: var(--dim); font-size: .95rem; }
+.listening-plan button { min-height: 44px; overflow-wrap: anywhere; }
+@media (max-width: 560px) {
+  .listening-plan button { flex: 1 1 auto; padding: 9px; }
+}
 .reading .listen-from { display: block; margin-top: 10px; min-height: 44px; color: #ffcde2; }
 .listening-player { display: block; width: 100%; margin-top: 24px; }
 .reading .listening-hint, .listening-script { margin-top: 18px; color: var(--dim); }
