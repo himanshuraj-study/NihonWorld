@@ -19,6 +19,7 @@ import { DailyStudyPlan } from './DailyStudyPlan.tsx'
 import type { PlanRound } from './studyPlan.ts'
 import { useHomePractice } from './useHomePractice.ts'
 import { LearningLibrary, type LibraryScreen, type LibraryView } from './LearningLibrary.tsx'
+import { LearningOverview } from './LearningOverview.tsx'
 import { Players } from './Players.tsx'
 import { EmailAccount } from './EmailAccount.tsx'
 import { accountDisplayName, accountHome, applyAccountSession, type AccountSession } from './accountSession.ts'
@@ -705,9 +706,17 @@ function LearningApp({ user, accountNotice }: {
             </button>
             {lessonPath}
           </section>
-          {owner ? <AccountDashboard practice={homePractice} progress={progress} available={!loading && !storageWarning}
-            onLesson={openLesson} onPractice={() => navigateHome('practice')} /> : <aside>
-            <h2>Your progress</h2>
+          <aside className={owner ? 'account-dashboard' : undefined} aria-labelledby="account-progress">
+            <h2 id="account-progress">Your progress</h2>
+            {!loading && !storageWarning && <LearningOverview owner={owner} current={current} passed={count} refresh={reloadLessons}
+              kanaDue={count && homePractice.status === 'ready' ? homePractice.due.length : 0}
+              open={destination => {
+                if (destination === 'hiragana') openLesson(current)
+                else if (destination === 'review') navigate({ page: 'practice', planRound: 'review', phoneTab })
+                else navigate({ page: 'library', phoneTab, library: destination })
+              }} />}
+            {owner ? <AccountDashboard practice={homePractice} progress={progress} available={!loading && !storageWarning}
+              onLesson={openLesson} onPractice={() => navigateHome('practice')} /> :
             <div className="stats study-journal">
               <button className="journal-cover" onClick={() => profileDialog.current?.showModal()} aria-haspopup="dialog">
                 <Avatar look={guestLook} />
@@ -715,8 +724,8 @@ function LearningApp({ user, accountNotice }: {
               </button>
               <StudyTime active={false} minutes={settings.minutes} />
               {!storageWarning && !loading && <GuestRewards progress={progress} />}
-            </div>
-          </aside>}
+            </div>}
+          </aside>
         </div>
         <div className="phone-only phone-account">
           <button onClick={() => openSettings(true)}>About</button>

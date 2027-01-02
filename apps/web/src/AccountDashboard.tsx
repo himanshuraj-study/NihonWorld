@@ -18,42 +18,38 @@ export function AccountDashboard({ practice, progress, available, onLesson, onPr
       : []
   }).sort((a, b) => a.score - b.score).slice(0, 3)
 
+  if (!available) return null
   return (
-    <aside className="account-dashboard" aria-labelledby="account-progress">
-      <h2 id="account-progress">Your progress</h2>
-      {available && (
-        <>
-          <section className="stats" aria-label="Hiragana course progress">
-            <p><strong>{completed.length} of {lessonIds.length}</strong> lessons passed</p>
-            <progress className="level-progress" aria-label="Hiragana lessons passed"
-              value={completed.length} max={lessonIds.length} />
-            <p>{kanaCovered} of {courseKanaCount} study cards covered in completed lessons</p>
-          </section>
-          {completed.length ? <ReviewDashboard load={practice} onPractice={onPractice} /> : (
-            <section className="stats" aria-labelledby="account-practice">
-              <h3 id="account-practice">Practice and review</h3>
-              <p>Pass your first lesson to unlock practice.</p>
-            </section>
-          )}
-          {review.length > 0 && (
-            <section className="stats account-review" aria-labelledby="account-review">
-              <h3 id="account-review">Lessons to revisit</h3>
-              <p>Based on your saved best scores.</p>
-              <ul>
-                {review.map(({ id, score }) => (
-                  <li key={id}>
-                    <button onClick={() => onLesson(id)}>
-                      <span>{lessons[id].title}</span>
-                      <span>{Math.round(score)}% · {score < passMark ? 'Retry' : 'Review'}</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-        </>
+    <>
+      <section className="stats" aria-label="Hiragana course progress">
+        <p><strong>{completed.length} of {lessonIds.length}</strong> lessons passed</p>
+        <progress className="level-progress" aria-label="Hiragana lessons passed"
+          value={completed.length} max={lessonIds.length} />
+        <p>{kanaCovered} of {courseKanaCount} study cards covered in completed lessons</p>
+      </section>
+      {completed.length ? <ReviewDashboard load={practice} onPractice={onPractice} /> : (
+        <section className="stats" aria-labelledby="account-practice">
+          <h3 id="account-practice">Practice and review</h3>
+          <p>Pass your first lesson to unlock practice.</p>
+        </section>
       )}
-    </aside>
+      {review.length > 0 && (
+        <section className="stats account-review" aria-labelledby="account-review">
+          <h3 id="account-review">Lessons to revisit</h3>
+          <p>Based on your saved best scores.</p>
+          <ul>
+            {review.map(({ id, score }) => (
+              <li key={id}>
+                <button onClick={() => onLesson(id)}>
+                  <span>{lessons[id].title}</span>
+                  <span>{Math.round(score)}% · {score < passMark ? 'Retry' : 'Review'}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </>
   )
 }
 

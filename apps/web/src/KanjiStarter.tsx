@@ -4,6 +4,7 @@ import { StrokeOrder, type StrokeKanji } from './StrokeOrder.tsx'
 import { useEffect, useRef, useState } from 'react'
 import { buildKanjiPractice, kanjiLessons, scoreKanjiPractice, type KanjiQuestion } from './kanjiStarter.ts'
 import { supabase } from './auth.ts'
+import { loadKanji } from './scriptProgress.ts'
 import { passMark } from './vowels.ts'
 import './kanjiCourse.css'
 
@@ -59,12 +60,9 @@ export function KanjiStarter({ owner, screen, onScreen }: {
   useEffect(() => {
     if (!owner) return
     let active = true
-    async function load() {
+    async function load(player: string) {
       try {
-        if (!supabase) throw new Error('Kanji progress unavailable.')
-        const { data, error } = await supabase.from('kanji_progress')
-          .select('lesson_id, question_ids, answers, best_scores').eq('player', owner).maybeSingle()
-        if (error) throw error
+        const data = await loadKanji(player)
         if (!active) return
         if (data) {
           const index = kanjiLessons.findIndex(item => item.id === data.lesson_id)
@@ -73,7 +71,7 @@ export function KanjiStarter({ owner, screen, onScreen }: {
             setLessonIndex(index)
             setInitialIndex(index)
             const pool = new Map(buildKanjiPractice(Math.random, kanjiLessons[index].cards).map(item => [item.id, item]))
-            const round = (data.question_ids as string[]).flatMap(id => {
+            const round = data.question_ids.flatMap(id => {
               const item = pool.get(id)
               return item ? [item] : []
             })
@@ -88,7 +86,7 @@ export function KanjiStarter({ owner, screen, onScreen }: {
         if (active) setLoadState('failed')
       }
     }
-    void load()
+    void load(owner)
     return () => { active = false }
   }, [owner, attempt])
 

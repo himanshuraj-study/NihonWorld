@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { KanaChoices } from './KanaChoices.tsx'
 import { lessonIds, lessons, passMark, type LessonId } from './vowels.ts'
 import { supabase } from './auth.ts'
+import { loadKatakana } from './scriptProgress.ts'
 import { KanaLessonPath } from './KanaLessonPath.tsx'
 import { usePronunciation } from './usePronunciation.ts'
 import { StrokeOrder, type StrokeKana } from './StrokeOrder.tsx'
@@ -77,10 +78,7 @@ export function KatakanaLessons({ owner, screen, onScreen, onHome }: {
     let active = true
     const load = async () => {
       try {
-        if (!supabase) throw new Error('Katakana progress unavailable.')
-        const { data, error } = await supabase.from('katakana_progress')
-          .select('row_id, answers, best_scores').eq('player', owner).maybeSingle()
-        if (error) throw error
+        const data = await loadKatakana(owner)
         if (!active) return
         if (data && lessonIds.includes(data.row_id)) {
           setRowId(data.row_id)

@@ -1,5 +1,7 @@
 # NihonWorld product requirements
 
+Learning dashboard (#124). Show Hiragana, Katakana, Kanji, grammar, reading and listening together in the desktop progress column and mobile Progress tab. Count passed lessons for the first four paths and finished quizzes for reading and listening. Suggest due reviews before partial quizzes, then rotate unfinished paths by day. Guest scores appear only for paths with browser storage. Keep unavailable scores distinct from zero and allow retry. Use existing progress records and award no extra XP.
+
 Village visuals (#101). Use device-local dawn, day, dusk and night lighting with manual previews. Keep characters readable, mark available quests and collected side stamps, and respect reduced motion for resident and marker animations. Shop decoration leaves paths and rewards unchanged.
 
 School square (#97, #99). Keep touch navigation alongside the directional pad and keyboard. Hana, Ren, Yui, café host Mio and convenience store clerk Sora offer replayable side quests. Guests collect local stamps. The first verified completion per account and side quest earns a synced stamp, 30 XP and a study day. Older local stamps remain visible and require a replay for account credit. The two story quests remain unchanged.
