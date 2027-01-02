@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { missed, readingParts, stories, type Story } from './stories.ts'
 import './reading.css'
+import { ReadingArt } from './ReadingArt.tsx'
 import { checkpoint, spokenLine, type ReadingState } from './readingState.ts'
 import { loadReading, saveReading } from './readingProgress.ts'
 import { usePronunciation } from './usePronunciation.ts'
@@ -21,6 +22,8 @@ export function Reading({ owner, selected, choose }: { owner: string | null; sel
     return () => { active = false }
   }, [owner, retry])
   const story = stories.find(s => s.id === (selected ?? initial)) ?? stories[0]
+  const level = story.level ?? 'N5'
+  const shelf = stories.filter(s => (s.level ?? 'N5') === level)
   const [furigana, setFurigana] = useState(true)
   const [speed, setSpeed] = useState(0.85)
   if (status === 'loading') return <p role="status">Loading reading progress…</p>
@@ -29,12 +32,31 @@ export function Reading({ owner, selected, choose }: { owner: string | null; sel
       <button onClick={() => { setStatus('loading'); setRetry(n => n + 1) }}>Reload progress</button></p> :
       <p className="reading-summary">{rows.filter(r => r.best >= 0).length} of {stories.length} quizzes completed ·
         {owner ? ' Saved to your account' : ' Saved in this browser'}</p>}
-    <nav aria-label="Short stories">
-      {stories.map((s, i) => {
+    <div className="reading-levels" role="group" aria-label="Reading level">
+      {(['N5','N4'] as const).map(l => {
+        const group = stories.filter(s => (s.level ?? 'N5') === l)
+        const saved = rows.filter(r => group.some(s => s.id === r.story))
+        const resume = saved.find(r => r.answers.length && r.answers.length < 4)
+        const next = group.find(s => !saved.some(r => r.story === s.id && r.best >= 0))
+        return <button key={l} aria-pressed={level === l} onClick={() => {
+          if (level !== l) choose(resume?.story ?? next?.id ?? group[0].id)
+        }}>{l} · {l === 'N5' ? 'Foundations' : 'Everyday life'}
+          <small>{saved.filter(r => r.best >= 0).length} / {group.length} complete</small></button>
+      })}
+    </div>
+    <select className="reading-picker" aria-label="Choose a story" value={story.id} onChange={e => choose(e.target.value)}>
+      {shelf.map(s => {
+        const row = rows.find(r => r.story === s.id)
+        return <option key={s.id} value={s.id}>{s.title}{row?.answers.length && row.answers.length<4 ?
+          ' · Resume' : row && row.best>=0 ? ' · '+row.best+'/4' : ''}</option>
+      })}
+    </select>
+    <nav className="reading-shelf" aria-label="Short stories">
+      {shelf.map((s, i) => {
         const row = rows.find(r => r.story === s.id)
         return <button key={s.id} aria-current={s === story ? 'page' : undefined}
         onClick={() => { if (s !== story) choose(s.id) }}>
-        <span lang="ja">{s.mark}</span><span><small>Story 0{i + 1}</small>{s.title}
+        <span lang="ja">{s.mark}</span><span><small>{s.roles ? 'Dialogue' : 'Story'} 0{i + 1}</small>{s.title}
           {row && row.best >= 0 && <small>Best {row.best}/4</small>}
           {row && row.answers.length > 0 && row.answers.length < 4 && <small>Resume · {row.answers.length}/4</small>}
         </span>
@@ -99,7 +121,11 @@ function Passage({ story, furigana, toggle, next, speed, setSpeed, saved, save }
   }
   return <div className="reading-layout">
     <article className="reading-page">
-      <h2 tabIndex={-1} ref={storyTitle}>{story.title}</h2>
+      <header className="reading-cover">
+        <div><small>{story.level ?? 'N5'} · {story.roles ? 'Dialogue' : 'Story'}</small>
+          <h2 tabIndex={-1} ref={storyTitle}>{story.title}</h2></div>
+        <ReadingArt id={story.id}/>
+      </header>
       <div className="reading-tools">
         <button className="primary" onClick={() => audio.playing ? audio.stop() : listen(0, true)}>
           {audio.playing ? '■ Stop' : '▶ Listen to story'}
@@ -119,6 +145,7 @@ function Passage({ story, furigana, toggle, next, speed, setSpeed, saved, save }
         <button aria-pressed={english} onClick={() => setEnglish(!english)}>{english ? 'Hide English' : 'Show English'}</button>
       </div>
       <ol>{story.lines.map(([ja, en], i) => <li key={ja} data-clue={i === clue} data-speaking={audio.playing === spokenLine(ja)}>
+        {story.roles && <b className="reading-role">{story.roles[i%2]}</b>}
         <button className="line-play" aria-label={'Play sentence ' + (i + 1)} onClick={() => listen(i, false)}>▶</button>
         <span lang="ja">{readingParts(ja).map(({text, reading}, j) =>
           furigana && reading ? <ruby key={j}>{text}<rt>{reading}</rt></ruby> : text)}</span>
