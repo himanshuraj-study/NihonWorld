@@ -41,9 +41,9 @@ test('grammar rounds limit the oldest due questions to ten', () => {
 })
 
 test('grammar questions have distinct answers and match server grading keys in lesson order', () => {
-  const sql = readFileSync(new URL('../../../supabase/migrations/20261231000300_grammar_progress.sql', import.meta.url), 'utf8')
+  const sql = readFileSync(new URL('../../../supabase/migrations/20270101000500_grammar_paths.sql', import.meta.url), 'utf8')
   for (const key of ['lesson','answers']) assert.ok(sql.includes(perfect.map(row => "'" + row[key] + "'").join(',')))
-  assert.equal(new Set(grammar.map(item => item.id)).size, 6)
+  assert.equal(new Set(grammar.map(item => item.id)).size, 24)
   for (const item of grammar) {
     assert.equal(item.quiz.length, 4)
     assert.ok(item.build.length >= 3 && item.examples.length >= 2)
@@ -52,7 +52,15 @@ test('grammar questions have distinct answers and match server grading keys in l
       assert.ok(q.choices[q.correct] && q.why)
     }
   }
-  assert.equal(passedGrammar(perfect).length, 6)
+  assert.equal(passedGrammar(perfect).length, 24)
+})
+
+test('original six retain their keys and N4 follows N5 without skipping a prerequisite', () => {
+  assert.deepEqual(perfect.slice(0,6).map(r=>r.answers),['1201','0120','2012','1021','2101','0212'])
+  assert.equal(grammar[12].id,'experience')
+  assert.equal(grammarPath([...perfect.slice(0,11),perfect[12]]).length,11)
+  assert.equal(grammarPath(perfect.slice(0,13)).length,13)
+  assert.deepEqual(reviewSchedule(perfect, missedQuestions({...perfect[23],answers:'0000'})).map(r=>r.slot),[0,1,2])
 })
 
 test('scores enforce complete attempts, first failure, best result and sequential unlocks', () => {
@@ -70,7 +78,7 @@ test('import protects an earlier pass day, counts each lesson once and skips low
   const guest = {...account, grammar:perfect}
   const plan = planGuestImport(guest, account)
   assert.equal(plan.before.xp, 20)
-  assert.equal(plan.after.xp, 120)
+  assert.equal(plan.after.xp, 480)
   assert.equal(plan.grammar[0].activity_day, 50)
   assert.deepEqual(planGuestImport(account, guest).grammar, [])
   assert.deepEqual(planGuestImport(guest, guest).grammar, [])

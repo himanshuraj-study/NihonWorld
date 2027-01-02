@@ -126,7 +126,7 @@ export function GuestRewards({ progress, profile = false, owner }: {
   const completed = lessonIds.filter(id => progress[id]?.completed)
   return <>
     <RewardSummary stats={stats} profile={profile} levelUp={levelUp} account={Boolean(owner)} />
-    {profile && <p>N5 grammar · {grammarCount} of {grammar.length} lessons passed</p>}
+    {profile && <p>Grammar · {grammarCount} of {grammar.length} lessons passed</p>}
     {profile && evidence && completed.length > 0 && <KanaMastery completed={completed} evidence={evidence} />}
   </>
 }
